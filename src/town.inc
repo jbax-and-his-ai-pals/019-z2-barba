@@ -964,6 +964,8 @@ TownDialog:
     sta $048A
 TownFastDialogReady:
     inc $0524
+    lda #$00
+    sta SIGN_CENTER
     rts
 TownOriginalDialog:
     jmp SignDialog          ; burned sign ($22) or back to TownNativeDialog
@@ -1000,7 +1002,8 @@ TownNativeIndex:
     asl
     tay
     lda $0707
-    jmp $B5FD
+    jsr $B5FD
+    jmp SignCenterInit3
 
 LoadTownDlg3:
     pha
@@ -1008,6 +1011,7 @@ LoadTownDlg3:
     pha
     lda #<(CopyTownDlg8 - 1)
     pha
+Bank3To8:
     lda #$08
     jmp $FFCC
 

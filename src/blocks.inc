@@ -14,19 +14,58 @@ BarbaBlocks:
     ora $0706
     bne @blocks
 @town:
-    jsr BarbaExtraEnsure
     jsr BarbaScorchTick
 @blocks:
-    jsr BarbaNativeBlocks
+    lda $0728
+    bne @done
+    lda $8D
+    ora $8E
+    bne @do_nb
+    lda $6680               ; ARCADE_ACTIVE_LO bit 3 = BARREL
+    and #$08
+    bne @do_nb
     lda EXTRA_LIVE
     beq @done
+@do_nb:
+    lda $80
+    pha
+    lda $047E
+    pha
+    lda $057D
+    pha
+    jsr BarbaNativeBlocks
+    lda $6680
+    and #$08
+    beq @check_extra
+    lda $12
+    and #$01
+    tax
+    jsr @barrel_call8
+    lda $0480
+    cmp #$F8
+    bcs @check_extra
+    lda #$09
+    sta $80
+    jsr $E1DD
+@check_extra:
+    lda EXTRA_LIVE
+    beq @nb_restore
     lda $0707
     bne @extra
     lda $0706
     ora $0561
-    bne @done
+    bne @nb_restore
 @extra:
     jsr BarbaExtraBlocks
+@nb_restore:
+    pla
+    sta $057D
+    pla
+    sta $047E
+    pla
+    sta $80
+    lda #$F8
+    sta $0480
 @done:
     jsr BarbaSetThrusts ; restore held thrust after temporary projectile origins
     lda $0480
@@ -49,31 +88,23 @@ BarbaBlocks:
     rts
 @up_block:
     jmp $E1DD
+@barrel_call8:
+    lda #>(BarbaBarrelFind8 - 1)
+    pha
+    lda #<(BarbaBarrelFind8 - 1)
+    pha
+    lda #$08
+    jmp $FFCC
 BarbaNativeBlocks:
     lda $8D
     ora $8E
     bne :+
     rts
 :
-    lda $80
-    pha
-    lda $047E
-    pha
-    lda $057D
-    pha
     ldx #$01
     jsr BarbaBlockSlot
     ldx #$00
-    jsr BarbaBlockSlot
-    pla
-    sta $057D
-    pla
-    sta $047E
-    pla
-    sta $80
-    lda #$F8
-    sta $0480
-    rts
+    jmp BarbaBlockSlot
 
 ; Check one projectile slot X against glove-gated breakable blocks.
 ; Caller must save/restore $80, $047E, $057D and reset $0480 = #$F8.

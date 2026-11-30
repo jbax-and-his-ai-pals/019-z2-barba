@@ -28,8 +28,7 @@ BarbaOverworld:
     pha
     lda #<(BarbaOverworld2 - 1)
     pha
-    lda #$02
-    jmp $FFCC
+    jmp Bank2Hop0
 
 .segment "BANK2_SMOKE"
 BarbaOverworld2:
@@ -191,14 +190,19 @@ BarbaInferno:
     sta ROAR_TIMER
     jmp $91E6 ; original Thunder effect, including Thunderbird interaction
 
-; $D4F3: suspend player physics while the entrance runs. The rest of
-; the frame still updates Lava Link, the roar, camera shake and rendering.
+; $D4F3: suspend player physics while the entrance runs or the Vanquished banner
+; is active. The rest of the frame still updates bosses, camera shake and rendering.
 LavaLinkPlayerUpdate:
+.ifdef SOULS_BOSS_METER
+    lda VANQ_STATE
+    bne @lock
+.endif
     lda $0728
     cmp #LAIR_CONTROL_LOCK
     bne @native
     jsr LavaLinkRoom
     bne @native
+@lock:
     lda #0
     sta $14             ; no player delta for the side-view scroll update
     rts
@@ -330,12 +334,37 @@ RoarPitch:
 .include "boss_meter.inc"
 .ifdef SOULS_BOSS_METER
 .include "souls_boss_bar.inc"
+.include "vanquished.inc"
 .endif
 .include "ow_sparkle.inc"
 .include "arcade_spells.inc"
 .ifdef SAMPLED_ROAR
 .include "sampled_roar.inc"
 .endif
+
+.export PauseGate2
+.segment "BANK2_SMOKE"
+; Called from $9D96: returns to $9DA7 (open pause) or caller RTS (blocked).
+PauseGate2:
+.ifdef SAMPLED_ROAR
+    lda ITEM_HOLD
+    bne @blocked
+.endif
+.ifdef SOULS_BOSS_METER
+    lda VANQ_STATE
+    bne @blocked
+.endif
+    lda $F7
+    eor $0744
+    and $F7
+    and #$10
+    beq @blocked
+    lda #>($9DA7 - 1)
+    pha
+    lda #<($9DA7 - 1)
+    pha
+@blocked:
+    jmp $FFC5
 
 .segment "LAVA"
 ; Side-view encounters ($0707=0) and palaces ($0707>=3) use this surface path.

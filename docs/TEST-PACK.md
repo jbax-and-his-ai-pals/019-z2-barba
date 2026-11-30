@@ -10,7 +10,7 @@ message with **B**. Play through the Moon landing or press **Start + Select**
 at the same position and scroll. Press **B** to dismiss the return message.
 
 For a 10-slot F1–F10 save-state pack **inside Waldo inside Zelda II** on the
-combined `barba.nes`, double-click **play/cmd/Test Wheres Barba in Z2.cmd**
+combined `barba.nes`, double-click **play/cmd/zelda 2 - wheres barba.cmd**
 (or run `python tools/create_waldo_z2_pack.py --force`): F1–F8 cover Title Screen,
 Moon Ticket, Overworld Map, Train Station, **Before Level 5: The Subway** (**F5**),
 The Castle, and the two Slots stages (`slots-two-barbas` and `slots-jackpot`);
@@ -21,21 +21,22 @@ station wave out and Rauru wave in, then dismiss the return message with **B**.
 
 For the default Barba silhouette, launch **play/Play Barba.cmd** and look at the
 dragon on the title cliff. Start a file to see the same elbow, horizontal
-torso and flicking tail in North Palace, or use **play/cmd/Test Core.cmd**, **F1**.
-In **play/cmd/Test Tricky Movement.cmd**, load **F7** and walk right into
+torso and flicking tail in North Palace, or use **play/cmd/zelda 2 - core.cmd**, **F1**.
+In **play/cmd/zelda 2 - tricky movement.cmd**, load **F7** and walk right into
 the Palace 6 shaft. Watch for three inverted torso sections and a tapered
 tip above the downward-facing head as Barba and his shadow fall. Listen for
 the music to cut as the shaft animation starts. Barba roars once, and the
 palace theme starts in the lower room.
 
-For the palace victory roar, double-click **play/cmd/Test Gem Celebration.cmd**
-and press **F1**. Barba starts beside the Palace 6 crystal statue, past the boss,
-with the final gem still unplaced. Walk right: the native gem sequence plays its
-fanfare, immediately followed by the roar with Barba looking up. Watch the
-floor brighten in pairs moving away from the statue and two patches of raised
-stonework light in sequence. Press F1 again to repeat. This uses its own
-isolated `gem` profile and leaves Core F9 intact.
-`tests/gem_checkpoint.lua` reloads this checkpoint and verifies placement,
+For the palace victory roar, double-click **play/cmd/zelda 2 - gem celebration.cmd**
+and press **F1–F6** for Palace 1 through Palace 6 respectively. Barba starts beside
+each palace's crystal statue, past the boss, with that palace's gem still unplaced.
+Walk right: the native gem sequence plays its fanfare, immediately followed by the
+roar with Barba looking up. Watch the floor brighten in pairs moving away from the
+statue (plus two patches of raised stonework lighting in sequence in Palace 6).
+Press the same F-key again to repeat. This uses its own isolated `gem` profile
+and leaves Core F9 intact.
+`tests/gem_checkpoint.lua` reloads Palace 6 (`palace-gem.mss`, F6) and verifies placement,
 fanfare, exactly one roar, raised head during playback and automatic pose release.
 Prepare without opening Mesen: `./tools/launch.ps1 -TestPack -CheckpointSet gem -PrepareOnly`.
 
@@ -51,7 +52,7 @@ regular attack cycle.
 `tests/link_boss.lua` checks the entrance and `tests/palace_roar.lua` checks the
 floor pulse in all six crystal rooms.
 
-For game-over checks, double-click **play/cmd/Test Edge Scenarios.cmd**.
+For game-over checks, double-click **play/cmd/zelda 2 - edge scenarios.cmd**.
 It rebuilds the ROM as needed and installs a separate `edges` test profile:
 
 | Key | Checkpoint | What to test |
@@ -66,7 +67,7 @@ isolated. Generated files are in `build/test-pack/<ROM hash>/edges/`.
 To prepare without opening an emulator:
 `powershell -File tools/launch.ps1 -TestPack -CheckpointSet edges -PrepareOnly`.
 
-On Windows, double-click **play/cmd/Test Core.cmd**, or run:
+On Windows, double-click **play/cmd/zelda 2 - core.cmd**, or run:
 
 ```powershell
 ./tools/launch.ps1 -TestPack
@@ -167,9 +168,9 @@ handled by odd-frame OAM priority rotation. For historical profiling logs, see
 
 ## Playthrough checkpoint sets
 
-Core remains the default. Use **Test All Spells.cmd**, **Test Palaces.cmd**, **Test Endgame.cmd**, **Test Bosses.cmd**,
-**Test Towns and World.cmd**, **Test Tricky Movement.cmd**, and the arcade/standalone launchers in `play/cmd/` (beside
-`Test Core.cmd`).
+Core remains the default. Use **zelda 2 - all spells.cmd**, **zelda 2 - palaces.cmd**, **zelda 2 - endgame.cmd**, **zelda 2 - bosses.cmd**,
+**zelda 2 - towns and world.cmd**, **zelda 2 - tricky movement.cmd**, and the arcade/standalone launchers in `play/cmd/` (beside
+`zelda 2 - core.cmd`).
 Each opens its own isolated local profile and maps that set to F1-F10.
 Unused F-keys do not point at another set's states. Script equivalent:
 
@@ -178,7 +179,8 @@ Unused F-keys do not point at another set's states. Script equivalent:
 ```
 
 Use `core`, `items`, `palaces`, `endgame`, `bosses`, `world`, `gem`, `busy`,
-`movement`, `spells`, `fireballs`, `ngplus`, or `edges` as the set name. `python tools/create_test_pack.py --force`
+`movement`, `spells`, `fireballs`, `ngplus`, `overworld`, `town_npcs`, `gear`,
+`arcade_hub`, `false_walls`, or `edges` as the set name. `python tools/create_test_pack.py --force`
 generates and validates all standard sets from an existing ROM, then
 leaves Core selected. Add `--set spells` to regenerate just one set.
 
@@ -269,6 +271,23 @@ Launch **play/cmd/Test Fireballs.cmd** (`./tools/launch.ps1 -NoRebuild -TestPack
 | F9 | Palace 2 crowded corridor | 5-shot volley load governor and multi-target fireball hits. |
 | F10 | Great Palace approach | Full volleys, `INFERNO`, `METEOR`, and `HEAVY` against late-game enemies. |
 
+### items
+
+Launch **play/cmd/zelda 2 - key items.cmd** (`./tools/launch.ps1 -NoRebuild -TestPack -CheckpointSet items`) for 10 item-adjacent checkpoints (F1–F10) covering every key item pickup and overworld/town item interaction:
+
+| Key | Where | What to try |
+| --- | --- | --- |
+| F1 | Palace 1 Candle pickup (world 3, room $08, page 0) | Walk left to pick up the Candle. Listen for the roar after the fanfare and watch Barba tilt his head up. |
+| F2 | Saria mirror lady (world 1, room $08, page 1) | Press Up beside the mirror lady to give her the mirror and see her reaction before she opens the door. |
+| F3 | Palace 2 Handy Glove pickup (world 3, room $14, page 0) | Walk left to pick up the Handy Glove. Listen for the roar after the fanfare and watch Barba tilt his head up. |
+| F4 | Palace 3 Raft pickup (world 4, room $0B, page 3) | Walk left to pick up the Raft. Listen for the roar after the fanfare and watch Barba tilt his head up. |
+| F5 | Palace 4 Boots pickup (world 4, room $1F, page 3) | Walk left to pick up the Boots. Listen for the roar after the fanfare and watch Barba tilt his head up. |
+| F6 | Palace 5 Flute pickup (world 3, room $3D, page 0) | Walk left to pick up the Flute. Listen for the roar after the fanfare and watch Barba tilt his head up. |
+| F7 | Palace 6 Cross pickup (world 4, room $2C, page 3) | Walk left to pick up the Cross. Listen for the roar after the fanfare and watch Barba tilt his head up. |
+| F8 | East Hyrule Hammer boulder (world 0, region 2, `(69, 30)`) | Walk left to face the Rock boulder and press A (X) to smash it with the Hammer. |
+| F9 | New Kasuto Magic Key pickup (world 2, room $2F, page 1) | Walk right to pick up the Magic Key in New Kasuto's hidden basement. |
+| F10 | East Hyrule River Devil (world 0, region 2, `(75, 19)`) | Stand beside the River Devil and press B (Z) to play the Flute and clear the path to Palace 6. |
+
 ### spells
 
 Launch **play/cmd/Test All Spells.cmd** (`./tools/launch.ps1 -NoRebuild -TestPack -CheckpointSet spells`) for 10 tailored rooms (F1–F10) with all 18 spells (8 Hyrule + 10 Arcade), all 8 key items, and Magic-8/Life-8 meters. Each slot pre-selects a fitting spell (press **Space** to cast immediately, or **Enter** to pick another):
@@ -313,13 +332,10 @@ At F1 and F2, the clouds at Palace 6 and Great Palace drift left to right.
 | --- | --- | --- | --- |
 | F1 | Palace 6 entrance (world 4, room $24, entry 0) | p6; keys 0 | Check movement, head clearance, combat and HUD. |
 | F2 | Great Palace entrance (world 5, room $00, entry 0) | gp; keys 0 | Check movement, head clearance, combat and HUD. |
-| F3 | Great Palace elevator (world 5, room $01, entry 0, x=112, y=160) | gp; keys 0 | Start on the native elevator. Hold Down to descend; Up to return. |
-| F4 | Great Palace low tunnel (world 5, room $2C, entry 0, x=64, y=176) | gp; keys 0 | Hold Down in the 32-pixel-high lane. Check the full head and the horizontal pieces above the bricks. |
-| F5 | Before Thunderbird (world 5, room $35, entry 0) | gp; keys 0 | Check movement, head clearance, combat and HUD. |
-| F6 | Before Dark Barba (world 5, room $36, entry 0) | gp; keys 0 | Defeat Dark Barba and watch the ending. As the curtain drops, look for the bright fireball with a flickering tail traveling down and right into Zelda, then disappearing as she turns to ash. |
-| F7 | Palace 6 boss and crystal approach (world 4, room $3A, entry 0) | p6boss; keys 0 | Walk right to Lava Link; win normally and approach the crystal statue. |
-| F8 | Valley of Death rock throwers (East Hyrule, world 0, room $02) | gp; keys 0 | Walk left toward the wall Lizalfos. Face it, jump and press Up+B while it leans out to throw. |
-| F9 | East Hyrule grass encounter (world 0, room $22, random battle entry) | gp; keys 0 | Walk right while firing, then turn back before the exit. Check that the ground scrolls steadily and the clouds stay whole. Stand still to see them drift right. |
+| F3 | Before Thunderbird (world 5, room $35, entry 0) | gp; keys 0 | Check movement, head clearance, combat and HUD. |
+| F4 | Before Dark Barba (world 5, room $36, entry 0) | gp; keys 0 | Defeat Dark Barba and watch the ending. As the curtain drops, look for the bright fireball with a flickering tail traveling down and right into Zelda, then disappearing as she turns to ash. |
+| F5 | Palace 6 boss and crystal approach (world 4, room $3A, entry 0) | p6boss; keys 0 | Walk right to Lava Link; win normally and approach the crystal statue. |
+| F6 | Valley of Death rock throwers (East Hyrule, world 0, room $02) | gp; keys 0 | Walk left toward the wall Lizalfos. Face it, jump and press Up+B while it leans out to throw. |
 
 ### bosses
 
@@ -333,9 +349,18 @@ itself (no door to walk through) with that boss's pre-boss loadout. Reload the k
 | F3 | Rebonack (Palace 3) | world 4, room $0E, page 0 | p3boss |
 | F4 | Carock (Palace 4) | world 4, room $1C, page 0 | p4boss, Attack 7 with Reflect learned |
 | F5 | Gooma (Palace 5) | world 3, room $29, page 0 | p5boss |
-| F6 | Lava Link (Palace 6) | world 4, room $3A, page 0 | p6boss |
-| F7 | Thunderbird (Great Palace) | world 5, room $35, page 0 | gp |
-| F8 | Dark Barba (Great Palace) | world 5, room $36, page 1 | gp |
+| F6 | Rebonack Miniboss (Palace 6) | world 4, room $2C, page 0 | p6 |
+| F7 | Lava Link (Palace 6) | world 4, room $3A, page 0 | p6boss |
+| F8 | Thunderbird (Great Palace) | world 5, room $35, page 0 | gp |
+| F9 | Dark Barba (Great Palace) | world 5, room $36, page 1 | gp |
+
+### 2.0 Hardening Scenario Sets (`overworld`, `town_npcs`, `gear`, `arcade_hub`)
+
+- **Overworld & Terrain (`play/cmd/zelda 2 - overworld & terrain.cmd`, `overworld`):** F1 Hidden Kasuto forest burn, F2 West Hyrule swamp submerge (`GEOMETRY` bit 2), F3 West Hyrule graveyard wisps, F4 East Hyrule grass encounter, F5 West Hyrule desert encounter, F6 outside North Castle.
+- **Towns & NPCs (`play/cmd/zelda 2 - towns & npcs.cmd`, `town_npcs`):** F1 Rauru entrance sign burn/rotation, F2 Rauru far-west street/door redraw, F3 Rauru Sage basement (`"WAIT."` + 5-box sequence), F4 North Castle Sleeping Zelda (`"OOPS..."`), F5 Rauru healing lady (`$17`) house-opener + heal.
+- **Progression & Gear (`play/cmd/zelda 2 - progression & gear.cmd`, `gear`):** F1 2 XP from `BREATH` level-up, F2 Waldo Hat auto-equip + `Select` Gear Bar toggle, F3 Hockey Mask + deeper DMC roar, F4 Mega Helmet + `BLADE` palette + Necktie + Championship Belt.
+- **Arcade Hub (`play/cmd/zelda 2 - arcade hub.cmd`, `arcade_hub`):** F1 Barba's Arcade fresh file (only *Where's Barba?* lit), F2 Barba's Arcade all 5 booths discovered & cleared (`" CLEAR!"` marquees).
+- **MMC3 Compat Launchers (`play/compat/cmd/`):** Includes `Test Barba Z2.cmd` alongside `Play/Test <Subgame>.cmd` for all 5 active MMC3 compatibility builds.
 
 Rooms match the boss scenarios in tests/ (horsehead.lua ... dark_link.lua). Dark Link's
 intro freezes the player for ~340 frames, so F8 is captured at 590 frames, just as control

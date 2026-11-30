@@ -68,6 +68,9 @@ GAMES: dict[str, dict] = {
             ('menu', 'Game Setup Menu', 'Menu board showing WHEEL OF BARBA EDITION.'),
             ('board', 'Main Board (Barba & Dark Link)', 'Main puzzle board with Barba, Dark Link contestant, and Zelda II puzzle.'),
             ('barba_walk', 'Barba Unveiling Letter', 'Barba walking across the stage to unveil a letter on the board.'),
+            ('spin_wheel', 'Big Wheel Spin', 'Big Wheel spin screen ready to launch the wheel.'),
+            ('bonus_prize', 'Bonus Round Prize Select', 'BARBA TREASURE prize selection (switch NO through prizes, then YES).'),
+            ('bonus_puzzle', 'Bonus Round Final Puzzle', 'Bonus Round puzzle after accepting a prize; pick letters and solve to win.'),
         ],
     },
 }

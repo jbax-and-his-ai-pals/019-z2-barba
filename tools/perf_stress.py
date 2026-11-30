@@ -161,7 +161,7 @@ def find(rom: bytes, start: int, pattern: bytes, limit: int = 0x80) -> int:
 def patch_preset(name: str, sym: Symbols, rom_path: Path) -> list[list[int]]:
     """In-memory what-if patches located by labels and byte patterns (no files change)."""
     prg = rom_path.read_bytes()[16:]
-    trail = sym.prg('DrawEncounterTrailSprites6')
+    trail = sym.prg('DrawEncounterTrailSprites2')
     hop = sym.prg('DrawDownstabTailHop6')
     presets = {
         'base': [],
@@ -332,10 +332,10 @@ def cmd_compare(a):
 
 BUCKETS = [
     ('bank switching', r'SwapPRG|FarCall|Gateway|NativeReturn|SwapToBank|LagNmi|RoarRestoreBank'),
-    ('OAM shadow copy + priority', r'CopyOamShadow6|CopySceneOam6|PrioritizeRoomOam6|ShoutOamPriority6|FinishSceneOam6|'
+    ('OAM shadow copy + priority', r'CopyOamShadow6|CopyBossOamShadow6|CopySceneOam6|PrioritizeRoomOam6|ShoutOamPriority6|FinishSceneOam6|'
      r'FinishBossOam6|SariaTip|ShakeLavaOam6|LavaShakeOffset6|CheckP6|DrawDownstabTailHop6|NmiRng6'),
     ('sprite clouds', r'DrawPalaceClouds6|IsSpriteCloudRoom6|ComputeHalfCamx6'),
-    ('tail (trail)', r'Trail|Torso|EncounterPlayerTrail|Downstab'),
+    ('tail (trail)', r'Trail|Torso|EncounterPlayerTrail|Downstab|DrawSceneSprites2'),
     ('body render + head geometry', r'BarbaDisplay|BarbaGeometry|BarbaCeiling|TerrainBatch|Tall|BarbaStomp|DeathTrail'),
     ('fire', r'BarbaProjectiles|Extra|BarbaBlock|BarbaStepSlotY|BarbaLoadOk|BarbaEmit|BarbaPlace|BarbaVolley|BarbaAdvance|'
      r'BarbaBurst|BarbaFireSpell|Shield|BarbaEnemyFire|BarbaNativeBlocks|Inferno|Meteor|BarbaBreathSfx|BarbaCancel|BarbaArm|DarkLinkFire'),

@@ -78,7 +78,8 @@ local function verify(c)
         name..': player pose, origin X and vertical velocity restored')
     check(r(0x70)==0x13,name..': projectile contact does not recoil player')
     check(r(0x480)==0xF8,name..': melee origin remains disabled')
-    local st=emu.getState();local prg=st['mapper.prgReg'] or ((st['mapper.mmc3Registers6'] or -1)//2)
+    local st=emu.getState()
+    local prg=st['mapper.prgReg'] or (st['mapper.mmc3Registers6'] and (st['mapper.mmc3Registers6']//2)) or ((emu.convertAddress(0x8000,mem) or {}).address or -0x4000)//0x4000
     check(prg==0,name..': player bank restored')
 end
 local function nextCase()

@@ -51,6 +51,10 @@ BarbaStomp:
     lda $0736
     cmp #$0B
     bne StompRet
+.ifdef SAMPLED_ROAR
+    lda ITEM_HOLD
+    bne StompRet
+.endif
     ldy $B5
     dey
     bne StompRet

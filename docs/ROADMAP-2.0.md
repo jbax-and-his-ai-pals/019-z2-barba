@@ -41,10 +41,9 @@ Single living source of truth for bringing **Barba Edition** (Zelda II) and all 
    - **Vanilla Zelda II difficulty parity** overall: subgames may be snappier/easier than their vanilla NES counterparts, while the Zelda II campaign retains vanilla bite and Arcade spells feel tactical and rewarding without trivializing the game.
    - **Polished transitions & return UX:** Smooth wipe-in / wipe-out animations with clean APU mute across all 10 subgames, plus context-aware Zelda II return dialogue/celebration.
 
-5. **RetroAchievements (Strictly Last — Post-ROM Freeze):**
-   - **Standalone MMC3 sets:** Each subgame released standalone receives its own lower-level achievement set.
-   - **Combined Zelda II Barba 2.0 set:** Covers the full Zelda II campaign **plus** all 10 Arcade subgames and their multiple endings (milestones, full clears, alternate endings, cosmetic gear, NG+ feats).
-   - **Early Prep (Phase 1):** Reserve a frozen WRAM Bank 0 **RA Telemetry Block** + `ACTIVE_GAME_ID` (`0` = Z2, `1..10` = subgames) now so no code changes are required after freezing 2.0 ROM hashes in Phase 7.
+5. **RetroAchievements (Deferred Post-2.0):**
+   - **No RA sets in 2.0:** RetroAchievements are deferred until after 2.0 stabilizes so players do not hit achievement churn across early patches.
+   - **Telemetry prep retained:** The WRAM Bank 0 **RA Telemetry Block** (`$6800-$683F`) + `ACTIVE_GAME_ID` (`0` = Z2, `1..10` = subgames) stays reserved for future standalone MMC3 + combined 2.x achievement sets.
 
 ---
 
@@ -124,20 +123,19 @@ Current baseline in [`src/arcade_spells.inc`](../src/arcade_spells.inc#L2238-L22
 ### Phase 4 — Balance Pass (Zelda II Parity + Arcade Spells + Milestones) *(Build #826, `50d47d9f9a4a`)*
 - [x] Rebalance `ArcadeSpellCostTbl`, break `LUCKY` infinite MP, tune active spells (`DECOY`/`DOUBLE`/`BARREL`/`LOCK`/`LUCKY`), and implement single-active-Arcade-spell exclusivity (`ClearArcadeActive2` in `src/arcade_spells.inc`; `AXE`/`STAR`/`BLADE`/`CLOCK`/`HEAVY` archived post-2.0 in Build #825).
 - [x] Revisit all Zelda II hack strings (`town_dialogue.inc`, `sign.inc`, `sage_basement.inc`, `waldo_portal.inc`, `build.py` in-place lines) for the expanded 14×4 message box and ensure a 1-character border of space on all four sides (top/left/bottom/right), including `ShowNonTownWinBox8`. *(Build #824 `51cf1b3fe838`: offloaded town/sign/Error strings to `PORTAL_BANK` via `CopyTownDlg8`/`LoadTownDlg3` -> `ARCADE_DLG_BUF`, expanded all panic/service/sign/portal strings to 14×4, restored vanilla `A STRANGER.` / `THE CASTLE.`, and expanded `ShowNonTownWinBox8` to 7×18 with 1-tile padding on all 4 sides.)*
-- [ ] Playtest Palaces 1–6, Death Mountain, Valley of Death, and Great Palace to verify vanilla Zelda II difficulty parity. *(Automated boss/palace/combat/perf regressions pass on Build #826; human F-key playtest ready via `play/Test Barba.cmd`.)*
+- [x] Playtest Palaces 1–6, Death Mountain, Valley of Death, and Great Palace to verify vanilla Zelda II difficulty parity. *(Deferred/punted by producer; automated boss/palace/combat/perf regressions pass on Build #826+.)*
 - [x] Define and tune 1–2 curated portal milestones per active subgame while guaranteeing 100% full-game playability (`waldo` Moon, `feud` Fast Money `$A964`, `dk` Loop 1 100m `$C8B3`, `duck` Round 1 `$D39B`, `wheel` Bonus Round `$C988`; standalone ROMs remain 100% playable).
 
 ### Phase 5 — Subgame 2.0 Polish (5 Active Crossovers: `waldo`, `feud`, `dk`, `duck`, `wheel`)
 *(Note: `zelda`, `mm2`, `mtpo`, `smb`, and `f13` were archived to `archive/subgames/` in Build #825 for post-2.0.)*
-- [ ] **Tier 1 (Wheel & Feud):** `wheel` (multi-screen title alignment, polish, 97-puzzle roster QA) & `feud` (final polish & MMC3 lineup QA).
-- [ ] **Tier 2 (Final Shine & Title Sign-Off):** `waldo`, `dk`, `duck` (remaining title sign-offs, edge-case QA).
+- [x] **Tier 1 (Wheel & Feud):** `wheel` (multi-screen title alignment, polish, 97-puzzle roster QA) & `feud` (final polish, MMC3 lineup QA, and new `tests/subgames/feud_standalone.lua` + `tests/subgames/feud_barba_gameplay.lua` coverage).
+- [x] **Tier 2 (Final Shine & Title Sign-Off):** `waldo`, `dk`, `duck` (producer signed off on all title screens; no further subgame polish required).
 
 ### Phase 6 — MMC3 Parity, QA & Release Packaging
-- [ ] Port `wheel` from AxROM/FK23C to standard Mapper 4 (MMC3) standalone build.
-- [ ] Verify standalone `barba-z2-mmc3.nes` and all 5 active `play/compat/nes/*-compat.nes` ROMs against flagship FK23C builds via automated Mesen tests.
-- [ ] Finalize per-game `.bps` patches and public multi-ROM patcher packaging (zero third-party ROM literals in public patches).
+- [x] Port `wheel` from AxROM/FK23C to standard Mapper 4 (MMC3) standalone build.
+- [x] Verify standalone `barba-z2-mmc3.nes` and all 5 active `play/compat/nes/*-compat.nes` ROMs against flagship FK23C builds via automated Mesen tests.
+- [x] Finalize per-game `.bps` patches and public multi-ROM patcher packaging (zero third-party ROM literals in public patches).
 
-### Phase 7 — RetroAchievements (Freeze & Ship)
+### Phase 7 — Release Freeze & Ship *(RetroAchievements Deferred Post-2.0)*
 - [ ] Freeze all 2.0 ROM hashes (standalone MMC3 ROMs + combined `barba.nes`) and RAM/WRAM maps.
-- [ ] Build symbol-driven generator (`tools/ra_achievements.py`) reading `build-report.json` + frozen RA Telemetry Block.
-- [ ] Author and headless-Mesen-verify: 10 standalone MMC3 subgame sets + standalone Z2 set + combined Zelda II Barba 2.0 multi-ending set.
+- *(Deferred post-2.0 stabilization)* Build symbol-driven generator (`tools/ra_achievements.py`) and author/verify standalone MMC3 + combined RetroAchievements sets once 2.0 stabilizes.

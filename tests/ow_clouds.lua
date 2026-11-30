@@ -228,15 +228,17 @@ emu.addEventCallback(function()
             -- Verify fresh splits every frame, including during sampled combat audio.
             if lines[0]~=31 or lines[1]~=sky then eastWalk.badSplits=eastWalk.badSplits+1 end
             eastWalk.frames=eastWalk.frames+1
-            -- The trail takes the highest free entries behind every enemy and
-            -- moves nothing, so no sprite may be lost and no free entry may sit
-            -- above its lowest piece.
+            -- Even frames place the trail in the highest free entries behind every
+            -- enemy (no free entry above its lowest piece); odd frames swap the
+            -- trail into $6550-$655C ahead of enemies so crowded lines flicker.
             local ts=trailSlots()
             local near,outer,tip,far=ts.near,ts.outer,ts.tip,ts.far
             local function shown(slot,tile) return slot and r(slot)<0xF0 and r(slot+1)==tile end
             if shown(near,0x15) then
-                for slot=near,0x65FC,4 do
-                    if r(slot)>=0xF0 then eastWalk.badTrail=eastWalk.badTrail+1;break end
+                if near~=0x6550 then
+                    for slot=near,0x65FC,4 do
+                        if r(slot)>=0xF0 then eastWalk.badTrail=eastWalk.badTrail+1;break end
+                    end
                 end
                 local facesRight=r(0x651A)&0x40~=0
                 local x=r(0x651B)+(facesRight and -24 or 16)

@@ -685,27 +685,65 @@ def _make_hazard_sprites(z2_bytes: bytes, variant: int) -> dict[str, list[str]]:
     if variant % 2:
         shield0, shield1 = shield1, shield0
 
-    # Flame Fury pickup / crest ($F6-$F7: 8x16 vertical) and Dragonfire Blast ($FA-$FB: 16x8 horizontal)
-    fury_orb = [
-        '00011000',
-        '00131000',
-        '01323100',
-        '01232100',
-        '13233210',
-        '12333210',
-        '12322310',
-        '12233210',
-        '12333210',
-        '01222100',
-        '00111000',
-        '00010000',
-        '00121000',
-        '01232100',
-        '00111000',
-        '00000000',
+    # Flame Fury pickup ($F6-$F7: 8x16 Z2 Flame, 4-frame flicker) and Dragonfire Blast ($FA-$FB: 16x8 horizontal)
+    fury_frames = [
+        [
+            '00001000',
+            '00012100',
+            '00123100',
+            '00132100',
+            '01233210',
+            '01233210',
+            '12333321',
+            '12333321',
+            '12333321',
+            '12233221',
+            '12233221',
+            '01222210',
+            '01222210',
+            '00111100',
+            '00000000',
+            '00000000',
+        ],
+        [
+            '00010000',
+            '00121000',
+            '00132100',
+            '01232100',
+            '01233210',
+            '12333210',
+            '12333321',
+            '12333321',
+            '12333321',
+            '12233221',
+            '12233221',
+            '01222210',
+            '01222210',
+            '00111100',
+            '00000000',
+            '00000000',
+        ],
+        [
+            '00001000',
+            '00013100',
+            '00123210',
+            '01233210',
+            '01233210',
+            '12333321',
+            '12333321',
+            '12333321',
+            '12233321',
+            '12233221',
+            '01222210',
+            '01222210',
+            '00122100',
+            '00011000',
+            '00000000',
+            '00000000',
+        ],
     ]
-    if variant % 2:
-        fury_orb = _flip_h(fury_orb)
+    fury_frames.append(_flip_h(fury_frames[1]))
+    fury_orb = fury_frames[variant % 4]
 
     blast_core = [
         '0000000000110000',
@@ -2205,11 +2243,15 @@ def build_standalone(
     build_number: int | None = None,
 ) -> Path:
     """Wrap Barba Kong in a standalone 256 KB PRG + 32 KB CHR ROM (Mapper 176 or MMC3)."""
-    from build_history import HISTORY_FILE, next_subgame_build_number, record_subgame_build
-    import hashlib
-    record_this = build_number is None
     if build_number is None:
-        build_number = next_subgame_build_number(HISTORY_FILE, 'dk')
+        from build_history import HISTORY_FILE, build_subgame_if_changed
+        build_subgame_if_changed(
+            HISTORY_FILE, 'dk', mapper,
+            lambda bnum: build_standalone(out_path, dk_path, z2_path, mapper=mapper, build_number=bnum).read_bytes(),
+            out_path,
+            compat=(mapper == 'mmc3'),
+        )
+        return out_path
     root = Path(__file__).resolve().parent.parent
     if not z2_path.is_absolute() and not z2_path.exists():
         z2_path = root / z2_path
@@ -2254,8 +2296,6 @@ def build_standalone(
     rom_bytes = bytes(hdr) + bytes(prg256) + chr32
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_bytes(rom_bytes)
-    if record_this:
-        record_subgame_build(HISTORY_FILE, 'dk', build_number, mapper, out_path, hashlib.sha256(rom_bytes).hexdigest())
     return out_path
 
 

@@ -14,31 +14,36 @@ SUBGAMES: tuple[tuple[str, str, bool, str | None], ...] = (
     ('duck', 'Duck Hunt', True, None),
     ('feud', 'Family Feud', True, 'create_feud_pack.py'),
     ('waldo', 'Wheres Barba', True, 'create_waldo_pack.py'),
-    ('wheel', 'Wheel of Fortune', False, None),
+    ('wheel', 'Wheel of Fortune', True, None),
 )
 
 # (filename, python_script_under_tools)
 EXTRA_PYTHON_CMDS: tuple[tuple[str, str], ...] = (
-    ('Test Arcade Doors.cmd', 'create_portal_door_pack.py'),
-    ('Test Wheres Barba in Z2.cmd', 'create_waldo_z2_pack.py'),
+    ('zelda 2 - arcade doors.cmd', 'create_portal_door_pack.py'),
+    ('zelda 2 - wheres barba.cmd', 'create_waldo_z2_pack.py'),
 )
 
 # (filename, checkpoint_set_or_None)
 Z2_TEST_CMDS: tuple[tuple[str, str | None], ...] = (
-    ('Test Core.cmd', None),
-    ('Test All Spells.cmd', 'spells'),
-    ('Test Bosses.cmd', 'bosses'),
-    ('Test Busy Areas.cmd', 'busy'),
-    ('Test Edge Scenarios.cmd', 'edges'),
-    ('Test Endgame.cmd', 'endgame'),
-    ('Test Fireballs.cmd', 'fireballs'),
-    ('Test Gem Celebration.cmd', 'gem'),
-    ('Test Key Items.cmd', 'items'),
-    ('Test NG+.cmd', 'ngplus'),
-    ('Test Palaces.cmd', 'palaces'),
-    ('Test Saria Quicksand.cmd', 'saria'),
-    ('Test Towns and World.cmd', 'world'),
-    ('Test Tricky Movement.cmd', 'movement'),
+    ('zelda 2 - core.cmd', None),
+    ('zelda 2 - all spells.cmd', 'spells'),
+    ('zelda 2 - arcade hub.cmd', 'arcade_hub'),
+    ('zelda 2 - bosses.cmd', 'bosses'),
+    ('zelda 2 - busy areas.cmd', 'busy'),
+    ('zelda 2 - edge scenarios.cmd', 'edges'),
+    ('zelda 2 - endgame.cmd', 'endgame'),
+    ('zelda 2 - false walls.cmd', 'false_walls'),
+    ('zelda 2 - fireballs.cmd', 'fireballs'),
+    ('zelda 2 - gem celebration.cmd', 'gem'),
+    ('zelda 2 - key items.cmd', 'items'),
+    ('zelda 2 - ng+.cmd', 'ngplus'),
+    ('zelda 2 - overworld & terrain.cmd', 'overworld'),
+    ('zelda 2 - palaces.cmd', 'palaces'),
+    ('zelda 2 - progression & gear.cmd', 'gear'),
+    ('zelda 2 - saria quicksand.cmd', 'saria'),
+    ('zelda 2 - towns & npcs.cmd', 'town_npcs'),
+    ('zelda 2 - towns and world.cmd', 'world'),
+    ('zelda 2 - tricky movement.cmd', 'movement'),
 )
 
 _TOOL_REF_RE = re.compile(r'"%~dp0((?:\.\.\\)+)(tools\\[^"]+)"')
@@ -69,20 +74,17 @@ def expected_cmds(root: Path = ROOT) -> dict[Path, str]:
     out: dict[Path, str] = {
         play / 'Play Barba.cmd': (
             '@echo off\r\n'
-            'powershell.exe -NoProfile -File "%~dp0..\\tools\\launch.ps1"\r\n'
+            'powershell.exe -NoProfile -File "%~dp0..\\tools\\launch.ps1" -NoRebuild\r\n'
             'if errorlevel 1 pause\r\n'
         ),
     }
 
     for game_id, name, has_mmc3, pack_script in SUBGAMES:
-        out[cmd_dir / f'Play {name}.cmd'] = _ps_cmd(
-            r'..\..\tools\launch_subgame.ps1',
-            f'-Game {game_id}',
-        )
+        cmd_name = 'wheres waldo.cmd' if game_id == 'waldo' else f'{name.lower()}.cmd'
         if pack_script is not None:
-            out[cmd_dir / f'Test {name}.cmd'] = _py_cmd(rf'..\..\tools\{pack_script}')
+            out[cmd_dir / cmd_name] = _py_cmd(rf'..\..\tools\{pack_script}')
         else:
-            out[cmd_dir / f'Test {name}.cmd'] = _py_cmd(
+            out[cmd_dir / cmd_name] = _py_cmd(
                 r'..\..\tools\create_subgame_pack.py',
                 f'--game {game_id}',
             )
@@ -90,7 +92,7 @@ def expected_cmds(root: Path = ROOT) -> dict[Path, str]:
         if has_mmc3:
             out[compat_cmd_dir / f'Play {name}.cmd'] = _ps_cmd(
                 r'..\..\..\tools\launch_subgame.ps1',
-                f'-Game {game_id} -Mapper mmc3',
+                f'-Game {game_id} -Mapper mmc3 -NoRebuild',
             )
             if pack_script is not None:
                 out[compat_cmd_dir / f'Test {name}.cmd'] = _py_cmd(
@@ -107,8 +109,13 @@ def expected_cmds(root: Path = ROOT) -> dict[Path, str]:
         out[cmd_dir / filename] = _py_cmd(rf'..\..\tools\{script}')
 
     for filename, checkpoint_set in Z2_TEST_CMDS:
-        args = f'-TestPack -CheckpointSet {checkpoint_set}' if checkpoint_set else '-TestPack'
+        args = f'-NoRebuild -TestPack -CheckpointSet {checkpoint_set}' if checkpoint_set else '-NoRebuild -TestPack'
         out[cmd_dir / filename] = _ps_cmd(r'..\..\tools\launch.ps1', args)
+
+    out[compat_cmd_dir / 'Test Barba Z2.cmd'] = _ps_cmd(
+        r'..\..\..\tools\launch.ps1',
+        '-NoRebuild -Compat -TestPack -CheckpointSet core',
+    )
 
     return out
 

@@ -36,7 +36,7 @@ ComboTick:
     sta COMBO_ADD
     lda #COMBO_DECAY_TIME
     sta COMBO_TIMER
-    ; Compute tier from COMBO_PTS: <12 -> 0, 12..23 -> 1, 24..39 -> 2, 40..59 -> 3, 60..84 -> 4, 85+ -> 5.
+    ; Compute tier from COMBO_PTS: <30 -> 0, 30..59 -> 1, 60..99 -> 2, 100..149 -> 3, 150..209 -> 4, 210+ -> 5.
     lda COMBO_PTS
     ldx #$04
 @tier_loop:
@@ -383,7 +383,7 @@ ComboDigits:
     .byte ShoutTile_O, ShoutTile_1, ShoutTile_2, ShoutTile_3, ShoutTile_4
     .byte ShoutTile_5, ShoutTile_6, ShoutTile_7, ShoutTile_8, ShoutTile_9
 ComboThresholds:
-    .byte 12, 24, 40, 60, 85
+    .byte 30, 60, 100, 150, 210
 ComboSpacing:
     .byte 8, 9, 9, 10, 10
 ComboPalette:

@@ -58,7 +58,7 @@ emu.addMemoryCallback(function()
     if phase == 'waldo' and triggeredGameOver and not sawMeltOut then
         sawMeltOut = true
     end
-end, emu.callbackType.exec, 0xCB10)
+end, emu.callbackType.exec, 0x8F10)
 
 emu.addMemoryCallback(function(_, value)
     if phase == 'return' and (frame - returnStart) < 31 then
@@ -123,7 +123,7 @@ emu.addEventCallback(function()
         if read(0xFFFA) ~= 0x03 or read(0xFFFB) ~= 0xF6 then
             check(sawGameOver, 'Game Over entered summary screen ($F50E)')
             check(not sawMainMenu, 'Game Over skipped Waldo main menu ($E0F2)')
-            check(sawMeltOut, 'Game Over ran WaldoMeltOut ($CB10) before restoring Barba')
+            check(sawMeltOut, 'Game Over ran WaldoMeltOut ($8F10) before restoring Barba')
             phase = 'return'
             returnStart = frame
         elseif wf > 1200 then

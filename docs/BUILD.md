@@ -81,11 +81,13 @@ recorded sequence to `#260–#699` so the next build is **#700**). Earlier
 identical rebuilds and overwritten builds are generally unrecoverable.
 Historical release tags have no assigned build numbers.
 
-Every successful Barba ROM build gets the next number, including identical
-rebuilds, alternate `--out` builds, and tools that call `build.build()`.
-Checkpoint generation and emulator runs count only when they invoke the ROM
-builder. The number appears in the CLI output and build report. The ROM and
-BPS bytes are reproducible independently of the number.
+Every Barba ROM build that produces new ROM bytes (or passes `--release`)
+gets the next number, including alternate `--out` builds and tools that call
+`build.build()`. Identical rebuilds reuse the existing build number without
+bumping `.build-history.sqlite3`. Checkpoint generation and `.cmd` test
+launchers pass `-NoRebuild` and only build when the target ROM is missing.
+The number appears in the CLI output and build report. The ROM and BPS bytes
+are reproducible independently of the number.
 
 The repository-root `.build-history.sqlite3` is local to this checkout and
 survives cleaning `build/`. Back it up to carry the sequence to another
@@ -291,7 +293,7 @@ wobble/rasp, intelligibility against music, volume and clicks; press Start
 during a roar to check its cutoff. Standalone DPCM previews are
 decoded samples without the NES mixer/filters. Fidelity approval is a human
 listening task. The normal gameplay pack is generated and installed using
-`python tools/prepare_test_player.py`; use `play/cmd/Test Core.cmd`.
+`python tools/prepare_test_player.py`; use `play/cmd/zelda 2 - core.cmd`.
 F2 tests quiet attacks/hurt, F6 Lava
 Link's original hurt sound, F9 the boss followed by gem completion. The optional
 `--rom` is also supported by `create_test_pack.py`; manifests remain keyed by

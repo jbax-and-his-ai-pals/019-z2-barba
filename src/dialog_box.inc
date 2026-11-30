@@ -490,3 +490,10 @@ DlgSaveAttr:
     ora DLG_ATTR,x
     sta DLG_ATTR,x
     rts
+
+SignGo8:
+    lda #>(SignDispatch8 - 1)
+    pha
+    lda #<(SignDispatch8 - 1)
+    pha
+    jmp Bank3To8

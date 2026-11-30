@@ -24,6 +24,10 @@ SOULS_BG_VALID    = $635D
 ; Returns to Bank 6 via $FFCC.
 SoulsBossBar1:
     pla
+    ldx VANQ_STATE
+    beq @no_vanq
+    jmp VanqHop1
+@no_vanq:
     cmp #$FF
     bne @active
     lda #$00
@@ -39,6 +43,19 @@ SoulsBossBar1:
     beq :+
     cpy #7
     bcs :+
+    lda SOULS_PHASE
+    beq @do_remap
+    cpy #1
+    beq @do_remap
+    cpy #3
+    beq @do_remap
+    lda #$05
+    sta $64D5
+    sta $8000
+    lda BossSprR5Bank,y
+    sta $8001
+    bne :+
+@do_remap:
     jsr RemapBossSpr1
 :
     pla
@@ -125,9 +142,20 @@ SoulsBossBar1:
 :
     cmp #$03
     bne :+
-    jmp @init_row2
+    lda #$40
+    ldy #$04
+    jmp @init_blank_row
 :
-    ; Phase 4 (live): redraw only the changed bar tiles [min_tile..max_tile].
+    cmp #$04
+    bne :+
+    lda #$60
+    ldy #$05
+    jmp @init_blank_row
+:
+    ; Phase 5 (live): rows 0..3 have flushed ($0725 == 0), so safe to enable IRQ split.
+    lda #$01
+    sta SOULS_ACTIVE
+    ; Redraw only the changed bar tiles [min_tile..max_tile].
     lda SOULS_RED_STEPS
     cmp SOULS_DRAWN_RED
     bne @redraw_bar
@@ -296,6 +324,13 @@ SoulsBossBar1:
     bpl :-
     ; Copy boss name at column 3 ($0366 + 3 = $0369), aligned with the bar's left endcap.
     ldy SOULS_BOSS_IDX
+    cpy #$02
+    bne @name_idx_ok
+    lda $056B
+    cmp #$06
+    bne @name_idx_ok
+    ldy #$08
+@name_idx_ok:
     lda SoulsNamePtrLo,y
     sta $00
     lda SoulsNamePtrHi,y
@@ -356,11 +391,12 @@ SoulsBossBar1:
     sta SOULS_PHASE
     jmp @return6
 
-@init_row2:
+; Input: A = nametable row low byte ($40 for row 2, $60 for row 3), Y = next SOULS_PHASE.
+@init_blank_row:
+    sta $0364
+    sty SOULS_PHASE
     lda #$24
     sta $0363
-    lda #$40
-    sta $0364
     lda #32
     sta $0365
     ldx #31
@@ -375,10 +411,6 @@ SoulsBossBar1:
     sta $0362
     lda #$01
     sta $0725
-    lda #$04
-    sta SOULS_PHASE
-    lda #$01
-    sta SOULS_ACTIVE
     jmp @return6
 
 ; Input: X = starting offset in $0366 (0 for $2424 redraw, 4 for $2420 full row).
@@ -482,22 +514,25 @@ ComputeSoulsSteps:
     ; HP * 4 / 3 (HP <= 72 -> 2*HP <= 144, reuse SoulsMul2Div3Table)
     asl
 @mul2_div3:
-    ; HP * 2 / 3 (HP <= 144)
-    tax
-    lda SoulsMul2Div3Table,x
+    ; A = HP (1..144). Returns max(1, (A * 2) / 3).
+    ldx #$00
+@div3_loop:
+    cmp #$03
+    bcc @div3_rem
+    sbc #$03
+    inx
+    inx
+    bne @div3_loop      ; always taken (max X = 96)
+@div3_rem:
+    cmp #$02
+    bcc :+
+    inx
+:
+    txa
+    bne :+
+    lda #$01
+:
     rts
-
-SoulsMul2Div3Table:
-    .byte   1,  1,  1,  2,  2,  3,  4,  4,  5,  6,  6,  7,  8,  8,  9, 10
-    .byte  10, 11, 12, 12, 13, 14, 14, 15, 16, 16, 17, 18, 18, 19, 20, 20
-    .byte  21, 22, 22, 23, 24, 24, 25, 26, 26, 27, 28, 28, 29, 30, 30, 31
-    .byte  32, 32, 33, 34, 34, 35, 36, 36, 37, 38, 38, 39, 40, 40, 41, 42
-    .byte  42, 43, 44, 44, 45, 46, 46, 47, 48, 48, 49, 50, 50, 51, 52, 52
-    .byte  53, 54, 54, 55, 56, 56, 57, 58, 58, 59, 60, 60, 61, 62, 62, 63
-    .byte  64, 64, 65, 66, 66, 67, 68, 68, 69, 70, 70, 71, 72, 72, 73, 74
-    .byte  74, 75, 76, 76, 77, 78, 78, 79, 80, 80, 81, 82, 82, 83, 84, 84
-    .byte  85, 86, 86, 87, 88, 88, 89, 90, 90, 91, 92, 92, 93, 94, 94, 95
-    .byte  96
 
 ; Font tile IDs ($81..$91): A B C D E G H I K L M N O R S T U
 .define SF_A $81
@@ -535,13 +570,14 @@ SoulsName4: .byte SF_G,SF_O,SF_O,SF_M,SF_A,SF_CM,SF_SP,SF_T,SF_E,SF_R,SF_R,SF_O,
 SoulsName5: .byte SF_L,SF_I,SF_N,SF_K,SF_CM,SF_SP,SF_T,SF_H,SF_E,SF_SP,SF_S,SF_Q,SF_U,SF_A,SF_T,SF_T,SF_E,SF_R,0
 SoulsName6: .byte SF_T,SF_H,SF_U,SF_N,SF_D,SF_E,SF_R,SF_B,SF_I,SF_R,SF_D,SF_CM,SF_SP,SF_A,SF_S,SF_H,SF_E,SF_N,SF_SP,SF_P,SF_H,SF_O,SF_E,SF_N,SF_I,SF_X,0
 SoulsName7: .byte SF_D,SF_A,SF_R,SF_K,SF_SP,SF_B,SF_A,SF_R,SF_B,SF_A,SF_CM,SF_SP,SF_T,SF_H,SF_E,SF_SP,SF_O,SF_B,SF_L,SF_I,SF_G,SF_A,SF_T,SF_O,SF_R,SF_Y,0
+SoulsName8: .byte SF_R,SF_E,SF_B,SF_O,SF_N,SF_A,SF_C,SF_K,SF_SP,SF_A,SF_G,SF_A,SF_I,SF_N,SF_CM,SF_SP,SF_I,SF_SP,SF_G,SF_U,SF_E,SF_S,SF_S,0
 
 SoulsNamePtrLo:
     .byte <SoulsName0,<SoulsName1,<SoulsName2,<SoulsName3
-    .byte <SoulsName4,<SoulsName5,<SoulsName6,<SoulsName7
+    .byte <SoulsName4,<SoulsName5,<SoulsName6,<SoulsName7,<SoulsName8
 SoulsNamePtrHi:
     .byte >SoulsName0,>SoulsName1,>SoulsName2,>SoulsName3
-    .byte >SoulsName4,>SoulsName5,>SoulsName6,>SoulsName7
+    .byte >SoulsName4,>SoulsName5,>SoulsName6,>SoulsName7,>SoulsName8
 
 ; Remap $0000 (even) boss sprites for Horsehead (0), Helmethead (1), Rebonack (2),
 ; Carock (3), Gooma (4), Thunderbird (6) to R5 extended banks 175..180 so all
@@ -559,12 +595,7 @@ RemapBossSpr1:
     sta $8000
     pla
     sta $8001
-    ldx #$50
-    cpy #$04
-    bne :+
-    ldx #$30            ; Gooma body sprites occupy $30..$4C
-    jmp @fast_loop
-:
+    ldx #$20            ; 16-byte aligned start covers Gooma ($30+) & beams ($28..$48)
     cpy #$01
     bne :+
     lda #$CF            ; Helmethead odd tile remap
@@ -575,9 +606,9 @@ RemapBossSpr1:
     jmp @fast_loop
 :
     lda #$DD            ; Carock ($91,x = $48) + odd tile remap
-    ldx #$40
 @odd_path:
     sta $00
+    ldx #$28            ; enemy projectiles can land in $28..$48 as well as $E0..$F4
 @odd_loop:
     lda $6500,x
     cmp #$F0
@@ -608,8 +639,10 @@ RemapBossSpr1:
     tay
     rts
 @fast_loop:
-    .repeat 4, i
-    lda $6501 + i*4,x
+    lda $6500,x
+    cmp #$F0
+    bcs :++             ; skip hidden OAM slots (which retain stale $6501=$00)
+    lda $6501,x
     lsr
     bcs :++             ; skip odd tiles with zero rol/cmp overhead
     cmp #$52
@@ -626,16 +659,13 @@ RemapBossSpr1:
     bne :++
     lda BossRebHiTbl-$28,y
 :
-    sta $6501 + i*4,x
+    sta $6501,x
 :
-    .endrep
     txa
     clc
-    adc #$10
+    adc #$04
     tax
-    cpx #$E0
-    bcs @done
-    jmp @fast_loop
+    bne @fast_loop
 @done:
     pla
     tay
@@ -649,8 +679,10 @@ BossEvenRemapTbl:
     .byte $00,$00,$00,$00, $00,$00,$00,$00, $00,$00,$00,$00, $00,$00,$00,$00 ; $60..$7E
     .byte $00,$00,$00,$00, $00,$00,$00,$00, $00,$00,$00,$00, $00,$00,$00,$E9 ; $80..$9E
     .byte $EB,$ED                                                             ; $A0..$A2
+.segment "BANK1"
 BossRebHiTbl:
     .byte $DB,$DD,$DF,$E1, $E3,$E5,$E7,$E9 ; $50..$5E + $8B
 
 BossSprR5Bank:
     .byte 175, 176, 179, 177, 178, 0, 180
+.segment "BANK1_SOULS"

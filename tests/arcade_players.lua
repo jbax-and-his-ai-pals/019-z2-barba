@@ -131,7 +131,7 @@ emu.addEventCallback(function()
                 if k == 0x0E or k == 0x10 then oldSeen = true end
             end
         end
-        if (read(0x3B) == 3 and read(0x4D) >= 0xB0) or (frame - phaseStart > 500) then
+        if (read(0x3B) == 2 and read(0x4D) >= 0xA0) or (frame - phaseStart > 500) then
             check(not oldSeen, 'Old Rauru NPCs ($0E, $10) are gone')
             check(seen[0x1E] == true, 'Saw page 0 patron ($1E)')
             check(seen[0x1C] == true, 'Saw page 1 patron ($1C)')

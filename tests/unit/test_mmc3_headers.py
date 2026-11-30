@@ -40,9 +40,11 @@ class TestMmc3Headers(unittest.TestCase):
         self.assertEqual(hdr[10], 0x90)
         self.assertEqual(hdr[11], 0x09)
 
-    def test_fk23c_only_games_rejected_by_mmc3_builder(self) -> None:
+    def test_all_active_subgames_in_mmc3_games(self) -> None:
+        self.assertEqual(build_mmc3.MMC3_GAMES, ('dk', 'duck', 'feud', 'waldo', 'wheel'))
+        self.assertEqual(build_mmc3.FK23C_ONLY_GAMES, {})
         with self.assertRaises(ValueError):
-            build_mmc3.build_game_mmc3('wheel')
+            build_mmc3.build_game_mmc3('unknown_game')
 
 
 if __name__ == '__main__':

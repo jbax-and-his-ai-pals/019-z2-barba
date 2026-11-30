@@ -106,6 +106,8 @@ def checkpoint_writes(scene: dict) -> tuple[dict,dict]:
     elif world==0 and scene.get('mode')!=5 and scene['room'] in (34,35):writes[0x748]=0xFF
     else:writes[0x748]=0x34+code
     writes.update({int(a):v for a,v in scene.get('entry',{}).items()})
+    for a,v in scene.get('entry',{}).items():
+        if int(a) in expected:expected[int(a)]=v
     return writes,expected
 
 
@@ -150,7 +152,9 @@ def create(force: bool=False, set_name: str='core', rom_path: Path | None=None) 
                         for s in manifest.get('states',[]))
                 and len(manifest.get('states',[]))==len(scenes)):
             (ROOT/'build/test-pack/current.json').write_text(json.dumps(manifest,indent=2)+'\n')
+            print(f"      [CACHED] {len(scenes)}/{len(scenes)} validated states up to date ({folder})", flush=True)
             return manifest
+    print(f"      - Copying ROM & preparing generator ({len(scenes)} states)...", flush=True)
     folder.mkdir(parents=True,exist_ok=True)
     manifest_path.unlink(missing_ok=True)  # A failed forced rebuild must never remain ready.
     pack_rom=folder/'barba-test.nes'
@@ -162,7 +166,9 @@ def create(force: bool=False, set_name: str='core', rom_path: Path | None=None) 
         core=create(set_name='core',rom_path=rom_path)
         prefix+='SOURCE_STATE='+json.dumps((Path(core['folder'])/'combat.mss').as_posix())+'\n'
     scenario.write_text(prefix+(ROOT/('tools/scenarios/edge_scenarios.lua' if set_name=='edges' else 'tools/scenarios/state_scenarios.lua')).read_text())
+    print(f"      - Running state generation in headless Mesen...", flush=True)
     if run(scenario,pack_rom,60):raise ValueError('State generation failed; see build/*-error.txt')
+    print(f"      - Verifying {len(scenes)} MSS state headers...", flush=True)
     states=[]
     for slot,(key,title,instructions) in enumerate(scenes,1):
         path=folder/(key+'.mss')
@@ -171,6 +177,7 @@ def create(force: bool=False, set_name: str='core', rom_path: Path | None=None) 
         states.append({'slot':slot,'id':key,'name':title,'instructions':instructions,
                        'file':path.name,'sha256':hashlib.sha256(data).hexdigest(),
                        'loadout':None if set_name in ('core','edges') else RECIPES['profiles'][RECIPES['sets'][set_name][slot-1]['profile']]})
+    print(f"      - Running reload validation in headless Mesen...", flush=True)
     validation=ROOT/'build/validate-test-states.lua'
     if set_name!='edges':
         validation.write_text(prefix+(ROOT/'tests/state_pack.lua').read_text())
@@ -183,6 +190,7 @@ def create(force: bool=False, set_name: str='core', rom_path: Path | None=None) 
               'rom':str(pack_rom),'states':states,'validated':True}
     manifest_path.write_text(json.dumps(manifest,indent=2)+'\n')
     (ROOT/'build/test-pack/current.json').write_text(json.dumps(manifest,indent=2)+'\n')
+    print(f"      [PASS] Generated & validated {len(scenes)}/{len(scenes)} states ({folder})", flush=True)
     return manifest
 
 

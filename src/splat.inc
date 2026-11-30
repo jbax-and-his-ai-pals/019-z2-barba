@@ -23,10 +23,11 @@ SplatSoundDriver6:
 .segment "PALACE_SHAKE"
 SplatCheck6:
     lda SPLAT_TIMER
-    beq @done
-    jmp SplatHop6
-@done:
+    ora LAIR_SHAKE_X
+    bne @hop
     rts
+@hop:
+    jmp SplatHop6
 
 .segment "BANK6_PAD"
 SplatHop6:
@@ -39,6 +40,8 @@ SplatHop6:
 
 .segment "BANK2_SMOKE"
 GiantBotSplatTick2:
+    lda SPLAT_TIMER
+    beq @roar_shake
     dec SPLAT_TIMER
     beq @silence
     lda $EA                 ; global sound switch (0 = on)
@@ -68,9 +71,7 @@ GiantBotSplatTick2:
     lda #$10
 @set_vol4:
     sta $4004
-@exit:
-    lda #$06
-    jmp $FFCC
+    bne @roar_shake
 @bloop1:
     ldy #$BF                ; 50% duty, const vol 15
     lda #$8A                ; hardware sweep down (fast)
@@ -86,13 +87,58 @@ GiantBotSplatTick2:
     stx $4006
     lda #$09
     sta $4007
-    bne @exit
+    bne @roar_shake
 @silence:
     lda #$00
     sta SPLAT_TIMER
     lda #$10
     sta $400C
     bne @pulse_off
+@roar_shake:
+.ifdef SAMPLED_ROAR
+    lda LAIR_SHAKE_X
+    beq @exit
+    lda $63
+    cmp #$07
+    beq @check_roar
+    lda $0728
+    cmp #LAIR_CONTROL_LOCK
+    beq @exit
+    lda $DE
+    bne @exit
+@check_roar:
+    lda ROAR_REQUEST
+    and #$88
+    cmp #$88
+    bne @clear_shake
+    lda #$FF
+    sec
+    sbc ROAR_COOLDOWN
+    cmp #14
+    bcc @shake_tbl
+    and #$03
+    tax
+    lda @sustain,x
+    sta LAIR_SHAKE_X
+    bne @exit
+@shake_tbl:
+    tax
+    lda @offsets,x
+    sta LAIR_SHAKE_X
+    bne @exit
+@clear_shake:
+    lda #$00
+    sta LAIR_SHAKE_X
+.endif
+@exit:
+    lda #$06
+    jmp $FFCC
+.ifdef SAMPLED_ROAR
+@offsets:
+    .byte 4,4,$FC,$FC,3,3,$FD,$FD,2,2,$FE,$FE,1,1
+@sustain:
+    .byte 1,1,$FF,$FF
+.endif
 
 ; Indexed by SPLAT_TIMER - 1 (0 = last frame, 12 = first frame).
 SplatNoiseFreq:

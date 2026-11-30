@@ -50,6 +50,16 @@ FindBossForSouls4:
     lda $0561
     cmp BossMeterRoom,y
     beq @room
+    cpy #5
+    bne @chk_dark_barba
+    cmp #$2C
+    beq @p6_rebonack
+    cmp #$35
+    bne @none
+@p6_rebonack:
+    ldy #$02
+    bne @room
+@chk_dark_barba:
     cmp #$36
     bne @none
     cpy #6
@@ -131,6 +141,16 @@ DrawBossPips:
     lda $0561
     cmp BossMeterRoom,y
     beq @room
+    cpy #5
+    bne @chk_dark_barba
+    cmp #$2C
+    beq @p6_rebonack
+    cmp #$35
+    bne @done
+@p6_rebonack:
+    ldy #$02
+    bne @room
+@chk_dark_barba:
     cmp #$36                 ; Dark Barba, second Great Palace fight
     bne @done
     cpy #6
@@ -294,7 +314,9 @@ RemapLavaLinkOam4:
     bpl @find
     bmi @next
 @hit:
-    lda LavaLinkDstTile,y
+    tya
+    asl
+    ora #$C1
     sta $6501,x
 @next:
     inx
@@ -308,5 +330,3 @@ RemapLavaLinkOam4:
 
 LavaLinkSrcTile:
     .byte $14, $16, $18, $1A, $1C, $22, $24, $26, $28, $2A, $2C, $2E, $A0, $A2, $52, $3C
-LavaLinkDstTile:
-    .byte $C1, $C3, $C5, $C7, $C9, $CB, $CD, $CF, $D1, $D3, $D5, $D7, $D9, $DB, $DD, $DF

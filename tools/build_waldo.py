@@ -43,8 +43,8 @@ def _git_branch_suffix() -> str:
 
 _BRANCH_SUFFIX = _git_branch_suffix()
 OUT_PATH = ROOT / f'build/waldo_barba{_BRANCH_SUFFIX}.nes'
-PLAY_PATH = ROOT / f'play/nes/waldo{_BRANCH_SUFFIX}.nes'
-BPS_PATH = ROOT / f'play/bps/waldo{_BRANCH_SUFFIX}.bps'
+PLAY_DIR = ROOT / 'play/nes'
+BPS_DIR = ROOT / 'play/bps'
 BARBA_JSON = ROOT / 'assets/barba.json'
 CROWD_JSON = ROOT / 'assets/waldo_crowd.json'
 ASH_JSON = ROOT / 'assets/ash.json'
@@ -2152,10 +2152,11 @@ def _patch_ticket_lava(out: bytearray, waldo: bytes) -> None:
             put(out, nt_off + r * 32 + 7, bytes(row_tids), expected=expected_rows[r])
 
 
-def build(count_build: bool = True, build_number: int | None = None, write_play: bool = True) -> Path:
-    from build_history import HISTORY_FILE, get_subgame_build_number, next_subgame_build_number, record_subgame_build
+def patch_waldo(build_number: int | None = None) -> bytes:
+    """Return the patched Where's Barba? MMC3 ROM bytes in memory without writing files or recording a build."""
     if build_number is None:
-        build_number = next_subgame_build_number(HISTORY_FILE, 'waldo') if count_build else get_subgame_build_number(HISTORY_FILE, 'waldo')
+        from build_history import HISTORY_FILE, get_subgame_build_number
+        build_number = get_subgame_build_number(HISTORY_FILE, 'waldo')
     if not WALDO_PATH.is_file():
         raise SystemExit('Missing roms/waldo.nes')
     waldo = WALDO_PATH.read_bytes()
@@ -2227,10 +2228,8 @@ def build(count_build: bool = True, build_number: int | None = None, write_play:
 
     pose_a = make_map_barba(0)
     pose_b = make_map_barba(2)
-    put_grid(out, bank_4k=2, base_tile=0x00, rows=pose_a, cols=6, tile_rows=6)
-    put_grid(out, bank_4k=2, base_tile=0x24, rows=pose_b, cols=6, tile_rows=6)
-    for tid in range(0x48, 0x60):
-        put_chr_tile(out, 2, tid, ['0' * 8] * 8)
+    # Barba's 48x48 map sprite is written to 4KB Bank 55 ($DC..$DF) in chr_256 below,
+    # keeping 4KB Bank 2 ($08..$0B) untouched for the Ticket screen's 4-digit number.
 
     # Extend Overworld Map sprite size from 2x4 to 6x6 (48x48, 36 sprites) in Bank 14.
     put(out, HEADER_SIZE + 0x1CA6B, bytes([0x06, 0x06]), expected=bytes([0x02, 0x04]))
@@ -2265,7 +2264,7 @@ def build(count_build: bool = True, build_number: int | None = None, write_play:
 
     # Preserve last horizontal facing (WRAM $7FD4: 0=left, 1=right) when walking up/down in Bank 14 (Cave).
     # Hooks $84FE (ASL A; TAY; LDA $8BA2,Y) -> JMP $8C82 in the freed descriptor space ($8C82..$8D51).
-    # In Vanilla mode ($03F5 != 0), branches to $F69B (trampoline to Bank 17 CopyVanillaB14Desc -> WRAM $7FD8).
+    # In Vanilla mode ($03F5 != 0), branches to $CB00 (Bank 16/17 trampoline to Bank 17 CopyVanillaB14Desc -> WRAM $7FD8).
     b14_code = bytearray()
     b14_labels: dict[str, int] = {}
     b14_fixups: list[tuple[int, str]] = []
@@ -2280,9 +2279,16 @@ def build(count_build: bool = True, build_number: int | None = None, write_play:
     b14_emit(0xAE, 0xF5, 0x03)              # LDX $03F5 (preserve A!)
     b14_rel(0xF0, 'b14_barba')
     b14_emit(0x85, 0x47, 0xA9, 0x46, 0x8D, 0x00, 0x80)  # STA $47; LDA #$46; STA $8000
-    b14_emit(0x20, 0x5B, 0xF6)              # JSR $F65B (Bank 31 -> Bank 17 CopyVanillaB14Desc)
+    b14_emit(0x20, 0x00, 0xCB)              # JSR $CB00 (Bank 16/17 -> Bank 17 CopyVanillaB14Desc)
     b14_emit(0x4C, 0x0B, 0x85)              # JMP $850B (LDY #$00; LDA ($14),Y)
     b14_label('b14_barba')
+    # Switch R2..R5 to 4KB Bank 55 ($DC..$DF) for Barba's 48x48 map sprite (preserves A!)
+    b14_emit(
+        0xA0, 0x42, 0x8C, 0x00, 0x80, 0xA0, 0xDC, 0x8C, 0x01, 0x80,
+        0xA0, 0x43, 0x8C, 0x00, 0x80, 0xA0, 0xDD, 0x8C, 0x01, 0x80,
+        0xA0, 0x44, 0x8C, 0x00, 0x80, 0xA0, 0xDE, 0x8C, 0x01, 0x80,
+        0xA0, 0x45, 0x8C, 0x00, 0x80, 0xA0, 0xDF, 0x8C, 0x01, 0x80,
+    )
     b14_emit(0xC9, 0x08)                    # CMP #$08 (0..7 = left)
     b14_rel(0xB0, 'not_left')
     b14_emit(0xA0, 0x00, 0x8C, 0xD4, 0x7F)  # LDY #$00; STY $7FD4
@@ -2316,7 +2322,7 @@ def build(count_build: bool = True, build_number: int | None = None, write_play:
     b14_label('gmh_van')
     b14_emit(0xA9, 0x04, 0x60)
     b14_label('GetMapSprCnt')
-    b14_emit(0xA2, 0x24, 0xAD, 0xF5, 0x03)
+    b14_emit(0xA2, 0x24, 0xAC, 0xF5, 0x03)  # LDX #$24; LDY $03F5 (preserve A = start sprite index!)
     b14_rel(0xF0, 'gmsc_done')
     b14_emit(0xA2, 0x08)
     b14_label('gmsc_done')
@@ -3043,6 +3049,127 @@ def build(count_build: bool = True, build_number: int | None = None, write_play:
         sgrid[y][slot_w - 1] = '1'
     put_grid(out, bank_4k=3, base_tile=0x00, rows=[''.join(r) for r in sgrid], cols=4, tile_rows=8)
 
+    # 8b. Replace the remaining 5 Slot Machine reel characters (CHR Bank 3, tiles $20..$BF) with Zelda II sprites.
+    # Each slot is 32x64 (4x8 tiles) with 1px black outline around the character and 1px black cell frame.
+    # Waldo slot BG palettes all map 0=white, 1=black, 2=pale yellow, 3=accent (red/green/blue/gray).
+    # Assemble real 16x32 (2x2 8x16-pair) Z2 sprites and scale uniformly 1.5x -> 24x48 (no vertical stretch).
+    def _z2_pair_by_tid(bank_even: int, bank_odd: int, tid: int) -> list[str]:
+        if tid == 0xF5:
+            return ['0' * 8] * 16
+        bank_4k = bank_odd if (tid & 1) else bank_even
+        pair_idx = (tid - 1) // 2 if (tid & 1) else tid // 2
+        off = CHR_OFFSET + bank_4k * 4096 + pair_idx * 32
+        t0 = [''.join(str(c) for c in r) for r in decode_tile(z2[off:off + 16])]
+        t1 = [''.join(str(c) for c in r) for r in decode_tile(z2[off + 16:off + 32])]
+        return t0 + t1
+
+    def _z2_sprite_2x2(
+        bank_even: int,
+        bank_odd: int,
+        tl: int,
+        tr: int,
+        bl: int,
+        br: int,
+        cmap: dict[str, str] | None = None,
+    ) -> list[str]:
+        t_l = _z2_pair_by_tid(bank_even, bank_odd, tl)
+        t_r = _z2_pair_by_tid(bank_even, bank_odd, tr)
+        b_l = _z2_pair_by_tid(bank_even, bank_odd, bl)
+        b_r = _z2_pair_by_tid(bank_even, bank_odd, br)
+        rows = [l + r for l, r in zip(t_l, t_r)] + [l + r for l, r in zip(b_l, b_r)]
+        return remap_rows(rows, cmap) if cmap is not None else rows
+
+    def _build_slot_cell(sprite_rows: list[str], ox: int, oy: int) -> list[str]:
+        cgrid = [['0'] * slot_w for _ in range(slot_h)]
+        cmask = [[False] * slot_w for _ in range(slot_h)]
+        for iy, row in enumerate(sprite_rows):
+            for ix, px in enumerate(row):
+                xx, yy = ox + ix, oy + iy
+                if px != '0' and 1 <= xx < slot_w - 1 and 1 <= yy < slot_h - 1:
+                    cgrid[yy][xx] = px
+                    cmask[yy][xx] = True
+        for y in range(1, slot_h - 1):
+            for x in range(1, slot_w - 1):
+                if not cmask[y][x]:
+                    if any(cmask[y + dy][x + dx] for dy, dx in ((-1, 0), (1, 0), (0, -1), (0, 1))):
+                        cgrid[y][x] = '1'
+        for x in range(slot_w):
+            cgrid[0][x] = '1'
+            cgrid[slot_h - 1][x] = '1'
+        for y in range(slot_h):
+            cgrid[y][0] = '1'
+            cgrid[y][slot_w - 1] = '1'
+        return [''.join(r) for r in cgrid]
+
+    def _crisp_link_24x48(r24: list[str]) -> list[str]:
+        # Thin 2px+ dark hair/shield/belt blocks from 1.5x nearest-neighbor scaling so Link's lines stay crisp.
+        h, w = len(r24), len(r24[0])
+        grid = [list(r) for r in r24]
+        for y in range(h):
+            for x in range(w):
+                if r24[y][x] == '1':
+                    if y > 0 and r24[y - 1][x] == '1' and x > 0 and r24[y][x - 1] == '1':
+                        grid[y][x] = '3'
+        return [''.join(r) for r in grid]
+
+    slot_specs = (
+        # Slot 1 ($20..$3F): Link (Overworld CHR Bank 2, 16x32: $00,$02 / $04,$06; 1=tunic->3, 2=skin, 3=hair/shield->1)
+        (0x20, _z2_sprite_2x2(2, 3, 0x00, 0x02, 0x04, 0x06, {'0': '0', '1': '3', '2': '2', '3': '1'}), True),
+        # Slot 2 ($40..$5F): Ironknuckle (Palace 1 CHR Bank 8/9, 16x32: $41,$43 / $49,$4B)
+        (0x40, _z2_sprite_2x2(8, 9, 0x41, 0x43, 0x49, 0x4B), False),
+        # Slot 3 ($60..$7F): Stalfos (Palace 1 CHR Bank 8/9, 16x32: $F0,$F2 / $F4,$F6; bone fill 3->2, trim 2->3)
+        (0x60, _z2_sprite_2x2(8, 9, 0xF0, 0xF2, 0xF4, 0xF6, {'0': '0', '1': '1', '2': '3', '3': '2'}), False),
+        # Slot 4 ($80..$9F): Mago (Palace 1 CHR Bank 8/9, 16x32: $D0,$D2 / $D4,$D6; robe 2->3, face/hands 3->2)
+        (0x80, _z2_sprite_2x2(8, 9, 0xD0, 0xD2, 0xD4, 0xD6, {'0': '0', '1': '1', '2': '3', '3': '2'}), False),
+        # Slot 5 ($A0..$BF): Daira (Overworld CHR Bank 2/3, 16x32: $E6,$E8 / $EA,$EC)
+        (0xA0, _z2_sprite_2x2(2, 3, 0xE6, 0xE8, 0xEA, 0xEC), False),
+    )
+    for base_tile, sprite_rows, crisp_link in slot_specs:
+        scaled = resize_xy(sprite_rows, 24, 48)
+        if crisp_link:
+            scaled = _crisp_link_24x48(scaled)
+        cell_rows = _build_slot_cell(scaled, 4, 8)
+        put_grid(out, bank_4k=3, base_tile=base_tile, rows=cell_rows, cols=4, tile_rows=8)
+
+    # 8c. Slot Machine vanilla-Z2 palettes and per-character attribute ring (PRG Bank 0 + Pal 3).
+    # BG Pal 3 ($1E7DC): blue ($22) -> orange ($27) so Mago & Ironknuckle use Z2 orange; Barba/Daira/Stalfos use red ($16); Link uses green ($2A).
+    put(out, HEADER_SIZE + 0x1E7DF, bytes([0x27]), expected=bytes([0x22]))
+    # $A963 (24B): 4 attribute-row palette IDs per reel character (0=Barba:1, 1=Link:2, 2=Ironknuckle:3, 3=Stalfos:1, 4=Mago:3, 5=Daira:1).
+    slot_pal_table = bytes([
+        1, 1, 1, 1,  # 0: Barba (red)
+        2, 2, 2, 2,  # 1: Link (green)
+        3, 3, 3, 3,  # 2: Ironknuckle (orange)
+        1, 1, 1, 1,  # 3: Stalfos (red trim + pale yellow bones)
+        3, 3, 3, 3,  # 4: Mago (orange)
+        1, 1, 1, 1,  # 5: Daira (red)
+    ])
+    put(out, HEADER_SIZE + 0x02963, slot_pal_table,
+        expected=bytes.fromhex('01 01 01 01 00 00 01 01 00 01 01 00 01 01 00 01 00 01 00 01 01 01 01 00'))
+    # $A63A..$A68D (84B): copy $02AD[0..23] -> $02C9[reel_off+0..23] and wrap $02AD[0..3] -> $02C9[reel_off+24..27]
+    # instead of edge-detecting 0->1 transitions in $A963 and hardcoding $01 for the wraparound bytes.
+    slot_attr_copy = bytes([
+        0xAE, 0x6F, 0x02,        # LDX $026F
+        0xBD, 0x84, 0xA8,        # LDA $A884,X
+        0xAA,                    # TAX
+        0xA0, 0x00,              # LDY #$00
+        0xB9, 0xAD, 0x02,        # LDA $02AD,Y
+        0x9D, 0xC9, 0x02,        # STA $02C9,X
+        0xE8,                    # INX
+        0xC8,                    # INY
+        0xC0, 0x18,              # CPY #$18
+        0xD0, 0xF4,              # BNE -12
+        0xA0, 0x00,              # LDY #$00
+        0xB9, 0xAD, 0x02,        # LDA $02AD,Y
+        0x9D, 0xC9, 0x02,        # STA $02C9,X
+        0xE8,                    # INX
+        0xC8,                    # INY
+        0xC0, 0x04,              # CPY #$04
+        0xD0, 0xF4,              # BNE -12
+        0x60,                    # RTS
+    ]) + bytes([0xEA] * (84 - 36))
+    put(out, HEADER_SIZE + 0x0263A, slot_attr_copy,
+        expected=waldo[HEADER_SIZE + 0x0263A:HEADER_SIZE + 0x0263A + 84])
+
     # 9. Moon Ending Barba sprite (1KB CHR Bank 65 = 4KB Bank 16 $40..$67, 44x48 px, 12 sprites in 8x16 mode).
     # Map R4 ($1800-$1BFF, tiles $80-$BF) -> Bank 65 at $A042 via $BF9F, and draw 12 sprites at $A1B6 via $BFBE.
     # 4 sprites/scanline at every height (4 Rocket + 4 Barba = 8, zero flicker and zero Rocket/Barba drops).
@@ -3265,10 +3392,23 @@ def build(count_build: bool = True, build_number: int | None = None, write_play:
         # so the title screen can hot-swap seamlessly between "THERE'S BARBA!" and "WHERE'S WALDO?".
         chr_256[50 * 4096:51 * 4096] = waldo[WALDO_CHR_OFFSET + 13 * 4096:WALDO_CHR_OFFSET + 14 * 4096]
         chr_256[51 * 4096:52 * 4096] = waldo[WALDO_CHR_OFFSET + 14 * 4096:WALDO_CHR_OFFSET + 15 * 4096]
-        # Snapshot all other modified Vanilla CHR 4KB banks (2, 15..29 -> 32..47; 30..31 -> 52..53)
+        # Snapshot all other modified Vanilla CHR 4KB banks (2, 3, 15..29 -> 32..47, 54; 30..31 -> 52..53)
         chr_256[32 * 4096:33 * 4096] = waldo[WALDO_CHR_OFFSET + 2 * 4096:WALDO_CHR_OFFSET + 3 * 4096]
         chr_256[33 * 4096:48 * 4096] = waldo[WALDO_CHR_OFFSET + 15 * 4096:WALDO_CHR_OFFSET + 30 * 4096]
         chr_256[52 * 4096:54 * 4096] = waldo[WALDO_CHR_OFFSET + 30 * 4096:WALDO_CHR_OFFSET + 32 * 4096]
+        chr_256[54 * 4096:55 * 4096] = waldo[WALDO_CHR_OFFSET + 3 * 4096:WALDO_CHR_OFFSET + 4 * 4096]
+        # 4KB Bank 55 ($DC..$DF): copy of Bank 2 with Barba's 48x48 map sprite (0x00..0x47)
+        chr_256[55 * 4096:56 * 4096] = waldo[WALDO_CHR_OFFSET + 2 * 4096:WALDO_CHR_OFFSET + 3 * 4096]
+        for base_tile, rows in ((0x00, pose_a), (0x24, pose_b)):
+            for tr in range(6):
+                for tc in range(6):
+                    tid = base_tile + tr * 6 + tc
+                    sub = [rows[tr * 8 + y][tc * 8:(tc + 1) * 8] for y in range(8)]
+                    t_off = 55 * 4096 + tid * 16
+                    chr_256[t_off:t_off + 16] = encode_tile(sub)
+        for tid in range(0x48, 0x60):
+            t_off = 55 * 4096 + tid * 16
+            chr_256[t_off:t_off + 16] = bytes(16)
 
         def copy_vanilla_title_tile(dst_4k: int, dst_tid: int, src_4k: int, src_tid: int | None) -> None:
             dst_off = dst_4k * 4096 + dst_tid * 16
@@ -3432,13 +3572,17 @@ def build(count_build: bool = True, build_number: int | None = None, write_play:
         nmi_dmc_check = bytes.fromhex(
             'ad f7 03 29 10 f0 0f ad 15 40 29 10 d0 08 ad f7 03 29 ef 8d f7 03 ad f6 03 60'
         )
+        # $C950 (23 bytes): Found-person audio hook called from $EBC8.
+        # C=1 (wrong person): both modes load $EA6C (buzzer).
+        # C=0 (found Waldo): Vanilla returns immediately preserving A=$80, Y=$00 (vanilla found sound);
+        # Barba mode plays the sampled roar ($C900) while preserving A/Y.
         found_barba_roar = bytes.fromhex(
-            'ad f5 03 f0 05 a0 6c a9 ea 60 '
-            'b0 0a 48 98 48 20 00 c9 68 a8 68 60 a0 6c a9 ea 60'
+            'b0 10 ae f5 03 f0 01 60 '
+            '48 98 48 20 00 c9 68 a8 68 60 a0 6c a9 ea 60'
         )
         title_start_roar = bytes.fromhex('4c 60 cc')  # JMP $CC60 (TitleStartRoarSeq)
         title_start_roar_check = bytes.fromhex(
-            'ad f5 03 f0 03 4c ed e5 4c 60 cc'  # vanilla -> JMP $E5ED, barba -> JMP $CC60
+            'ad f5 03 f0 0d a9 47 8d 00 80 a9 03 20 b2 cc 4c ed e5 4c 60 cc'  # vanilla -> R7=SetR7(3)->20, JMP $E5ED; barba -> JMP $CC60
         )
         # $DF60: Title Screen Start roar + horizontal screen shake (~1.57s) + brief stabilization (0.3s) before fade-out
         # Shakes X ($04 + T tip OAM X) only so $03 (Y) stays 0 and Sprite-0 CHR split at y=128 never glitches.
@@ -3671,6 +3815,8 @@ def build(count_build: bool = True, build_number: int | None = None, write_play:
         b17.emit(
             0xA9, 0x00, 0x8D, 0xF5, 0x03,       # LDA #$00; STA $03F5 (VANILLA_MODE = Barba)
             0x8D, 0xE0, 0x03,                   # STA $03E0 (PREV_PAD1 = 0)
+            0x8D, 0xE2, 0x03,                   # STA $03E2 (PENDING_TITLE_PAL = 0)
+            0x8D, 0xEE, 0x03,                   # STA $03EE (disable NMI $92F2 sprite pass on Title)
             0x2C, 0x02, 0x20,                   # BIT $2002
             0xA9, 0x3F, 0x8D, 0x06, 0x20,       # LDA #$3F; STA $2006
             0xA9, 0x11, 0x8D, 0x06, 0x20,       # LDA #$11; STA $2006
@@ -3725,7 +3871,9 @@ def build(count_build: bool = True, build_number: int | None = None, write_play:
             0xA5, 0x06, 0x8D, 0xE0, 0x03,
             0x8A, 0x29, 0x09,                   # Start ($08) or A ($01)?
         )
-        b17.branch(0xD0, 'confirm')
+        b17.branch(0xF0, 'skip_confirm')
+        b17.emit(0x60)                          # RTS to $F62C (restores R6=16)
+        b17.label('skip_confirm')
         b17.emit(0x8A, 0x29, 0xC4)              # Left ($40), Right ($80), Select ($04)?
         b17.branch(0xF0, 'TitleSelectorLoop')
         # Toggle VANILLA_MODE ($03F5 ^= 1)
@@ -3736,6 +3884,8 @@ def build(count_build: bool = True, build_number: int | None = None, write_play:
         b17.emit(
             0xA9, 0x34, 0x85, 0x38, 0xA9, 0x36, 0x85, 0x3E,
             0xA9, 0x38, 0x85, 0x39, 0xA9, 0x3A, 0x85, 0x3F,
+            0xA9, 0xAA, 0x8D, 0xE3, 0x03,       # $23EA = $AA (red top-left of BARBA 'B')
+            0xA9, 0x16, 0x8D, 0xE2, 0x03,       # $3F0F = $16 (Barba stamp red)
             0xA0, 0x00, 0xA2, 0x00,
         )
         b17.label('barba_y_loop')
@@ -3753,6 +3903,8 @@ def build(count_build: bool = True, build_number: int | None = None, write_play:
         b17.emit(
             0xA9, 0xC8, 0x85, 0x38, 0xA9, 0xCA, 0x85, 0x3E,
             0xA9, 0xCC, 0x85, 0x39, 0xA9, 0xCE, 0x85, 0x3F,
+            0xA9, 0xA9, 0x8D, 0xE3, 0x03,       # $23EA = $A9 (blue bottom-left of WHERE'S 'W')
+            0xA9, 0x26, 0x8D, 0xE2, 0x03,       # $3F0F = $26 (peach Waldo stamp)
             0xA2, 0x00, 0xA9, 0xFE,
         )
         b17.label('vanilla_y_loop')
@@ -3789,6 +3941,23 @@ def build(count_build: bool = True, build_number: int | None = None, write_play:
 
         b17.label('StampYTable')
         b17.emit(0x26, 0x26, 0x26, 0x2E, 0x2E, 0x2E, 0x34, 0x34, 0x3C, 0x3C, 0x9F, 0x9F)
+
+        # TitlePpuPatch: called from NMI ($F670) while R6 == 17 when $03E2 != 0.
+        # Updates $3F0F (stamp BG Pal 3 color 3) and $23EA (attr5[2] for W/B) during VBlank.
+        b17.label('TitlePpuPatch')
+        b17.emit(
+            0x2C, 0x02, 0x20,                   # BIT $2002
+            0xA2, 0x3F, 0x8E, 0x06, 0x20,       # LDX #$3F; STX $2006
+            0xA2, 0x0F, 0x8E, 0x06, 0x20,       # LDX #$0F; STX $2006
+            0x8D, 0x07, 0x20,                   # STA $2007 ($3F0F = $26 vanilla or $16 barba)
+            0xA9, 0x23, 0x8D, 0x06, 0x20,       # LDA #$23; STA $2006
+            0xA9, 0xEA, 0x8D, 0x06, 0x20,       # LDA #$EA; STA $2006
+            0xAD, 0xE3, 0x03, 0x8D, 0x07, 0x20, # LDA $03E3; STA $2007 ($23EA = $A9 vanilla or $AA barba)
+            0xA9, 0x00, 0x8D, 0xE2, 0x03,       # LDA #$00; STA $03E2
+            0xA5, 0x32, 0x8D, 0x00, 0xC0,       # LDA $32; STA $C000 (re-latch IRQ after $2006 A12 toggle)
+            0x8D, 0x01, 0xC0,                   # STA $C001
+            0x60,                               # RTS
+        )
         b17.label('FullTitleOam')
         b17.emit(*full_title_oam)
 
@@ -3824,42 +3993,95 @@ def build(count_build: bool = True, build_number: int | None = None, write_play:
         # Mirror NMI DMC check ($C930) in Bank 17 so NMIs while R6=17 on the title screen are safe.
         prg_256[0x22930:0x22930 + len(nmi_dmc_check)] = nmi_dmc_check
 
-        # Fixed Bank 31 ($F603..$F692, $F9A4..$F9C3): trampolines + MapChrA + NmiChrWrite
+        # Shared Bank 16/17 ($CB00..$CC5F): identical trampolines & CHR/NMI helpers in both Bank 16 and Bank 17
+        # so R6 switches (16 <-> 17) fetch seamlessly without touching Bank 31's endgame nametable ($F600-$FA02).
         loop_addr = b17.labels['TitleSelectorLoop']
         cv14_addr = b17.labels['CopyVanillaB14Desc']
-        # Keep $F603 (TitleSelectorInit) and $F61F (TitleSelectorLoop) at fixed addresses,
-        # wrapping R6 bank switches with SEI/CLI so scanline IRQs ($E489) cannot clobber $8000.
-        r6_16_addr = 0xF603 + 28 + 15  # $F62E: SEI; R6=16; CLI; RTS inside TitleSelectorLoop tail
-        tramp_17 = bytes([
-            0x78, 0xA9, 0x46, 0x8D, 0x00, 0x80, 0xA9, 0x11, 0x8D, 0x01, 0x80, 0x58,  # $F603: SEI; R6=17; CLI (12B)
-            0x20, 0x00, 0xC0,                                                        # JSR $C000 (3B)
-            0x20, r6_16_addr & 0xFF, r6_16_addr >> 8,                                # JSR r6_16 (3B)
-            0xA2, 0x03, 0xA9, 0xA3, 0x60,                                            # LDX #$03; LDA #$A3; RTS (5B)
-            0xEA, 0xEA, 0xEA, 0xEA, 0xEA,                                            # pad to $F61F (5B)
-            0x78, 0xA9, 0x46, 0x8D, 0x00, 0x80, 0xA9, 0x11, 0x8D, 0x01, 0x80, 0x58,  # $F61F: SEI; R6=17; CLI (12B)
-            0x20, loop_addr & 0xFF, loop_addr >> 8,                                  # JSR TitleSelectorLoop (3B)
-            0x78, 0xA9, 0x46, 0x8D, 0x00, 0x80, 0xA9, 0x10, 0x8D, 0x01, 0x80, 0x58,  # $F62E: SEI; R6=16; CLI (12B)
-            0x60,                                                                    # RTS (1B)
-        ])
-        assert len(tramp_17) == 56
-        # $F603..$F636: tramp_17 (52B); $F637..$F64E: NmiRemapChr (24B)
-        # $F9A4..$F9C8: MapChrA (37B) — reads VanillaChr1kBaseTbl at $CCD2 in Bank 16
-        # $F65B..$F66F: CopyVanillaB14Tramp (21B)
-        map_chr_addr = 0xF9A4
-        nmi_remap_addr = 0xF603 + len(tramp_17)
-        nmi_remap = Asm6502(nmi_remap_addr)
-        nmi_remap.emit(0xAE, 0xF5, 0x03)
-        nmi_remap.branch(0xF0, 'nr_done')
-        nmi_remap.emit(0xA2, 0x0B)
-        nmi_remap.label('nr_loop')
-        nmi_remap.emit(0xB5, 0x38, 0x20, map_chr_addr & 0xFF, map_chr_addr >> 8, 0x95, 0x38, 0xCA)
-        nmi_remap.branch(0x10, 'nr_loop')
-        nmi_remap.label('nr_done')
-        nmi_remap.emit(0xA0, 0x40, 0x8C, 0x00, 0x80, 0x60)
-        nmi_remap_bytes = nmi_remap.finish()
-        assert len(tramp_17) + len(nmi_remap_bytes) <= 0x51, f'F603 overflow: {len(tramp_17) + len(nmi_remap_bytes)}'
-        put(prg_256, 0x3F603, tramp_17 + nmi_remap_bytes,
-            expected=waldo[0x1F603 + HEADER_SIZE : 0x1F603 + HEADER_SIZE + len(tramp_17) + len(nmi_remap_bytes)])
+        tpp_addr = b17.labels['TitlePpuPatch']
+
+        b16_shared = Asm6502(0xCB00)
+        b16_shared.label('CopyVanillaB14Tramp')
+        b16_shared.emit(
+            0xA9, 0x11, 0x8D, 0x01, 0x80,                                # R6=17 ($8000=$46 set by caller)
+            0xA5, 0x47, 0x20, cv14_addr & 0xFF, cv14_addr >> 8,          # LDA $47; JSR CopyVanillaB14Desc
+            0xA9, 0x46, 0x8D, 0x00, 0x80, 0xA9, 0x10, 0x8D, 0x01, 0x80,  # R6=16
+            0x60,                                                        # RTS
+        )
+
+        # MapChrA — remaps 1KB CHR bank A (0..127) to Vanilla twin if $03F5 != 0. Preserves X & Y.
+        b16_shared.label('MapChrA')
+        b16_shared.emit(0xC9, 0x80)
+        b16_shared.branch(0xB0, 'mca_done')
+        b16_shared.emit(0x8E, 0xE1, 0x03, 0xAE, 0xF5, 0x03)
+        b16_shared.branch(0xF0, 'mca_done_x')
+        b16_shared.emit(0x85, 0x47, 0x4A, 0x4A, 0xAA, 0xBD, 0xD2, 0xCC)
+        b16_shared.branch(0xF0, 'mca_restore')
+        b16_shared.emit(0x45, 0x47, 0x29, 0xFC, 0x45, 0x47)
+        b16_shared.label('mca_done_x')
+        b16_shared.emit(0xAE, 0xE1, 0x03)
+        b16_shared.label('mca_done')
+        b16_shared.emit(0x60)
+        b16_shared.label('mca_restore')
+        b16_shared.emit(0xA5, 0x47, 0xAE, 0xE1, 0x03, 0x60)
+
+        # NmiRemapChr — called from NMI ($E24C). Remaps $38..$43 in Vanilla mode, applies TitlePpuPatch if pending,
+        # and returns with Y = #$40 written to $8000.
+        b16_shared.label('NmiRemapChr')
+        b16_shared.emit(0xAE, 0xF5, 0x03)
+        b16_shared.branch(0xF0, 'nr_done')
+        b16_shared.emit(0xA2, 0x0B)
+        b16_shared.label('nr_loop')
+        b16_shared.emit(0xB5, 0x38)
+        b16_shared.abs_ref(0x20, 'MapChrA')
+        b16_shared.emit(0x95, 0x38, 0xCA)
+        b16_shared.branch(0x10, 'nr_loop')
+        b16_shared.label('nr_done')
+        b16_shared.emit(0xAD, 0xE2, 0x03)
+        b16_shared.branch(0xF0, 'tpp_done')
+        b16_shared.emit(0x20, tpp_addr & 0xFF, tpp_addr >> 8)
+        b16_shared.label('tpp_done')
+        b16_shared.emit(0xA0, 0x40, 0x8C, 0x00, 0x80, 0x60)
+
+        b16_shared.label('TitleSelectorInitTramp')
+        b16_shared.emit(
+            0x78, 0xA9, 0x46, 0x8D, 0x00, 0x80, 0xA9, 0x11, 0x8D, 0x01, 0x80, 0x58,  # SEI; R6=17; CLI
+            0x20, 0x00, 0xC0,                                                        # JSR TitleSelectorInit
+            0x78, 0xA9, 0x46, 0x8D, 0x00, 0x80, 0xA9, 0x10, 0x8D, 0x01, 0x80, 0x58,  # SEI; R6=16; CLI
+            0xA2, 0x03, 0xA9, 0xA3, 0x60,                                            # LDX #$03; LDA #$A3; RTS
+        )
+
+        b16_shared.label('TitleSelectorLoopTramp')
+        b16_shared.emit(
+            0x78, 0xA9, 0x46, 0x8D, 0x00, 0x80, 0xA9, 0x11, 0x8D, 0x01, 0x80, 0x58,  # SEI; R6=17; CLI
+            0x20, loop_addr & 0xFF, loop_addr >> 8,                                  # JSR TitleSelectorLoop
+            0x78, 0xA9, 0x46, 0x8D, 0x00, 0x80, 0xA9, 0x10, 0x8D, 0x01, 0x80, 0x58,  # SEI; R6=16; CLI
+            0x60,                                                                    # RTS
+        )
+
+        # EnterTitleFromVanilla — jumped to from Bank 20 $A000 when returning to Title in Vanilla mode.
+        # Resets VANILLA_MODE = 0, switches R7 = Bank 3, and continues Title init at $A010.
+        b16_shared.label('EnterTitleFromVanilla')
+        b16_shared.emit(
+            0xA9, 0x00, 0x8D, 0xF5, 0x03,       # LDA #$00; STA $03F5
+            0xA9, 0x47, 0x8D, 0x04, 0x02, 0x8D, 0x00, 0x80,
+            0xA9, 0x03, 0x8D, 0x03, 0x02, 0x8D, 0x01, 0x80,
+            0x4C, 0x10, 0xA0,                   # JMP $A010 (Bank 3)
+        )
+
+        b16_shared_bytes = b16_shared.finish()
+        assert b16_shared.labels['CopyVanillaB14Tramp'] == 0xCB00
+        assert len(b16_shared_bytes) <= 0x160, f'b16_shared too large: {len(b16_shared_bytes)}'
+        assert all(b == 0xFF for b in prg_256[0x20B00:0x20B00 + len(b16_shared_bytes)]), 'Bank 16 $CB00+ occupied'
+        assert all(b == 0xFF for b in prg_256[0x22B00:0x22B00 + len(b16_shared_bytes)]), 'Bank 17 $CB00+ occupied'
+        prg_256[0x20B00:0x20B00 + len(b16_shared_bytes)] = b16_shared_bytes
+        prg_256[0x22B00:0x22B00 + len(b16_shared_bytes)] = b16_shared_bytes
+
+        nmi_remap_addr = b16_shared.labels['NmiRemapChr']
+        map_chr_addr = b16_shared.labels['MapChrA']
+        tsi_tramp_addr = b16_shared.labels['TitleSelectorInitTramp']
+        tsl_tramp_addr = b16_shared.labels['TitleSelectorLoopTramp']
+        etv_addr = b16_shared.labels['EnterTitleFromVanilla']
+
         put(
             prg_256,
             0x3E24C,
@@ -3868,47 +4090,24 @@ def build(count_build: bool = True, build_number: int | None = None, write_play:
             expected=bytes.fromhex('a0 40 8c 00 80 a5 38 8d 01 80 c8 8c 00 80 a5 3e 8d 01 80'),
         )
 
-        # $F9A4: MapChrA — remaps 1KB CHR bank A (0..127) to Vanilla twin if $03F5 != 0. Preserves X & Y.
-        mca = Asm6502(0xF9A4)
-        mca.emit(0xC9, 0x80)
-        mca.branch(0xB0, 'mca_done')
-        mca.emit(0x8E, 0xE1, 0x03, 0xAE, 0xF5, 0x03)
-        mca.branch(0xF0, 'mca_done_x')
-        mca.emit(0x85, 0x47, 0x4A, 0x4A, 0xAA, 0xBD, 0xD2, 0xCC)
-        mca.branch(0xF0, 'mca_restore')
-        mca.emit(0x45, 0x47, 0x29, 0xFC, 0x45, 0x47)
-        mca.label('mca_done_x')
-        mca.emit(0xAE, 0xE1, 0x03)
-        mca.label('mca_done')
-        mca.emit(0x60)
-        mca.label('mca_restore')
-        mca.emit(0xA5, 0x47, 0xAE, 0xE1, 0x03, 0x60)
-        map_chr_a = mca.finish()
-        assert len(map_chr_a) <= 0x33, f'map_chr_a too large: {len(map_chr_a)}'
-        put(prg_256, 0x3F9A4, map_chr_a, expected=waldo[0x1F9A4 + HEADER_SIZE : 0x1F9A4 + HEADER_SIZE + len(map_chr_a)])
-
-        b14_tramp_21 = bytes([
-            0xA9, 0x11, 0x8D, 0x01, 0x80,                                # R6=17 (5B, $8000=$46 set by caller)
-            0xA5, 0x47, 0x20, cv14_addr & 0xFF, cv14_addr >> 8,          # LDA $47; JSR cv14 (5B)
-            0xA9, 0x46, 0x8D, 0x00, 0x80, 0xA9, 0x10, 0x8D, 0x01, 0x80,  # R6=16 (10B)
-            0x60,                                                        # RTS (1B)
-        ])
-        put(prg_256, 0x3F65B, b14_tramp_21, expected=waldo[0x1F65B + HEADER_SIZE : 0x1F65B + HEADER_SIZE + len(b14_tramp_21)])
-
         # Leave IRQ ($E489..$E4AC) 100% untouched vanilla so HBlank split timing never glitches!
 
-        # $E538..$E594: SetR0R1 ($E538) + SetR2R5 ($E557) remapped via MapChrA ($F9A4)
-        set_r0r1 = bytes.fromhex(
-            '20 a4 f9 a0 40 8c 04 02 8c 00 80 8d 03 02 8d 01 80 '
-            'c8 8c 04 02 8c 00 80 18 69 02 4c 80 e5'
-        )  # 30 bytes ($E538..$E555)
-        set_r2r5 = bytes.fromhex(
-            'a0 42 20 a4 f9 8c 04 02 8c 00 80 8d 03 02 8d 01 80 '
-            'c8 18 69 01 c0 45 d0 e9 a9 19 20 a4 f9 8c 04 02 8c 00 80 4c 80 e5'
-        )  # 38 bytes ($E557..$E57C)
+        # $E538..$E594: SetR0R1 ($E538) + SetR2R5 ($E557) remapped via MapChrA ($CBxx)
+        set_r0r1 = bytes([
+            0x20, map_chr_addr & 0xFF, map_chr_addr >> 8,
+            0xA0, 0x40, 0x8C, 0x04, 0x02, 0x8C, 0x00, 0x80, 0x8D, 0x03, 0x02, 0x8D, 0x01, 0x80,
+            0xC8, 0x8C, 0x04, 0x02, 0x8C, 0x00, 0x80, 0x18, 0x69, 0x02, 0x4C, 0x80, 0xE5,
+        ])  # 30 bytes ($E538..$E555)
+        set_r2r5 = bytes([
+            0xA0, 0x42, 0x20, map_chr_addr & 0xFF, map_chr_addr >> 8,
+            0x8C, 0x04, 0x02, 0x8C, 0x00, 0x80, 0x8D, 0x03, 0x02, 0x8D, 0x01, 0x80,
+            0xC8, 0x18, 0x69, 0x01, 0xC0, 0x45, 0xD0, 0xE9, 0xA9, 0x19,
+            0x20, map_chr_addr & 0xFF, map_chr_addr >> 8,
+            0x8C, 0x04, 0x02, 0x8C, 0x00, 0x80, 0x4C, 0x80, 0xE5,
+        ])  # 39 bytes ($E557..$E57D)
         set_tail = bytes.fromhex('8d 03 02 8d 01 80 60')  # $E580 (7 bytes)
-        put(prg_256, 0x3E538, set_r0r1 + b'\xea' + set_r2r5 + b'\xea\xea\xea' + set_tail,
-            expected=waldo[0x1E538 + HEADER_SIZE : 0x1E538 + HEADER_SIZE + 31 + 38 + 3 + 7])
+        put(prg_256, 0x3E538, set_r0r1 + b'\xea' + set_r2r5 + b'\xea\xea' + set_tail,
+            expected=waldo[0x1E538 + HEADER_SIZE : 0x1E538 + HEADER_SIZE + 31 + 39 + 2 + 7])
 
         # Bank 16 ($CCB2..$CCD1): SetR7 + VanillaPrgTbl; ($CCD2..$CCF1): VanillaChr1kBaseTbl
         b16_r7 = Asm6502(0xCCB2)
@@ -3927,6 +4126,7 @@ def build(count_build: bool = True, build_number: int | None = None, write_play:
 
         chr_tbl = [0] * 32
         chr_tbl[2] = 32 * 4
+        chr_tbl[3] = 54 * 4
         chr_tbl[13] = 50 * 4
         chr_tbl[14] = 51 * 4
         for b4 in range(15, 30):
@@ -3956,7 +4156,7 @@ def build(count_build: bool = True, build_number: int | None = None, write_play:
         prg_256[0x22CD2:0x22CD2 + 32] = bytes(chr_tbl)
         prg_256[0x22CF2:0x22CF2 + len(b17_r7_bytes)] = b17_r7_bytes
         set_r7_addr = b16_r7.labels['SetR7']
-        for r7_off in (0x3E0E3, 0x3E0FC, 0x3E1EF, 0x3E202, 0x3E215, 0x3E228, 0x3EE3D):
+        for r7_off in (0x2404C, 0x2800A, 0x3E0E3, 0x3E0FC, 0x3E1EF, 0x3E202, 0x3E215, 0x3E228, 0x3EE3D):
             put(
                 prg_256,
                 r7_off,
@@ -3964,7 +4164,7 @@ def build(count_build: bool = True, build_number: int | None = None, write_play:
                 expected=bytes.fromhex('8d 03 02 8d 01 80'),
             )
 
-        b16_pal = Asm6502(0xDF76)
+        b16_pal = Asm6502(0xCA00)
         b16_pal.label('LoadPalPtr')
         b16_pal.emit(0xAD, 0xF5, 0x03)
         b16_pal.branch(0xF0, 'pal_native')
@@ -3972,6 +4172,10 @@ def build(count_build: bool = True, build_number: int | None = None, write_play:
         b16_pal.branch(0xF0, 'pal_map')
         b16_pal.emit(0xE0, 0x0A)
         b16_pal.branch(0xF0, 'pal_sub')
+        b16_pal.emit(0xE0, 0x1C)
+        b16_pal.branch(0xF0, 'pal_title_bg')
+        b16_pal.emit(0xE0, 0x20)
+        b16_pal.branch(0xF0, 'pal_title_spr')
         b16_pal.label('pal_native')
         b16_pal.emit(0xBD, 0xEF, 0xE8, 0x85, 0x14, 0xBD, 0xF0, 0xE8, 0x85, 0x15, 0x60)
         b16_pal.label('pal_map')
@@ -3980,13 +4184,24 @@ def build(count_build: bool = True, build_number: int | None = None, write_play:
         b16_pal.label('pal_sub')
         b16_pal.lda_lo('VanillaSubwayPal'); b16_pal.emit(0x85, 0x14)
         b16_pal.lda_hi('VanillaSubwayPal'); b16_pal.emit(0x85, 0x15, 0x60)
+        b16_pal.label('pal_title_bg')
+        b16_pal.lda_lo('VanillaTitleBgPal'); b16_pal.emit(0x85, 0x14)
+        b16_pal.lda_hi('VanillaTitleBgPal'); b16_pal.emit(0x85, 0x15, 0x60)
+        b16_pal.label('pal_title_spr')
+        b16_pal.lda_lo('VanillaTitleSprPal'); b16_pal.emit(0x85, 0x14)
+        b16_pal.lda_hi('VanillaTitleSprPal'); b16_pal.emit(0x85, 0x15, 0x60)
         b16_pal.label('VanillaMapPal')
         b16_pal.emit(*waldo[HEADER_SIZE + 0x1E800:HEADER_SIZE + 0x1E810])
         b16_pal.label('VanillaSubwayPal')
         b16_pal.emit(*waldo[HEADER_SIZE + 0x1E820:HEADER_SIZE + 0x1E830])
+        b16_pal.label('VanillaTitleBgPal')
+        b16_pal.emit(*waldo[HEADER_SIZE + 0x1E880:HEADER_SIZE + 0x1E890])
+        b16_pal.label('VanillaTitleSprPal')
+        b16_pal.emit(*waldo[HEADER_SIZE + 0x1E890:HEADER_SIZE + 0x1E8A0])
         b16_pal_bytes = b16_pal.finish()
-        assert len(b16_pal_bytes) <= 0x4A, f'b16_pal too large: {len(b16_pal_bytes)}'
-        prg_256[0x21F76:0x21F76 + len(b16_pal_bytes)] = b16_pal_bytes
+        assert len(b16_pal_bytes) <= 0x260, f'b16_pal too large: {len(b16_pal_bytes)}'
+        assert all(b == 0xFF for b in prg_256[0x20A00:0x20A00 + len(b16_pal_bytes)]), 'Bank 16 $CA00+ unexpectedly occupied'
+        prg_256[0x20A00:0x20A00 + len(b16_pal_bytes)] = b16_pal_bytes
         lpp_addr = b16_pal.labels['LoadPalPtr']
         put(
             prg_256,
@@ -3995,14 +4210,19 @@ def build(count_build: bool = True, build_number: int | None = None, write_play:
             expected=bytes.fromhex('bd ef e8 85 14 bd f0 e8 85 15'),
         )
 
-        put(prg_256, 0x06021, bytes.fromhex('20 03 f6 ea'), expected=bytes.fromhex('a2 03 a9 a3'))
+        put(prg_256, 0x06021, bytes([0x20, tsi_tramp_addr & 0xFF, tsi_tramp_addr >> 8, 0xEA]),
+            expected=bytes.fromhex('a2 03 a9 a3'))
         put(
             prg_256,
             0x06032,
-            bytes.fromhex('20 1f f6 ea ea ea ea ea ea ea'),
+            bytes([0x20, tsl_tramp_addr & 0xFF, tsl_tramp_addr >> 8] + [0xEA] * 7),
             expected=bytes.fromhex('a5 06 05 07 d0 04 a5 02 d0 f6'),
         )
         put(prg_256, 0x0603C, bytes.fromhex('20 e9 c9'), expected=bytes.fromhex('20 ed e5'))
+        # Bank 20 ($A000 at 0x28000, Vanilla Bank 3): returning to Title Screen from Vanilla mode
+        # jumps to EnterTitleFromVanilla (resets $03F5=0, switches R7=3, continues Title init at $A010).
+        put(prg_256, 0x28000, bytes([0x4C, etv_addr & 0xFF, etv_addr >> 8]),
+            expected=bytes.fromhex('a9 47 8d'))
 
         # Bank 16 ($CD00 at 0x20D00): Search-level crowd fleeing from Barba
         crowd_code, crowd_labels = make_crowd_flee_code(0xCD00)
@@ -4028,28 +4248,48 @@ def build(count_build: bool = True, build_number: int | None = None, write_play:
 
         out = hdr + prg_256 + chr_256
 
-    OUT_PATH.parent.mkdir(parents=True, exist_ok=True)
-    OUT_PATH.write_bytes(out)
-    if write_play:
-        PLAY_PATH.parent.mkdir(parents=True, exist_ok=True)
-        PLAY_PATH.write_bytes(out)
-    if count_build:
-        record_subgame_build(
+    return bytes(out)
+
+
+def build(count_build: bool = True, build_number: int | None = None, write_play: bool = True) -> Path:
+    from build_history import HISTORY_FILE, build_subgame_if_changed, get_subgame_build_number
+    stem = f'waldo{_BRANCH_SUFFIX}'
+    if build_number is None and count_build:
+        build_number, out, _changed = build_subgame_if_changed(
             HISTORY_FILE,
             'waldo',
-            build_number,
             'mmc3',
-            PLAY_PATH if write_play else OUT_PATH,
-            hashlib.sha256(out).hexdigest(),
+            lambda bnum: patch_waldo(build_number=bnum),
+            (lambda bnum: PLAY_DIR / f'{stem}-b{bnum}.nes') if write_play else OUT_PATH,
+            compat=False,
         )
+    else:
+        if build_number is None:
+            build_number = get_subgame_build_number(HISTORY_FILE, 'waldo')
+        out = patch_waldo(build_number=build_number)
+
+    OUT_PATH.parent.mkdir(parents=True, exist_ok=True)
+    OUT_PATH.write_bytes(out)
+    play_path = PLAY_DIR / f'{stem}-b{build_number}.nes'
+    bps_path = BPS_DIR / f'{stem}-b{build_number}.bps'
     if write_play:
+        PLAY_DIR.mkdir(parents=True, exist_ok=True)
+        play_path.write_bytes(out)
+        for stale in (*PLAY_DIR.glob(f'{stem}.nes'), *PLAY_DIR.glob(f'{stem}-b*.nes')):
+            if stale != play_path and stale.is_file():
+                stale.unlink()
+    if write_play:
+        BPS_DIR.mkdir(parents=True, exist_ok=True)
         write_bps(
             WALDO_PATH,
-            PLAY_PATH,
-            out_bps_path=BPS_PATH,
+            play_path,
+            out_bps_path=bps_path,
             metadata="Where's Barba? | Barba Edition",
         )
-        print(f'Wrote {OUT_PATH} and {PLAY_PATH} ({len(out)} bytes)')
+        for stale in (*BPS_DIR.glob(f'{stem}.bps'), *BPS_DIR.glob(f'{stem}-b*.bps')):
+            if stale != bps_path and stale.is_file():
+                stale.unlink()
+        print(f'Wrote {OUT_PATH} and {play_path} ({len(out)} bytes)')
     else:
         print(f'Wrote {OUT_PATH} ({len(out)} bytes)')
     return OUT_PATH

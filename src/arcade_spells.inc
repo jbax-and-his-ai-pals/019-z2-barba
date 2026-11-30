@@ -9,12 +9,22 @@ ARCADE_DECOY_TMR   = $6684 ; DECOY active timer
 ARCADE_DECOY_XLO   = $6685
 ARCADE_DECOY_XHI   = $6686
 ARCADE_DECOY_Y     = $6687
-ARCADE_BARREL_TMR  = $6688 ; BARREL active timer
+ARCADE_BARREL_TMR  = $6688 ; BARREL active flag (0 = inactive, nonzero = active)
 ARCADE_BARREL_XLO  = $6689
 ARCADE_BARREL_XHI  = $668A
 ARCADE_BARREL_Y    = $668B
 ARCADE_BARREL_VX   = $668C
 ARCADE_BARREL_VY   = $668D
+ARCADE_BARREL_DRAW_Y = $669B ; current drawn barrel Y (with bounce applied)
+ARCADE_BARREL_BURST  = $669C ; 14..1 shatter burst frames after wall hit (0 = inactive)
+ARCADE_BARREL_FALL   = $669D ; 0 = on floor, >0 = falling frame counter (1..16)
+ARCADE_BARREL_STAGE  = $66D5 ; bounce decay stage: 3 = big (20px), 2 = med (14px), 1 = low (9px), 0 = repeat (4..6px)
+BARREL1_TMR          = $66D6 ; slot 1 ($66D6..$66DE): TMR, XLO, XHI, Y, VX, VY, DRAW_Y, FALL, STAGE
+BARREL2_TMR          = $66DF ; slot 2 ($66DF..$66E5 + $66F8..$66F9)
+BARREL_BURST_XLO     = $66FA ; shatter burst world X/Y ($66FA..$66FC)
+BARREL_BURST_XHI     = $66FB
+BARREL_BURST_Y       = $66FC
+ARCADE_DECOY_POP     = $66D4 ; DECOY parting-pop animation frames (16..0)
 ARCADE_LOCK_SLOT   = $668E ; LOCK target enemy slot (0..5, $FF = none)
 ARCADE_STAR_TMR    = $668F ; STAR invincibility timer
 ARCADE_AXE_TMR     = $6690 ; AXE projectile timer
@@ -27,6 +37,7 @@ ARCADE_AXE_YSUB    = $6696
 SPELL_MENU_ACTIVE  = $6697 ; 1 while 2-column Spell Menu is open, 0 otherwise
 SPELL_OLD_SEL      = $6698 ; previous $0749 cursor index for erase/draw
 SPELL_GEAR_SEL     = $6699 ; 0 = Spells ($0749), 1..5 = Gear slot 0..4
+ARCADE_DECOY_DIR   = $669A ; DECOY facing attr ($00 = left, $40 = right)
 BARBA_GEAR         = $648F ; bits 0..1=head (0 none, 1 hat, 2 mask, 3 helm), 4=tie, 5=belt, 7=init
 SPELL_ROW_BUF0     = $66A0 ; 26 bytes ($66A0..$66B9)
 SPELL_ROW_BUF1     = $66BA ; 26 bytes ($66BA..$66D3)
@@ -42,7 +53,7 @@ SPELL_BOX_XOFF      = $28  ; 40 px from left edge of screen (aligns key items at
 SPELL_ATTR_COLS     = 7
 SPELL_ATTR_ROWS     = 6
 
-.export ArcadeSideViewInit0, ArcadeSpellHook0
+.export ArcadeSideViewInit0, ArcadeSpellHook0, DecoyTargetX0
 .export SpellMenuInit0, LevelUpInit0, SpellMenuAttrSave0, SpellMenuDraw0
 .export SpellMenuInput0, SpellMenuRestore0, SpellMenuDone0
 .export ArcadeDoubleXp0, ArcadeLuckyDrop0, ArcadeHeavyDmg0
@@ -58,8 +69,6 @@ ArcadeSideViewInit0:
     rts
 
 ArcadeHeavyDmg0:
-    txa
-    pha
     tya
     pha
     stx $00
@@ -67,8 +76,6 @@ ArcadeHeavyDmg0:
     jsr @call_bank2
     pla
     tay
-    pla
-    tax
     sec
     lda $01
     rts
@@ -77,6 +84,7 @@ ArcadeHeavyDmg0:
     pha
     lda #<(ArcadeHeavyDmgBank2 - 1)
     pha
+Bank2Hop0:
     lda #$02
     jmp $FFCC
 
@@ -85,12 +93,36 @@ SpellMenuDone0:
     sta SPELL_MENU_ACTIVE
     jmp $A338
 
+DecoyTargetX0:
+    lda #>(DecoyTargetX8 - 1)
+    pha
+    lda #<(DecoyTargetX8 - 1)
+    pha
+    jmp ArcadeBank8_0
+ArcadeAfterTick0:
+    lda ARCADE_ACTIVE_LO
+    and #$01
+    ora ARCADE_DECOY_POP
+    beq ArcadeAfterTickRet0
+    lda #>(DrawDecoy8 - 1)
+    pha
+    lda #<(DrawDecoy8 - 1)
+    pha
+ArcadeBank8_0:
+    lda #$08
+    jmp $FFCC
+ArcadeAfterTickRet0:
+    jmp $8E1F
+
 .segment "BANK0_SPELL"
 
 ; Hooked at $8DC6 (A = $074C on entry, after ItemHoldSpell if sampled roar).
 ArcadeSpellHook0:
     ora $0524
     ora $DE
+.ifdef SOULS_BOSS_METER
+    ora VANQ_STATE
+.endif
     bne @skip_cast
     lda $F5
     and #$20
@@ -105,6 +137,7 @@ ArcadeSpellHook0:
 @skip_cast:
     lda ARCADE_ACTIVE_LO
     and #$7B                ; ticking spells only (DECOY, AXE, BARREL, STAR, LOCK, BLADE)
+    ora ARCADE_BARREL_BURST
     bne @do_tick
     lda ARCADE_ACTIVE_HI
     and #$01                ; ticking spell only (CLOCK)
@@ -113,7 +146,7 @@ ArcadeSpellHook0:
     ldx #$01
     jsr CallBank2Spell0
 @done:
-    jmp $8E1F               ; vanilla active ticks + RTS
+    jmp ArcadeAfterTick0               ; decoy/pop draw (if active) + vanilla active ticks + RTS
 
 .segment "BANK0_SPELL2"
 
@@ -258,9 +291,9 @@ SpellMenuRestore0:
     cpx #SPELL_BOX_TILES
     bcc @meta_loop
     ldx #$06
-    jmp CallBank2Spell0
+    ; fall through into CallBank2Spell0
 
-; X = index 0..6 into Bank2SpellHi/Lo; preserves A/Y via stack? (A/Y not preserved across SwapPRG)
+; X = index 0..10 into Bank2SpellHi/Lo; swaps to Bank 1 and RTSs to target.
 CallBank2Spell0:
     lda Bank2SpellHi,x
     pha
@@ -325,7 +358,7 @@ LevelUpInit2:
 AxeSpinAttr:
     .byte $01, $41, $C1, $81 ; 0 -> 90 -> 180 -> 270 deg clockwise spin, palette 1
 
-; Return A = axe CHR pair ($7E side-view, $FE towns) and Y = spinning OAM attr.
+; Return A = axe CHR pair ($7E side-view, $68 towns) and Y = spinning OAM attr.
 AxeSpriteSetup1:
     lda $12
     lsr
@@ -338,17 +371,87 @@ AxeSpriteSetup1:
     beq @done
     cpx #$03
     bcs @done
-    lda #$FE
+    lda #$68
 @done:
     rts
+
+.segment "BANK1_SOULS"
+; Draw 16x16 rolling barrel at world ($00/$01, $02) into OAM $0200+$05 (left) and +4 (right).
+; Uses a 4-phase Gray-code V-flip across left/right halves for 90-degree rolling motion,
+; alternating wobble ($80 non-town / $82 town) on phases 0/2 (top-heavy / bottom-heavy)
+; with baseline ($7E / $68) on phases 1/3.
+; Bit 5 of $07 ($20) sets behind-background priority (used when sinking in palace lava).
+DrawBarrel1:
+    lda $07
+    and #$20
+    sta $07
+    jsr AxeSpriteSetup1     ; A = $7E (non-town) or $68 (town)
+    sta $04
+    lda $12
+    bit $06                 ; sign bit of barrel VX ($02 = right, $FE = left)
+    bpl @phase_ok
+    eor #$0C                ; reverse spin direction when rolling left
+@phase_ok:
+    pha
+    and #$04
+    bne @tile_ok            ; phases 1/3 ($04/$0C): baseline ($7E / $68)
+    lda $04
+    cmp #$7E
+    beq @wobble_sv
+    lda #$82                ; town wobble tile
+    bne @set_tile
+@wobble_sv:
+    lda #$80                ; non-town wobble tile
+@set_tile:
+    sta $04
+@tile_ok:
+    pla
+    pha
+    ldy #$01                ; left half: V-flip = bit 3 of phase
+    and #$08
+    beq @left_draw
+    ldy #$81
+@left_draw:
+    tya
+    ora $07
+    tay
+    lda $04
+    ldx $05
+    jsr DrawScreenSprite2
+    lda $00
+    clc
+    adc #$08
+    sta $00
+    bcc :+
+    inc $01
+:   pla
+    and #$0C                ; right half: H-flip + V-flip = (bit 2 XOR bit 3)
+    beq @r_nov
+    cmp #$0C
+    beq @r_nov
+    ldy #$C1
+    bne @r_draw
+@r_nov:
+    ldy #$41
+@r_draw:
+    tya
+    ora $07
+    tay
+    lda $05
+    clc
+    adc #$04
+    tax
+    lda $04
+    jmp DrawScreenSprite2
 
 .segment "BANK1_TAIL"
 ArcadeSideViewInit2:
     lda #$00
-    ldx #$10
+    ldx #$1F
 :   sta $6680,x
     dex
     bpl :-
+    sta ARCADE_DECOY_POP
     lda #$16
     sta $69D2
     lda #$27
@@ -357,6 +460,36 @@ ArcadeSideViewInit2:
 
 .segment "BANK1_PAD2"
 ArcadeDoubleXp2:
+    lda #>(ArcadeXpTickBank2 - 1)
+    pha
+    lda #<(ArcadeXpTickBank2 - 1)
+    pha
+    lda #$02
+    jmp $FFCC
+
+.segment "BANK2_SMOKE"
+; Drain $0755:$0756 into $0775:$0776 by a random 7..14 step per tick (1 when < step),
+; doubling the awarded XP when DOUBLE (ARCADE_ACTIVE_LO bit 2) is active.
+ArcadeXpTickBank2:
+    lda $051B
+    and #$07
+    clc
+    adc #$07                ; random step 7..14 (avg 10.5) so ones digit moves
+    ldx $0755
+    bne @have_step
+    cmp $0756
+    bcc @have_step
+    beq @have_step
+    lda #$01
+@have_step:
+    sta $00
+    lda $0756
+    sec
+    sbc $00
+    sta $0756
+    bcs :+
+    dec $0755
+:
     lda ARCADE_ACTIVE_LO
     and #$04
     beq @norm
@@ -367,7 +500,10 @@ ArcadeDoubleXp2:
     lda $0776
     clc
     adc $00
-    sta $01
+    sta $0776
+    bcc :+
+    inc $0775
+:
     jmp $FFC5
 
 .segment "BANK1_SPELLS"
@@ -489,16 +625,32 @@ CheckSpellOwned2:
 
 ; Y = $0749 (8..17). Check ownership + magic cost, activate spell if affordable.
 ArcadeCast2:
+    cpy #$0B                ; 11 = BARREL allows multiple casts in same room
+    beq @chk_own
     iny
     cpy $074A
     bne :+
     jmp @done
 :
     dey
+@chk_own:
     jsr CheckSpellOwned2
     bne :+
     jmp @done
 :
+    cpy #$0B                ; BARREL: require a free slot if BARREL is already active
+    bne @cost_chk
+    lda ARCADE_ACTIVE_LO
+    and #$08
+    beq @cost_chk
+    lda ARCADE_BARREL_TMR
+    beq @cost_chk
+    lda BARREL1_TMR
+    beq @cost_chk
+    lda BARREL2_TMR
+    beq @cost_chk
+    jmp @done
+@cost_chk:
     lda $0778               ; Magic Level (1..8)
     beq :+
     sec
@@ -528,7 +680,14 @@ ArcadeCast2:
     lda #$00
 @afford:
     sta $0773
+    cpy #$0B                ; BARREL preserves existing barrels when already active
+    bne @clear_other
+    lda ARCADE_ACTIVE_LO
+    and #$08
+    bne @skip_clear
+@clear_other:
     jsr ClearArcadeActive2  ; single-active-Arcade-spell exclusivity
+@skip_clear:
     tya
     sec
     sbc #$08
@@ -548,8 +707,10 @@ ArcadeCast2:
     sta ARCADE_ACTIVE_HI
 @cast_fx:
     iny
+    cpy #$0C                ; BARREL allows repeated casts in the same room
+    beq :+
     sty $074A               ; prevent re-cast in same room
-    lda $074F
+:   lda $074F
     ora #$80
     sta $074F
     lda #$20
@@ -563,7 +724,7 @@ ArcadeCast2:
     ; One-shot spell cast initialization (Y = spell + 1 = 9..18)
     cpy #$09                ; 8 = DECOY -> Y=9
     bne @chk_axe
-    lda #$FF
+    lda #240                ; 4.0s total: 1s quiet + 3..2..1 + boom
     sta ARCADE_DECOY_TMR
     lda $4D
     sta ARCADE_DECOY_XLO
@@ -571,6 +732,13 @@ ArcadeCast2:
     sta ARCADE_DECOY_XHI
     lda $29
     sta ARCADE_DECOY_Y
+    lda #$00
+    sta ARCADE_DECOY_POP
+    ldx $9F
+    cpx #$01
+    bne :+
+    lda #$40
+:   sta ARCADE_DECOY_DIR
     jmp @done
 @chk_axe:
     cpy #$0A                ; 9 = AXE -> Y=10
@@ -580,26 +748,16 @@ ArcadeCast2:
 @chk_barrel:
     cpy #$0C                ; 11 = BARREL -> Y=12
     bne @chk_lock
-    lda #$80
-    sta ARCADE_BARREL_TMR
-    lda $4D
-    sta ARCADE_BARREL_XLO
-    lda $3B
-    sta ARCADE_BARREL_XHI
-    lda $29
-    clc
-    adc #$14
-    sta ARCADE_BARREL_Y
-    lda #$02
-    ldx $9F
-    cpx #$01
-    beq :+
-    lda #$FE
-:
-    sta ARCADE_BARREL_VX
-    lda #$00
-    sta ARCADE_BARREL_VY
-    jmp @done
+    lda #>(@done - 1)
+    pha
+    lda #<(@done - 1)
+    pha
+    lda #>(SpawnBarrel8 - 1)
+    pha
+    lda #<(SpawnBarrel8 - 1)
+    pha
+    lda #$08
+    jmp $FFCC
 @chk_lock:
     cpy #$0E                ; 13 = LOCK -> Y=14
     bne @chk_lucky
@@ -787,6 +945,10 @@ ArcadeTick2:
     beq :+
     jsr TickBarrel2
 :
+    lda ARCADE_BARREL_BURST
+    beq :+
+    jsr TickBarrelBurst2
+:
     lda ARCADE_ACTIVE_LO
     and #$20
     beq :+
@@ -942,45 +1104,26 @@ DrawScreenSprite2:
 
 TickDecoy2:
     lda ARCADE_DECOY_TMR
-    beq @clr_done
+    beq @detonate
     dec ARCADE_DECOY_TMR
-    bne @active
-@clr_done:
-    lda #$F8
-    sta $02E0
+    beq @detonate
+    rts
+@detonate:
+    lda #$00
+    sta ARCADE_DECOY_TMR
+    lda #16
+    sta ARCADE_DECOY_POP
     lda ARCADE_ACTIVE_LO
     and #$FE
     sta ARCADE_ACTIVE_LO
-    rts
-@active:
+    lda #$04
+    sta $EC
     lda ARCADE_DECOY_XLO
     sta $00
     lda ARCADE_DECOY_XHI
     sta $01
     lda ARCADE_DECOY_Y
     sta $02
-    lda #$C9
-    ldy #$01
-    ldx #$E0
-    jsr DrawScreenSprite2
-    ldx #$05
-@chk:
-    jsr CheckBoxOverlap2
-    bcs @detonate
-    dex
-    bpl @chk
-@done:
-    rts
-@detonate:
-    lda #$00
-    sta ARCADE_DECOY_TMR
-    lda #$F8
-    sta $02E0
-    lda ARCADE_ACTIVE_LO
-    and #$FE
-    sta ARCADE_ACTIVE_LO
-    lda #$04
-    sta $EC
     ldx #$05
 @blast:
     jsr CheckBoxOverlap2
@@ -1056,51 +1199,86 @@ TickAxe2:
 @done:
     rts
 
+.segment "BANK1_SOULS"
+TickBarrelBurst2:
+    lda #>(@ret - 1)
+    pha
+    lda #<(@ret - 1)
+    pha
+    lda #>(TickBarrelBurst8 - 1)
+    pha
+    lda #<(TickBarrelBurst8 - 1)
+    pha
+    lda #$08
+    jmp $FFCC
+@ret:
+    rts
+
 TickBarrel2:
+    ldx #$D8
     lda ARCADE_BARREL_TMR
-    beq @clr_done
-    dec ARCADE_BARREL_TMR
-    bne @alive
-@clr_done:
-    lda #$F8
-    sta $02DC
+    beq @hide0
+    lda #$00
+    jsr @do_slot
+    jmp @slot1
+@hide0:
+    jsr @hide_oam
+@slot1:
+    ldx #$E0
+    lda BARREL1_TMR
+    beq @hide1
+    lda #$01
+    jsr @do_slot
+    jmp @slot2
+@hide1:
+    jsr @hide_oam
+@slot2:
+    ldx #$E8
+    lda BARREL2_TMR
+    beq @hide2
+    lda #$02
+    jsr @do_slot
+    jmp @chk_active
+@hide2:
+    jsr @hide_oam
+@chk_active:
+    lda ARCADE_BARREL_TMR
+    ora BARREL1_TMR
+    ora BARREL2_TMR
+    bne @all_done
     lda ARCADE_ACTIVE_LO
     and #$F7
     sta ARCADE_ACTIVE_LO
+@all_done:
     rts
+@hide_oam:
+    lda #$F8
+    sta $0200,x
+    sta $0204,x
+    rts
+@do_slot:
+    tay                     ; Y = slot (0..2)
+    txa
+    pha                     ; preserve OAM base ($D8, $E0, $E8) across CheckBarrelWall8
+    jsr @call_step8
+    pla
+    sta $05
+    lda $07
+    bne @alive
+    ldx $05
+    lda #$F8
+    sta $0200,x
+    sta $0204,x
+    rts
+@call_step8:
+    lda #>(TickBarrelStep8 - 1)
+    pha
+    lda #<(TickBarrelStep8 - 1)
+    pha
+    lda #$08
+    jmp $FFCC
 @alive:
-    lda ARCADE_BARREL_VX
-    bpl @pos_x
-    clc
-    adc ARCADE_BARREL_XLO
-    sta ARCADE_BARREL_XLO
-    bcs @draw
-    dec ARCADE_BARREL_XHI
-    jmp @draw
-@pos_x:
-    clc
-    adc ARCADE_BARREL_XLO
-    sta ARCADE_BARREL_XLO
-    bcc @draw
-    inc ARCADE_BARREL_XHI
-@draw:
-    lda ARCADE_BARREL_XLO
-    sta $00
-    lda ARCADE_BARREL_XHI
-    sta $01
-    lda ARCADE_BARREL_Y
-    sta $02
-    lda $12
-    and #$0C
-    asl
-    asl
-    asl
-    asl
-    ora #$01
-    tay
-    lda #$C9
-    ldx #$DC
-    jsr DrawScreenSprite2
+    jsr DrawBarrel1
     ldx #$05
 @hit:
     jsr CheckBoxOverlap2
@@ -1110,82 +1288,22 @@ TickBarrel2:
 @hnext:
     dex
     bpl @hit
-@done:
     rts
 
+.segment "BANK1_SPELLS"
 TickLock2:
-    lda ARCADE_ACTIVE_LO
-    and #$20
-    beq @done
-    ldx ARCADE_LOCK_SLOT
-    beq @reacq
-    dex
-    lda $B6,x
-    cmp #$01
-    beq @have
-@reacq:
-    jsr AcquireLockTarget2
-    ldx ARCADE_LOCK_SLOT
-    beq @hide
-    dex
-@have:
-    lda $4E,x
-    sta $00
-    lda $3C,x
-    sta $01
-    lda $2A,x
-    sta $02
-    ; Draw blinking crosshair when ($12 & 2) == 0
-    lda $12
-    and #$02
-    bne @hide
-    lda #$C9
-    ldy #$01
-    ldx #$E8
-    jsr DrawScreenSprite2
-    jmp @steer
-@hide:
-    lda #$F8
-    sta $02E8
-@steer:
-    ldx ARCADE_LOCK_SLOT
-    beq @done
-    dex
-    ; Steer active fireballs Y=0..1 toward locked enemy X ($4E,x) and Y ($2A,x)
-    ldy #$01
-@sloop:
-    lda $8D,y
-    cmp #$01
-    bne @snext
-    lda $5A,y
-    cmp $4E,x
-    beq @sy
-    bcc @sright
-    sec
-    sbc #$02
-    sta $5A,y
-    jmp @sy
-@sright:
-    clc
-    adc #$02
-    sta $5A,y
-@sy:
-    lda $36,y
-    cmp $2A,x
-    beq @snext
-    bcc @sdown
-    sec
-    sbc #$04
-    sta $36,y
-    jmp @snext
-@sdown:
-    clc
-    adc #$04
-    sta $36,y
-@snext:
-    dey
-    bpl @sloop
-@done:
+    lda #>(@ret - 1)
+    pha
+    lda #<(@ret - 1)
+    pha
+    lda #>(TickLock8 - 1)
+    pha
+    lda #<(TickLock8 - 1)
+    pha
+    lda #$08
+    jmp $FFCC
+@ret:
+    lsr $00                 ; C = 1 if wall hit, 0 otherwise
     rts
 
 TickBlade2:
@@ -1260,10 +1378,6 @@ BoxOrigin2:
     adc #SPELL_BOX_XOFF
     and #$F0
     sta $01
-    lsr
-    lsr
-    lsr
-    sta $06                 ; start col (0..31)
     lda $072A
     adc #$00
     sta $00
@@ -1273,6 +1387,11 @@ BoxOrigin2:
     clc
     adc #$20
     sta $07                 ; nt base ($20 or $24)
+    lda $01
+    lsr
+    lsr
+    lsr
+    sta $06                 ; start col (0..31)
     rts
 
 ; Save 6x7 room attribute bytes covering the 13-metatile x 10-metatile box into SPELL_ATTR_BUF.
@@ -2644,16 +2763,1630 @@ GearCheckAB1:
     jmp $FFC5
 
 .segment "BANK1_SPELLS"
+.segment "BANK1_SOULS"
 ; Clear all active Arcade spell bits, timers, and OAM slots (preserves Y).
 ClearArcadeActive2:
     lda #$00
-    ldx #$10
+    ldx #$1F
 :   sta $6680,x
     dex
     bpl :-
+    sta ARCADE_DECOY_POP
+    ldx #$10
+:   sta $66D5,x
+    dex
+    bpl :-
+    ldx #$04
+:   sta $66F8,x
+    dex
+    bpl :-
+HideDecoyOam2:
     lda #$F8
-    sta $02DC
-    sta $02E0
-    sta $02E4
-    sta $02E8
+    ldx #$1C
+@loop:
+    sta $02D8,x
+    dex
+    dex
+    dex
+    dex
+    bpl @loop
     rts
+.segment "BANK1_SPELLS"
+
+.segment "PORTAL_BANK"
+DecoyTargetX8:
+    lda ARCADE_ACTIVE_LO
+    lsr
+    bcs @use_decoy
+    lda $4D
+    clc
+    adc #$08
+    sta $0F
+    lda $3B
+    adc #$00
+    sta $0E
+    jmp DecoyRet0_8
+@use_decoy:
+    lda ARCADE_DECOY_XLO
+    clc
+    adc #$08
+    sta $0F
+    lda ARCADE_DECOY_XHI
+    adc #$00
+    sta $0E
+    jmp DecoyRet0_8
+
+DecoyTiles8:
+    .byte $00, $02, $04, $06, $08, $0C, $0E
+DecoyDx8:
+    .byte $00, $08, $10, $08, $10, $08, $10
+DecoyDy8:
+    .byte $F0, $F0, $F0, $00, $00, $10, $10
+DecoyPopVx8:
+    .byte $FE, $00, $02, $FD, $03, $FE, $02
+DecoyPopVy8:
+    .byte $FE, $FD, $FE, $00, $00, $02, $02
+DecoyTownDigits8:
+    .byte $78, $7A, $B2     ; ShoutTile_1, ShoutTile_2, ShoutTile_3
+DecoySvDigits8:
+    .byte $4E, $50, $52     ; villager-font '1', '2', '3' (10 non-town banks)
+DecoyBank22Digits8:
+    .byte $60, $A4, $52     ; villager-font '1', '2', '3' (CHR bank 22 / $16)
+
+DrawDecoy8:
+    lda ARCADE_DECOY_POP
+    bne :+
+    jmp @normal
+:   lda #$F8
+    sta $02F4               ; hide countdown digit during pop
+    dec ARCADE_DECOY_POP
+    bne :+
+    jmp DecoyHideAll8
+:   lda #15
+    sec
+    sbc ARCADE_DECOY_POP    ; age = 0..14
+    cmp #$04
+    bcs @pop_burst
+    sta $05
+    and #$01
+    beq :+
+    lda #$03
+    .byte $2C
+:   lda #$01
+    sta $06                 ; flash palette (3/1)
+    lda $05
+    and #$01
+    beq :+
+    lda #$FE                ; -2 px
+    .byte $2C
+:   lda #$02                ; +2 px
+    sta $07
+    jmp @draw_body
+
+@pop_burst:
+    sec
+    sbc #$04
+    sta $05                 ; t = 0..10
+    ldy #$06
+    ldx #$18
+@burst_loop:
+    lda DecoyPopVy8,y
+    jsr @scale_t
+    clc
+    adc ARCADE_DECOY_Y
+    cmp #$20
+    bcc @b_hide
+    cmp #$F0
+    bcs @b_hide
+    sta $04
+    lda DecoyPopVx8,y
+    jsr @scale_t
+    clc
+    adc #$08
+    sta $00
+    lda #$00
+    bit $00
+    bpl :+
+    lda #$FF
+:   pha
+    lda $00
+    clc
+    adc ARCADE_DECOY_XLO
+    sta $00
+    pla
+    adc ARCADE_DECOY_XHI
+    sta $01
+    lda $00
+    sec
+    sbc $072C
+    sta $03
+    lda $01
+    sbc $072A
+    bne @b_hide
+    lda $04
+    sta $02D8,x
+    lda #$88                ; universal 8x16 splatter/debris sprite
+    sta $02D9,x
+    lda $05
+    and #$02
+    beq :+
+    lda #$C0                ; H+V flip every 2 frames
+:   sta $02
+    tya
+    clc
+    adc $05
+    and #$01
+    clc
+    adc #$01                ; palette 1 (gold) or 2 (red)
+    ora $02
+    sta $02DA,x
+    lda $03
+    sta $02DB,x
+    jmp @b_next
+@b_hide:
+    lda #$F8
+    sta $02D8,x
+@b_next:
+    dex
+    dex
+    dex
+    dex
+    dey
+    bpl @burst_loop
+    jmp DecoyRet0_8
+
+@scale_t:
+    stx $06
+    sta $02
+    lda #$00
+    ldx $05
+    beq @st_done
+@st_add:
+    clc
+    adc $02
+    dex
+    bne @st_add
+@st_done:
+    ldx $06
+    rts
+
+@normal:
+    lda #$00
+    sta $07
+    lda #$02
+    sta $06
+    ; Draw 3, 2, 1 countdown digit above Decoy's head in OAM $02F4
+    lda ARCADE_DECOY_TMR
+    beq @hide_digit
+    cmp #181
+    bcs @hide_digit
+    ldy #$00                ; 1..60 -> '1'
+    cmp #61
+    bcc @have_digit
+    iny                     ; 61..120 -> '2'
+    cmp #121
+    bcc @have_digit
+    iny                     ; 121..180 -> '3'
+@have_digit:
+    lda ARCADE_DECOY_Y
+    clc
+    adc #$DC                ; 36 px above Decoy Y (clear above head/hat)
+    cmp #$20
+    bcc @hide_digit
+    cmp #$F0
+    bcs @hide_digit
+    sta $02F4
+    lda ARCADE_DECOY_XLO
+    clc
+    adc #$0C                ; centered above head
+    sta $00
+    lda ARCADE_DECOY_XHI
+    adc #$00
+    sta $01
+    lda $00
+    sec
+    sbc $072C
+    sta $03
+    lda $01
+    sbc $072A
+    bne @hide_digit
+    lda $03
+    sta $02F7
+    lda $0707
+    beq @sv_digit
+    cmp #$03
+    bcs @sv_digit
+    lda DecoyTownDigits8,y
+    bne @store_digit
+@sv_digit:
+    lda $076E
+    and #$FE
+    cmp #$16
+    beq @bank22_digit
+    lda DecoySvDigits8,y
+    bne @store_digit
+@bank22_digit:
+    lda DecoyBank22Digits8,y
+@store_digit:
+    sta $02F5
+    lda #$02                ; Palette 2 (matches ShoutGlyphPalette)
+    cpy #$00                ; '1' pulses between Pal 1 and Pal 2 every 4 frames
+    bne :+
+    lda ARCADE_DECOY_TMR
+    and #$04
+    beq :+
+    lda #$01
+    .byte $2C
+:   lda #$02
+    sta $02F6
+    jmp @draw_body
+@hide_digit:
+    lda #$F8
+    sta $02F4
+@draw_body:
+    ldy #$06
+    ldx #$18
+@spr_loop:
+    lda ARCADE_DECOY_Y
+    clc
+    adc DecoyDy8,y
+    cmp #$20
+    bcc @hide_one
+    cmp #$F0
+    bcs @hide_one
+    sta $04
+    lda DecoyDx8,y
+    bit ARCADE_DECOY_DIR
+    bvc :+
+    eor #$FF
+    clc
+    adc #$11
+:   clc
+    adc #$04
+    clc
+    adc $07
+    clc
+    adc ARCADE_DECOY_XLO
+    sta $00
+    lda ARCADE_DECOY_XHI
+    adc #$00
+    sta $01
+    lda $00
+    sec
+    sbc $072C
+    sta $03
+    lda $01
+    sbc $072A
+    bne @hide_one
+    lda $04
+    sta $02D8,x
+    lda DecoyTiles8,y
+    sta $02D9,x
+    lda ARCADE_DECOY_DIR
+    ora $06
+    sta $02DA,x
+    lda $03
+    sta $02DB,x
+    jmp @next
+@hide_one:
+    lda #$F8
+    sta $02D8,x
+@next:
+    dex
+    dex
+    dex
+    dex
+    dey
+    bpl @spr_loop
+DecoyRet0_8:
+    lda #$00
+    jmp $FFCC
+DecoyHideAll8:
+    lda #$F8
+    ldx #$1C
+@hloop:
+    sta $02D8,x
+    dex
+    dex
+    dex
+    dex
+    bpl @hloop
+    jmp DecoyRet0_8
+
+TickLock8:
+    lda ARCADE_ACTIVE_LO
+    and #$20
+    bne :+
+    jmp @done
+:   ldx ARCADE_LOCK_SLOT
+    beq @reacq
+    dex
+    lda $B6,x
+    cmp #$01
+    beq @have
+@reacq:
+    jsr AcquireLockTarget8
+    ldx ARCADE_LOCK_SLOT
+    beq @hide
+    dex
+@have:
+    ; Homing target center ($04=Xlo, $05=Xhi, $06=Y)
+    lda $4E,x
+    clc
+    adc #$04
+    sta $04
+    lda $3C,x
+    adc #$00
+    sta $05
+    lda $2A,x
+    clc
+    adc #$08
+    sta $06
+    ; Draw blinking 16x16 Duck Hunt crosshair when ($12 & 2) == 0
+    lda $12
+    and #$02
+    bne @hide
+    lda $4E,x
+    sta $00
+    lda $3C,x
+    sta $01
+    lda $2A,x
+    clc
+    adc #$04
+    sta $02
+    lda #$82
+    ldy $0707
+    cpy #$03
+    bcs :+
+    lda #$9A
+:   ldy #$01
+    ldx #$E8
+    jsr DrawScreenSprite8
+    lda $00
+    clc
+    adc #$08
+    sta $00
+    bcc :+
+    inc $01
+:   lda #$82
+    ldy $0707
+    cpy #$03
+    bcs :+
+    lda #$9A
+:   ldy #$41
+    ldx #$EC
+    jsr DrawScreenSprite8
+    jmp @steer
+@hide:
+    lda #$F8
+    sta $02E8
+    sta $02EC
+@steer:
+    lda ARCADE_LOCK_SLOT
+    bne :+
+    jmp @done
+:   ; Steer native fireballs Y=1..0 toward target center ($04/$05, $06)
+    ldy #$01
+@sloop:
+    lda $8D,y
+    cmp #$01
+    bne @snext
+    lda $7D,y
+    and #REBOUND_SPEED_BIT
+    bne @snext
+    lda #$00
+    sta $7D,y
+    lda VOLLEY_SLOT,y
+    and #$3F
+    ora #METEOR_WAVE
+    sta VOLLEY_SLOT,y
+    lda $5A,y
+    sta $00
+    lda $48,y
+    sta $01
+    lda $36,y
+    sta $02
+    lda $6D,y
+    sta $03
+    jsr LockSteerOne8
+    lda $00
+    sta $5A,y
+    lda $01
+    sta $48,y
+    lda $02
+    sta $36,y
+    lda $03
+    sta $6D,y
+@snext:
+    dey
+    bpl @sloop
+    ; Steer backed extra fireballs (EXTRA_BASE + $20/$10/$00)
+    ldy #$20
+@eloop:
+    lda EXTRA_BASE,y
+    cmp #$01
+    bne @enext
+    lda EXTRA_BASE+$04,y
+    and #REBOUND_SPEED_BIT
+    bne @enext
+    lda #$00
+    sta EXTRA_BASE+$04,y
+    lda EXTRA_BASE+$09,y
+    and #$3F
+    ora #METEOR_WAVE
+    sta EXTRA_BASE+$09,y
+    lda EXTRA_BASE+$02,y
+    sta $00
+    lda EXTRA_BASE+$03,y
+    sta $01
+    lda EXTRA_BASE+$01,y
+    sta $02
+    lda EXTRA_BASE+$05,y
+    sta $03
+    jsr LockSteerOne8
+    lda $00
+    sta EXTRA_BASE+$02,y
+    lda $01
+    sta EXTRA_BASE+$03,y
+    lda $02
+    sta EXTRA_BASE+$01,y
+    lda $03
+    sta EXTRA_BASE+$05,y
+@enext:
+    tya
+    sec
+    sbc #$10
+    tay
+    bpl @eloop
+@done:
+    lda #$01
+    jmp $FFCC
+
+AcquireLockTarget8:
+    ldx #$05
+@loop:
+    lda $B6,x
+    cmp #$01
+    bne @next
+    lda $A1,x
+    cmp #$02
+    bcc @next
+    inx
+    stx ARCADE_LOCK_SLOT
+    rts
+@next:
+    dex
+    bpl @loop
+    lda #$00
+    sta ARCADE_LOCK_SLOT
+    rts
+
+DrawScreenSprite8:
+    pha
+    lda $00
+    sec
+    sbc $072C
+    sta $03
+    lda $01
+    sbc $072A
+    bne @hide
+    lda $02
+    sta $0200,x
+    pla
+    sta $0201,x
+    tya
+    sta $0202,x
+    lda $03
+    sta $0203,x
+    rts
+@hide:
+    pla
+    lda #$F8
+    sta $0200,x
+    rts
+
+; Steer fireball ($00/$01=X, $02=Y, $03=dir) toward target ($04/$05=X, $06=Y)
+; by up to 3 px/frame per axis without overshooting. Preserves Y.
+LockSteerOne8:
+    lda $00
+    sec
+    sbc $04
+    tax
+    lda $01
+    sbc $05
+    bcs @x_ge
+    lda $04
+    sec
+    sbc $00
+    tax
+    lda $05
+    sbc $01
+    bne @xr3
+    cpx #$03
+    bcc @xr_add
+@xr3:
+    ldx #$03
+@xr_add:
+    txa
+    beq @do_y
+    clc
+    adc $00
+    sta $00
+    bcc :+
+    inc $01
+:   lda #$01
+    sta $03
+    bne @do_y
+@x_ge:
+    bne @xl3
+    cpx #$03
+    bcc @xl_sub
+@xl3:
+    ldx #$03
+@xl_sub:
+    txa
+    beq @do_y
+    sta $07
+    lda $00
+    sec
+    sbc $07
+    sta $00
+    bcs :+
+    dec $01
+:   lda #$02
+    sta $03
+@do_y:
+    lda $02
+    cmp $06
+    beq @sdone
+    bcc @y_down
+    sec
+    sbc $06
+    cmp #$03
+    bcc :+
+    lda #$03
+:   sta $07
+    lda $02
+    sec
+    sbc $07
+    sta $02
+    rts
+@y_down:
+    lda $06
+    sec
+    sbc $02
+    cmp #$03
+    bcc :+
+    lda #$03
+:   clc
+    adc $02
+    sta $02
+@sdone:
+    rts
+
+.segment "PORTAL_BANK"
+BarrelBreakTileByBank8:
+    .byte $00, $61, $61, $00, $4C, $4E
+
+BarrelFindTmr8: .byte $08, $56, $5F
+BarrelFindY8:   .byte $1B, $5C, $65
+BarrelFindXLo8: .byte $09, $57, $60
+BarrelFindXHi8: .byte $0A, $58, $61
+BarrelFindVx8:  .byte $0C, $5A, $63
+
+; Probe leading-edge corner X (0=top, 1=bottom) of any active BARREL's 16x16 outside border.
+; Sets $0480 = #$F8 on miss, or ($047E, $0480) on a breakable block hit.
+; Preserves X and returns to Bank 0 via $FFC5.
+BarbaBarrelFind8:
+    lda #$F8
+    sta $0480
+    lda $0786
+    beq @miss
+    lda $0707
+    bne @chk_bank
+    lda $0561
+    ora $0706
+    bne @chk_bank
+@miss:
+    jmp $FFC5
+@chk_bank:
+    ldy $0769
+    cpy #$06
+    bcs @miss
+    lda BarrelBreakTileByBank8,y
+    beq @miss
+    lda #$00
+@slot_loop:
+    pha                     ; stack: slot (0..2)
+    tay
+    lda BarrelFindTmr8,y
+    tay
+    lda $6680,y
+    bne :+
+@to_next:
+    jmp @next_slot
+:   pla
+    pha
+    tay
+    lda BarrelFindY8,y
+    tay
+    lda $6680,y
+    cpx #$01
+    bcc :+
+    clc
+    adc #$0F
+    bcs @to_next
+:   cmp #$20
+    bcc @to_next
+    cmp #$F0
+    bcs @to_next
+    sta $39
+    pla
+    pha
+    tay
+    lda BarrelFindXLo8,y
+    tay
+    lda $6680,y
+    sta $00
+    pla
+    pha
+    tay
+    lda BarrelFindXHi8,y
+    tay
+    lda $6680,y
+    sta $01
+    pla
+    pha
+    tay
+    lda BarrelFindVx8,y
+    tay
+    lda $6680,y
+    bmi :+
+    lda $00
+    clc
+    adc #$0F
+    sta $00
+    bcc :+
+    inc $01
+:   lda $00
+    sec
+    sbc $072C
+    sta $03
+    lda $01
+    sbc $072A
+    bne @to_next
+    lda $03
+    cmp #$04
+    bcc :+
+    sbc #$04
+    .byte $2C
+:   lda #$00
+    sta $047E
+    clc
+    adc #$04
+    adc $072C
+    sta $5D
+    lda $072A
+    adc #$00
+    sta $4B
+    txa
+    pha
+    ldx #$10
+    ldy #$1C
+    jsr $EAE8
+    tay
+    pla
+    tax
+    tya
+    ldy $0769
+    cmp BarrelBreakTileByBank8,y
+    bne @next_slot
+    pla
+    lda $39
+    sec
+    sbc #$03
+    sta $0480
+    jmp $FFC5
+@next_slot:
+    pla
+    clc
+    adc #$01
+    cmp #$03
+    bcs :+
+    jmp @slot_loop
+:   jmp $FFC5
+
+; Check leading edge of rolling BARREL against solid tiles (Y+4, Y+11) and
+; bottom edge (X+3, X+12 at Y+16) against solid floor tiles.
+; Skips glove-breakable blocks on walls when Barba has the Glove ($0786 != 0) so BarbaBlocks breaks them,
+; while keeping breakable blocks solid as floor underneath.
+; Returns C=1 on wall hit, C=0 otherwise, and $00 bit 0 = floor solid, swapping back to Bank 1.
+CheckBarrelWall8:
+    lda $0769
+    sec
+    sbc #$01
+    cmp #$05
+    bcs @wall_ret
+    lda ARCADE_BARREL_XHI
+    cmp #$04
+    bcs @wall_ret
+    lda ARCADE_BARREL_Y
+    cmp #$10
+    bcc @wall_ret
+    cmp #$E0
+    bcc :+
+@wall_ret:
+    lda #$00
+    sta $00
+    rts
+:   cmp #$20
+    bcc @floor_probe
+    cmp #$D0
+    bcs @floor_probe
+    lda ARCADE_BARREL_XLO
+    bit ARCADE_BARREL_VX
+    bmi @left_edge
+    clc
+    adc #$0E                ; right leading edge (X + 14)
+    jmp @x_carry
+@left_edge:
+    clc
+    adc #$01                ; left leading edge (X + 1)
+@x_carry:
+    sta $5D
+    lda ARCADE_BARREL_XHI
+    adc #$00
+    cmp #$04
+    bcs @floor_probe
+    sta $4B
+    lda ARCADE_BARREL_Y
+    clc
+    adc #$04
+    sta $39
+    ldx #$10
+    ldy #$1C
+    jsr $EAE8
+    jsr @filter_break
+    jsr @chk_solid8
+    bcs @has_wall
+    lda ARCADE_BARREL_Y
+    and #$0F
+    cmp #$05
+    bcc @floor_probe        ; Y+4 and Y+11 share the same 16px tile row
+    lda ARCADE_BARREL_Y
+    clc
+    adc #$0B
+    sta $39
+    ldx #$10
+    ldy #$1C
+    jsr $EAE8
+    jsr @filter_break
+    jsr @chk_solid8
+    bcc @floor_probe
+@has_wall:
+    lda #$01
+    sta $00                 ; bit 0 = wall hit
+    rts
+@floor_probe:
+    bit ARCADE_BARREL_FALL
+    bmi @wall_ret           ; rising barrel ignores floor
+    lda ARCADE_BARREL_Y
+    clc
+    adc #$10
+    sta $39
+    lda ARCADE_BARREL_XLO
+    clc
+    adc #$03                ; left floor probe (X + 3, Y + 16)
+    sta $5D
+    lda ARCADE_BARREL_XHI
+    adc #$00
+    sta $4B
+    ldx #$10
+    ldy #$1C
+    jsr $EAE8
+    jsr @chk_solid8
+    bcs @has_floor
+    lda ARCADE_BARREL_XLO
+    and #$0F
+    cmp #$04
+    bcc @wall_miss          ; X+3 and X+12 share the same 16px tile column
+    lda ARCADE_BARREL_XLO
+    clc
+    adc #$0C                ; right floor probe (X + 12, Y + 16)
+    sta $5D
+    lda ARCADE_BARREL_XHI
+    adc #$00
+    sta $4B
+    ldx #$10
+    ldy #$1C
+    jsr $EAE8
+    jsr @chk_solid8
+    bcc @wall_miss
+@has_floor:
+    lda #$02
+    sta $00                 ; bit 1 = floor solid
+    rts
+@wall_miss:
+    lda #$00
+    sta $00
+    rts
+
+@chk_solid8:
+    cmp #$41
+    bcc @not_solid          ; <= $40 (air / bg)
+    jsr IsBarrelLava8
+    bcs @not_solid          ; palace lava is never solid (barrel sinks into it)
+    pha
+    ldy $0769
+    lda BarrelSolidOff8-1,y
+    sta $02
+    pla
+    pha
+    and #$C0
+    asl
+    rol
+    rol                     ; A = 1 ($41..$7F), 2 ($80..$BF), 3 ($C0..$FF); C = 0
+    adc $02
+    tay
+    pla
+    cmp BarrelSolidTbl8-1,y
+    rts
+@not_solid:
+    clc
+    rts
+
+@filter_break:
+    ldy $0786
+    beq @f_done
+    ldy $0707
+    bne @f_chk
+    ldy $0561
+    bne @f_chk
+    ldy $0706
+    beq @f_done
+@f_chk:
+    ldy $0769
+    cpy #$06
+    bcs @f_done
+    cmp BarrelBreakTileByBank8,y
+    bne @f_done
+    lda #$40                ; treat breakable block as air so BarbaBlocks breaks it
+@f_done:
+    rts
+
+BarrelSolidOff8:
+    .byte 0, 0, 3, 6, 9
+BarrelSolidTbl8:
+    .byte $52, $8F, $C9
+    .byte $53, $FF, $E5
+    .byte $4B, $85, $D1
+    .byte $4C, $88, $C5
+
+BarrelBurstY8:
+    .byte 0, 3, 5, 6, 7, 7, 6, 5, 3, 1, $FE, $FB, $F8, $F5
+
+LavaSplashCrownY8:
+    .byte 2, 6, 9, 11, 12, 12, 10, 8, 5, 2, 0
+LavaSplashInnerY8:
+    .byte 2, 7, 11, 15, 18, 20, 21, 21, 20, 18, 15, 12, 8, 4, 0, $FC, $F8, $F4
+LavaSplashOuterY8:
+    .byte 1, 5, 8, 10, 12, 13, 13, 12, 10, 8, 5, 2, $FF, $FC, $F9, $F6
+
+TickBarrelBurst8:
+    ldx ARCADE_BARREL_BURST
+    beq BurstHide8
+    bpl @wall_burst
+    jmp TickLavaSplash8
+@wall_burst:
+    dex
+    stx ARCADE_BARREL_BURST
+    beq BurstHide8
+    lda #$0D
+    sec
+    sbc ARCADE_BARREL_BURST ; age = 0..12
+    tay
+    lda BARREL_BURST_Y
+    sec
+    sbc BarrelBurstY8,y
+    sta $02
+    tya
+    pha                     ; save age
+    eor #$FF
+    sec
+    adc BARREL_BURST_XLO    ; X - age
+    sta $00
+    lda BARREL_BURST_XHI
+    sbc #$00
+    sta $01
+    tya
+    and #$02
+    beq :+
+    ldy #$81
+    bne :++
+:   ldy #$01
+:   lda #$88                ; universal 8x16 splatter/debris sprite
+    ldx #$F0
+    jsr DrawBurstSprite8
+    pla
+    tay
+    clc
+    adc #$08
+    adc BARREL_BURST_XLO    ; X + 8 + age
+    sta $00
+    lda BARREL_BURST_XHI
+    adc #$00
+    sta $01
+    tya
+    and #$02
+    beq :+
+    ldy #$41
+    bne :++
+:   ldy #$C1
+:   lda #$88
+    ldx #$F4
+    jsr DrawBurstSprite8
+BurstRet18:
+    lda #$01
+    jmp $FFCC
+BurstHide8:
+    lda #$F8
+    sta $02D0
+    sta $02D4
+    sta $02F0
+    sta $02F4
+    sta $02F8
+    sta $02FC
+    bne BurstRet18
+
+; 6-sprite lava splash (bit 7 of ARCADE_BARREL_BURST = $92..$81 -> 18 frames, age 0..17):
+;   $F0/$F4: 16x16 erupting lava crown ($8A) for ages 0..10
+;   $F8/$FC: inner high-arcing molten droplets ($8C) for ages 0..17
+;   $D0/$D4: outer wide-arcing molten droplets ($8C) for ages 0..15
+TickLavaSplash8:
+    dex
+    txa
+    and #$7F
+    bne @splash_active
+    lda #$00
+    sta ARCADE_BARREL_BURST
+    beq BurstHide8
+@splash_active:
+    stx ARCADE_BARREL_BURST
+    lda #$91
+    sec
+    sbc ARCADE_BARREL_BURST ; age = 0..17
+    sta $06
+    ; --- Center crown ($8A, ages 0..10) ---
+    cmp #$0B
+    bcc @draw_crown
+    lda #$F8
+    sta $02F0
+    sta $02F4
+    bcs @do_inner
+@draw_crown:
+    tay
+    lda BARREL_BURST_Y
+    sec
+    sbc LavaSplashCrownY8,y
+    sta $02
+    lda #$01
+    cpy #$07
+    bcc :+
+    lda #$21
+:   sta $07
+    lda BARREL_BURST_XLO
+    sta $00
+    lda BARREL_BURST_XHI
+    sta $01
+    ldy $07
+    lda #$8A
+    ldx #$F0
+    jsr DrawBurstSprite8
+    lda BARREL_BURST_XLO
+    clc
+    adc #$08
+    sta $00
+    lda BARREL_BURST_XHI
+    adc #$00
+    sta $01
+    lda $07
+    ora #$40
+    tay
+    lda #$8A
+    ldx #$F4
+    jsr DrawBurstSprite8
+@do_inner:
+    ; --- Inner high droplets ($8C, ages 0..17) ---
+    ldy $06
+    lda BARREL_BURST_Y
+    sec
+    sbc LavaSplashInnerY8,y
+    sta $02
+    lda #$01
+    cpy #$0D
+    bcc :+
+    lda #$21
+:   sta $07
+    iny                     ; dx = age + 1
+    sty $05
+    lda BARREL_BURST_XLO
+    sec
+    sbc $05
+    sta $00
+    lda BARREL_BURST_XHI
+    sbc #$00
+    sta $01
+    ldy $07
+    lda #$8C
+    ldx #$F8
+    jsr DrawBurstSprite8
+    lda BARREL_BURST_XLO
+    clc
+    adc #$08
+    adc $05
+    sta $00
+    lda BARREL_BURST_XHI
+    adc #$00
+    sta $01
+    lda $07
+    ora #$40
+    tay
+    lda #$8C
+    ldx #$FC
+    jsr DrawBurstSprite8
+    ; --- Outer wide droplets ($8C, ages 0..15) ---
+    lda $06
+    cmp #$10
+    bcc @draw_outer
+    lda #$F8
+    sta $02D0
+    sta $02D4
+    jmp BurstRet18
+@draw_outer:
+    tay
+    lda BARREL_BURST_Y
+    sec
+    sbc LavaSplashOuterY8,y
+    sta $02
+    lda #$01
+    cpy #$0B
+    bcc :+
+    lda #$21
+:   sta $07
+    tya
+    lsr
+    clc
+    adc $06
+    adc #$02                ; dx = 2 + age + (age >> 1)
+    sta $05
+    lda BARREL_BURST_XLO
+    sec
+    sbc $05
+    sta $00
+    lda BARREL_BURST_XHI
+    sbc #$00
+    sta $01
+    ldy $07
+    lda #$8C
+    ldx #$D0
+    jsr DrawBurstSprite8
+    lda BARREL_BURST_XLO
+    clc
+    adc #$0A
+    adc $05
+    sta $00
+    lda BARREL_BURST_XHI
+    adc #$00
+    sta $01
+    lda $07
+    ora #$40
+    tay
+    lda #$8C
+    ldx #$D4
+    jsr DrawBurstSprite8
+    jmp BurstRet18
+
+DrawBurstSprite8:
+    pha
+    lda $00
+    sec
+    sbc $072C
+    sta $03
+    lda $01
+    sbc $072A
+    bne @bhid
+    lda $02
+    sta $0200,x
+    pla
+    sta $0201,x
+    tya
+    sta $0202,x
+    lda $03
+    sta $0203,x
+    rts
+@bhid:
+    pla
+    lda #$F8
+    sta $0200,x
+    rts
+
+BarrelSlot0Off8:
+    .byte $08, $09, $0A, $0B, $0C, $0D, $1B, $1D, $55
+BarrelSlotAltOff8:
+    .byte $56, $57, $58, $59, $5A, $5B, $5C, $5D, $5E ; Slot 1 ($66D6..$66DE)
+    .byte $5F, $60, $61, $62, $63, $64, $65, $78, $79 ; Slot 2 ($66DF..$66E5, $66F8..$66F9)
+
+BarrelBounceTbl8:
+    .byte 0, 1, 2, 3, 4, 4, 4, 4, 4, 4, 3, 2, 1, 0, 0, 0
+; Initial ARCADE_BARREL_FALL when leaving a ledge mid-bounce, indexed by bounce phase (0..15).
+; Rising phases (1..4) and apex (5..9) continue arcing via negative FALL before gravity pulls down.
+BarrelLedgeFall8:
+    .byte $01, $FA, $FB, $FC, $FD, $FE, $FE, $FE
+    .byte $FF, $FF, $01, $01, $01, $01, $01, $01
+
+; Swap Slot 0 ($6688..$66D5) with Slot 1 (X=0) or Slot 2 (X=9). Uses $06, $07.
+SwapBarrelSlot8:
+    ldy #$00
+@loop:
+    sty $07
+    stx $06
+    lda BarrelSlot0Off8,y
+    tay
+    lda $6680,y
+    pha
+    ldy BarrelSlotAltOff8,x
+    lda $6680,y
+    pha
+    ldy $07
+    lda BarrelSlot0Off8,y
+    tay
+    pla
+    sta $6680,y
+    ldx $06
+    ldy BarrelSlotAltOff8,x
+    pla
+    sta $6680,y
+    ldy $07
+    inx
+    iny
+    cpy #$09
+    bcc @loop
+    rts
+
+SpawnBarrel8:
+    lda ARCADE_BARREL_TMR
+    bne @try_s1
+    lda #$00
+    beq @do_spawn
+@try_s1:
+    lda BARREL1_TMR
+    bne @try_s2
+    lda #$01
+    bne @do_spawn
+@try_s2:
+    lda #$02
+@do_spawn:
+    pha
+    beq @in_slot0
+    cmp #$01
+    bne @pre_s2
+    ldx #$00
+    beq @pre_swap
+@pre_s2:
+    ldx #$09
+@pre_swap:
+    jsr SwapBarrelSlot8
+@in_slot0:
+    jsr @spawn_barrel0
+    pla
+    beq @ret1
+    cmp #$01
+    bne @move_s2
+    ldx #$00
+    beq @move_swap
+@move_s2:
+    ldx #$09
+@move_swap:
+    jsr SwapBarrelSlot8
+@ret1:
+    lda #$01
+    jmp $FFCC
+
+@spawn_barrel0:
+    lda #$80
+    sta ARCADE_BARREL_TMR
+    lda $29                 ; start at Barba's head (32px above floor) and toss up slightly
+    sec
+    sbc #$10
+    bcs :+
+    lda #$00
+:   sta ARCADE_BARREL_Y
+    sta ARCADE_BARREL_DRAW_Y
+    ldx $9F
+    cpx #$01
+    beq @barrel_right
+    lda $4D                 ; facing left: spawn 8px ahead of body at snout
+    sec
+    sbc #$08
+    sta ARCADE_BARREL_XLO
+    lda $3B
+    sbc #$00
+    sta ARCADE_BARREL_XHI
+    lda #$FE
+    bne @barrel_vx
+@barrel_right:
+    lda $4D                 ; facing right: spawn 8px ahead of body at snout
+    clc
+    adc #$08
+    sta ARCADE_BARREL_XLO
+    lda $3B
+    adc #$00
+    sta ARCADE_BARREL_XHI
+    lda #$02
+@barrel_vx:
+    sta ARCADE_BARREL_VX
+    lda #$00
+    sta ARCADE_BARREL_VY
+    lda #$FA                ; -6 frames: initial upward throw arc before falling
+    sta ARCADE_BARREL_FALL
+    lda #$03
+    sta ARCADE_BARREL_STAGE
+    rts
+
+; Step barrel slot Y (0..2) in Bank 8. Returns $00/$01 (X), $02 (Y), $06 (VX), $07 (1=alive, 0=dead).
+TickBarrelStep8:
+    tya
+    pha
+    beq @step_run
+    cmp #$01
+    bne @swap_in2
+    ldx #$00
+    beq @swap_in
+@swap_in2:
+    ldx #$09
+@swap_in:
+    jsr SwapBarrelSlot8
+@step_run:
+    jsr @tick_one
+    pla
+    beq @done_step
+    cmp #$01
+    bne @swap_out2
+    ldx #$00
+    beq @swap_out
+@swap_out2:
+    ldx #$09
+@swap_out:
+    lda $07
+    pha
+    lda $06
+    pha
+    lda $02
+    pha
+    lda $01
+    pha
+    lda $00
+    pha
+    jsr SwapBarrelSlot8
+    pla
+    sta $00
+    pla
+    sta $01
+    pla
+    sta $02
+    pla
+    sta $06
+    pla
+    sta $07
+@done_step:
+    lda #$01
+    jmp $FFCC
+
+@tick_one:
+    lda ARCADE_BARREL_TMR
+    beq @clr_done
+    bit ARCADE_BARREL_STAGE
+    bpl @alive
+    jmp @lava_sink
+@clr_done:
+    lda #$00
+    sta ARCADE_BARREL_TMR
+    sta $07
+    rts
+@alive:
+    lda $12
+    lsr                     ; C = odd frame
+    lda ARCADE_BARREL_VX
+    bpl @pos_x
+    bcc :+
+    lda #$FF                ; -1px on odd frames (-1.5 px/frame avg)
+:   clc
+    adc ARCADE_BARREL_XLO
+    sta ARCADE_BARREL_XLO
+    bcs @chk_fall
+    dec ARCADE_BARREL_XHI
+    bcc @chk_fall
+@pos_x:
+    bcc :+
+    lda #$01                ; +1px on odd frames (+1.5 px/frame avg)
+:   clc
+    adc ARCADE_BARREL_XLO
+    sta ARCADE_BARREL_XLO
+    bcc @chk_fall
+    inc ARCADE_BARREL_XHI
+@chk_fall:
+    lda ARCADE_BARREL_FALL
+    beq @chk_wall
+    bpl @fall_down
+    cmp #$FC
+    bcs :+
+    dec ARCADE_BARREL_Y     ; -2px/frame at launch ($FA, $FB)
+:   cmp #$FF
+    beq :+
+    dec ARCADE_BARREL_Y     ; -1px/frame approaching apex ($FC..$FE)
+:   lda ARCADE_BARREL_Y
+    cmp #$10
+    bcs :+
+    lda #$10
+    sta ARCADE_BARREL_Y
+:   inc ARCADE_BARREL_FALL
+    bne @chk_wall
+    lda #$01                ; apex reached -> start downward fall
+    sta ARCADE_BARREL_FALL
+    bne @chk_wall
+@fall_down:
+    cmp #$10
+    bcs :+
+    inc ARCADE_BARREL_FALL
+:   lda ARCADE_BARREL_FALL
+    lsr
+    lsr
+    sec                     ; +1 => 1..5 px/frame downward velocity
+    adc ARCADE_BARREL_Y
+    sta ARCADE_BARREL_Y
+    cmp #$E0
+    bcs @clr_done
+@chk_wall:
+    jsr CheckBarrelWall8
+    lsr $00
+    bcc @chk_floor
+    lda ARCADE_BARREL_XLO
+    sta BARREL_BURST_XLO
+    lda ARCADE_BARREL_XHI
+    sta BARREL_BURST_XHI
+    lda ARCADE_BARREL_Y
+    sta BARREL_BURST_Y
+    lda #$0E                ; 14-frame shatter particle burst
+    sta ARCADE_BARREL_BURST
+    lda #$10
+    sta $07FD               ; noise explosion SFX (L9123)
+    lda #$0A
+    sta $07F5               ; 10-frame tail chunk (Y=5..1) for barrel shatter
+    jmp @clr_done
+@chk_floor:
+    lda $00                 ; bit 0 = floor solid under barrel
+    bne @on_floor
+    lda ARCADE_BARREL_FALL
+    bne @falling_draw
+    lda ARCADE_BARREL_DRAW_Y
+    sta ARCADE_BARREL_Y
+    lda ARCADE_BARREL_VY
+    and #$0F
+    tax
+    lda BarrelLedgeFall8,x
+    sta ARCADE_BARREL_FALL
+    bmi @ledge_rise
+    inc ARCADE_BARREL_Y
+    bne @falling_draw
+@ledge_rise:
+    cmp #$FE
+    bcs @falling_draw
+    lda ARCADE_BARREL_Y
+    cmp #$11
+    bcc @falling_draw
+    dec ARCADE_BARREL_Y
+@falling_draw:
+    lda ARCADE_BARREL_Y
+    jmp @set_draw_y
+@on_floor:
+    lda ARCADE_BARREL_FALL
+    beq @bounce
+    bmi @falling_draw
+    lda ARCADE_BARREL_Y
+    and #$F0
+    sta ARCADE_BARREL_Y
+    lda #$00
+    sta ARCADE_BARREL_FALL
+    sta ARCADE_BARREL_VY
+@bounce:
+    lda ARCADE_BARREL_STAGE
+    beq @half_rate
+    cmp #$03
+    bne @step_vy
+@half_rate:
+    lda $12
+    lsr
+    bcs @cur_vy             ; stages 3 & 0 advance every 2nd frame (32-frame heavy cadence)
+@step_vy:
+    inc ARCADE_BARREL_VY
+@cur_vy:
+    lda ARCADE_BARREL_VY
+    and #$0F
+    bne @have_vy
+    lda ARCADE_BARREL_STAGE
+    beq @roll_boost
+    dec ARCADE_BARREL_STAGE
+@roll_boost:
+    lda $051A               ; new bounce: pick random +0..+2px peak boost
+    and #$03
+    cmp #$03
+    bcc :+
+    lda #$01
+:   asl
+    asl
+    asl
+    asl
+    sta ARCADE_BARREL_VY    ; phase = 0, bits 4..5 = boost (0, 1, or 2)
+    lda #$00
+@have_vy:
+    tax
+    lda BarrelBounceTbl8,x
+    ldy ARCADE_BARREL_STAGE
+    beq @normal_bounce
+    cpy #$03
+    beq @big_bounce
+    cpy #$02
+    beq @med_bounce
+    jmp @no_boost           ; stage 1 (3rd bounce): 1x (up to 4px)
+@big_bounce:
+    sta $03                 ; stage 3 (1st bounce): 2.5x (up to 10px)
+    asl
+    lsr $03
+    adc $03
+    bcc @no_boost
+@med_bounce:
+    sta $03                 ; stage 2 (2nd bounce): 1.5x (up to 6px)
+    lsr
+    adc $03
+    bcc @no_boost
+@normal_bounce:
+    lsr
+    lsr                     ; 0 normally, 1 at crest (phases 4..9)
+    beq @no_boost
+    sta $03
+    lda ARCADE_BARREL_VY
+    lsr
+    lsr
+    lsr
+    lsr
+    and #$01                ; +0 or +1px -> 1..2px heavy roll rumble
+    clc
+    adc $03
+@no_boost:
+    sta $03
+    lda ARCADE_BARREL_Y
+    sec
+    sbc $03
+@set_draw_y:
+    sta ARCADE_BARREL_DRAW_Y
+    lda $0707
+    cmp #$03
+    bcc @not_in_lava
+    lda ARCADE_BARREL_DRAW_Y
+    cmp #$20
+    bcc @not_in_lava
+    cmp #$D8
+    bcs @not_in_lava
+    lda ARCADE_BARREL_XLO
+    clc
+    adc #$08
+    sta $5D
+    lda ARCADE_BARREL_XHI
+    adc #$00
+    cmp #$04
+    bcs @not_in_lava
+    sta $4B
+    lda ARCADE_BARREL_DRAW_Y
+    clc
+    adc #$04
+    sta $39
+    ldx #$10
+    ldy #$1C
+    jsr $EAE8
+    jsr IsBarrelLava8
+    bcc @not_in_lava
+    lda $39
+    and #$F0
+    sta ARCADE_BARREL_Y
+    lda #$80
+    sta ARCADE_BARREL_STAGE
+    lda #$00
+    sta ARCADE_BARREL_VY
+    sta ARCADE_BARREL_FALL
+    lda ARCADE_BARREL_XLO
+    sta BARREL_BURST_XLO
+    lda ARCADE_BARREL_XHI
+    sta BARREL_BURST_XHI
+    lda ARCADE_BARREL_Y
+    sec
+    sbc #$04
+    sta BARREL_BURST_Y
+    lda #$92                ; bit 7 + 18 frames: 6-sprite lava splash
+    sta ARCADE_BARREL_BURST
+    jmp @sink_no_x
+@not_in_lava:
+    lda ARCADE_BARREL_DRAW_Y
+    sta $02
+    lda ARCADE_BARREL_XLO
+    sta $00
+    lda ARCADE_BARREL_XHI
+    sta $01
+    lda ARCADE_BARREL_VX
+    sta $06
+    lda #$01
+    sta $07
+    rts
+
+@lava_sink:
+    lda $12
+    lsr
+    bcs @sink_no_x
+    lda ARCADE_BARREL_VX
+    bpl @sink_pos_x
+    dec ARCADE_BARREL_XLO
+    lda ARCADE_BARREL_XLO
+    cmp #$FF
+    bne @sink_no_x
+    dec ARCADE_BARREL_XHI
+    jmp @sink_no_x
+@sink_pos_x:
+    inc ARCADE_BARREL_XLO
+    bne @sink_no_x
+    inc ARCADE_BARREL_XHI
+@sink_no_x:
+    ldx ARCADE_BARREL_VY
+    cpx #$17
+    bcc :+
+    jmp @clr_done
+:   inc ARCADE_BARREL_VY
+    lda BarrelLavaSinkTbl8,x
+    clc
+    adc ARCADE_BARREL_Y
+    cmp #$E8
+    bcc :+
+    jmp @clr_done
+:   sta $02
+    sta ARCADE_BARREL_DRAW_Y
+    lda ARCADE_BARREL_XLO
+    sta $00
+    lda ARCADE_BARREL_XHI
+    sta $01
+    lda ARCADE_BARREL_VX
+    sta $06
+    lda #$21
+    sta $07
+    rts
+
+; Return C=1 if metatile A is palace lava ($92 in P1/2/5, $83 in P3/4/6/GP), else C=0.
+IsBarrelLava8:
+    ldy $0707
+    cpy #$03
+    bcc @not_lava
+    beq @p125
+    cmp #$83
+    beq @is_lava
+@not_lava:
+    clc
+    rts
+@p125:
+    cmp #$92
+    bne @not_lava
+@is_lava:
+    sec
+    rts
+
+; Plunge into lava, splash back up slightly (frames 4..10), then sink behind solid lava.
+BarrelLavaSinkTbl8:
+    .byte 2, 4, 6, 7
+    .byte 6, 4, 3, 2, 2, 3, 4
+    .byte 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16

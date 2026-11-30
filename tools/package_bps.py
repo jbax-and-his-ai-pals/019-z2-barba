@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 from pathlib import Path
 import re
@@ -21,20 +22,26 @@ PATCH_METADATA: dict[str, dict[str, str]] = {
         'base_rom': 'Zelda II: The Adventure of Link (USA PRG0)',
         'mapper': 'NES 2.0 Mapper 176 (FK23C)',
     },
+    'barba-z2-mmc3': {
+        'title': 'Zelda II: Barba Edition (Standalone MMC3)',
+        'base_rom': 'Zelda II: The Adventure of Link (USA PRG0)',
+        'mapper': 'Mapper 4 (MMC3)',
+        'compat_mapper': 'Mapper 4 (MMC3)',
+    },
     'waldo': {
-        'title': "Where's Barba?",
+        'title': "There's Barba!",
         'base_rom': "Where's Waldo? (USA)",
         'mapper': 'NES 2.0 Mapper 176',
         'compat_mapper': 'Mapper 4 (MMC3)',
     },
     'feud': {
-        'title': "Barba's Feud",
+        'title': "Barba's Beef",
         'base_rom': 'Family Feud (USA)',
         'mapper': 'NES 2.0 Mapper 176',
         'compat_mapper': 'Mapper 4 (MMC3)',
     },
     'dk': {
-        'title': 'Donkey Barba',
+        'title': 'Barba Kong',
         'base_rom': 'Donkey Kong (USA / Rev A)',
         'mapper': 'NES 2.0 Mapper 176',
         'compat_mapper': 'Mapper 4 (MMC3)',
@@ -46,10 +53,10 @@ PATCH_METADATA: dict[str, dict[str, str]] = {
         'compat_mapper': 'Mapper 4 (MMC3)',
     },
     'wheel': {
-        'title': "Barba's Wheel",
+        'title': 'Wheel of Barba',
         'base_rom': 'Wheel of Fortune (USA)',
         'mapper': 'NES 2.0 Mapper 176',
-        'compat_mapper': 'NES 2.0 Mapper 176',
+        'compat_mapper': 'Mapper 4 (MMC3)',
     },
 }
 
@@ -79,9 +86,11 @@ def _stamp_dir(
     *,
     only_bases: set[str] | None = None,
     normalize_legacy: bool = False,
-) -> None:
+    sha256_builds: dict[str, int] | None = None,
+    resolved_builds: dict[str, int] | None = None,
+) -> dict[str, int]:
     if not directory.is_dir():
-        return
+        return {}
     by_base: dict[str, list[Path]] = {}
     for path in sorted(directory.iterdir()):
         if path.is_file() and path.suffix.lower() == suffix:
@@ -91,13 +100,8 @@ def _stamp_dir(
             if only_bases is not None and base not in only_bases:
                 continue
             by_base.setdefault(base, []).append(path)
+    out_builds: dict[str, int] = {}
     for base, paths in by_base.items():
-        game_key = base.split('-', 1)[0]
-        build_number = (
-            subgame_builds[game_key]
-            if subgame_builds and game_key in subgame_builds
-            else default_build
-        )
         # Prefer canonical un-numbered, then legacy un-numbered, then highest numeric build.
         unnumbered_canonical = [p for p in paths if p.stem == base]
         unnumbered_legacy = [p for p in paths if _extract_build_num(p.stem) == -1]
@@ -107,6 +111,21 @@ def _stamp_dir(
             source = unnumbered_legacy[-1]
         else:
             source = max(paths, key=lambda p: (_extract_build_num(p.stem), p.stem.startswith(f'{base}-b')))
+        game_key = base.split('-', 1)[0]
+        build_number: int | None = None
+        if sha256_builds and suffix == '.nes':
+            sha = hashlib.sha256(source.read_bytes()).hexdigest()
+            build_number = sha256_builds.get(sha)
+        if build_number is None and resolved_builds and base in resolved_builds:
+            build_number = resolved_builds[base]
+        if build_number is None:
+            if subgame_builds and base in subgame_builds:
+                build_number = subgame_builds[base]
+            elif subgame_builds and game_key in subgame_builds:
+                build_number = subgame_builds[game_key]
+            else:
+                build_number = default_build
+        out_builds[base] = build_number
         target = directory / f'{base}-b{build_number}{suffix}'
         if source != target:
             if target.exists():
@@ -115,21 +134,35 @@ def _stamp_dir(
         for stale in paths:
             if stale != source and stale != target and stale.exists():
                 stale.unlink()
+    return out_builds
 
 
 def stamp_play_artifacts(
     root: Path,
     build_number: int,
     subgame_builds: dict[str, int] | None = None,
+    sha256_builds: dict[str, int] | None = None,
 ) -> None:
     """Ensure all .nes and .bps files in play/, play/nes/, play/bps/, and play/compat/{nes,bps}/ carry -b<N>."""
     play_dir = root / 'play'
     for ext in ('.nes', '.bps'):
         _stamp_dir(play_dir, ext, build_number, only_bases={'barba'})
-    _stamp_dir(play_dir / 'nes', '.nes', build_number, subgame_builds, normalize_legacy=True)
-    _stamp_dir(play_dir / 'bps', '.bps', build_number, subgame_builds, normalize_legacy=True)
-    _stamp_dir(play_dir / 'compat' / 'nes', '.nes', build_number, subgame_builds, normalize_legacy=True)
-    _stamp_dir(play_dir / 'compat' / 'bps', '.bps', build_number, subgame_builds, normalize_legacy=True)
+    nes_builds = _stamp_dir(
+        play_dir / 'nes', '.nes', build_number, subgame_builds,
+        normalize_legacy=True, sha256_builds=sha256_builds,
+    )
+    _stamp_dir(
+        play_dir / 'bps', '.bps', build_number, subgame_builds,
+        normalize_legacy=True, resolved_builds=nes_builds,
+    )
+    compat_builds = _stamp_dir(
+        play_dir / 'compat' / 'nes', '.nes', build_number, subgame_builds,
+        normalize_legacy=True, sha256_builds=sha256_builds,
+    )
+    _stamp_dir(
+        play_dir / 'compat' / 'bps', '.bps', build_number, subgame_builds,
+        normalize_legacy=True, resolved_builds=compat_builds,
+    )
 
 
 def _collect_dir_bps(bps_dir: Path) -> list[Path]:
@@ -146,11 +179,11 @@ def _collect_dir_bps(bps_dir: Path) -> list[Path]:
     return out
 
 
-def collect_bps_groups(root: Path = ROOT) -> dict[str, list[Path]]:
+def collect_bps_groups(root: Path = ROOT, *, include_combined: bool = True) -> dict[str, list[Path]]:
     """Return .bps paths grouped into main, subgames, compat, and all."""
     play_dir = root / 'play'
     main_list: list[Path] = []
-    if play_dir.is_dir():
+    if include_combined and play_dir.is_dir():
         barba_bps = [
             p for p in play_dir.iterdir()
             if p.is_file() and p.suffix.lower() == '.bps' and _strip_build_suffix(p.stem) == 'barba'
@@ -168,9 +201,9 @@ def collect_bps_groups(root: Path = ROOT) -> dict[str, list[Path]]:
     }
 
 
-def collect_bps_files(root: Path = ROOT) -> list[Path]:
+def collect_bps_files(root: Path = ROOT, *, include_combined: bool = True) -> list[Path]:
     """Return sorted .bps paths from play/barba*.bps, play/bps/*.bps, and play/compat/bps/*.bps (latest per base)."""
-    groups = collect_bps_groups(root)
+    groups = collect_bps_groups(root, include_combined=include_combined)
     return [*groups['main'], *sorted([*groups['subgames'], *groups['compat']], key=lambda p: _strip_build_suffix(p.stem))]
 
 
@@ -201,11 +234,15 @@ def _zip_name(prefix: str, version: str | None, build_number: int | None) -> str
 
 def _patch_entry(path: Path, tier: str) -> dict[str, Any]:
     base = _strip_build_suffix(path.stem)
-    game_key = base[:-len('-compat')] if base.endswith('-compat') else base
+    if base in PATCH_METADATA:
+        game_key = base
+        is_compat = tier == 'compat'
+    else:
+        game_key = base[:-len('-compat')] if base.endswith('-compat') else base
+        is_compat = tier == 'compat' or base.endswith('-compat')
     meta = PATCH_METADATA.get(game_key, {})
-    is_compat = tier == 'compat' or base.endswith('-compat')
     title = meta.get('title', game_key.upper())
-    if is_compat:
+    if is_compat and game_key != 'barba-z2-mmc3':
         title = f'{title} (MMC3 Compat)'
     mapper = meta.get('compat_mapper' if is_compat else 'mapper', 'Mapper 4 (MMC3)' if is_compat else 'NES 2.0 Mapper 176')
     return {
@@ -220,6 +257,73 @@ def _patch_entry(path: Path, tier: str) -> dict[str, Any]:
     }
 
 
+def _extract_bps_literals(patch: bytes) -> bytes:
+    """Return concatenated BPS1 mode-1 (TargetRead) literal bytes from a BPS patch."""
+    if len(patch) < 16 or patch[:4] != b'BPS1':
+        raise ValueError('Not a BPS1 patch')
+    pos = 4
+    def read_num() -> int:
+        nonlocal pos
+        res, shift = 0, 1
+        while True:
+            b = patch[pos]; pos += 1
+            res += (b & 127) * shift
+            if b & 128:
+                return res
+            shift <<= 7
+            res += shift
+    _, dst_sz, meta_sz = read_num(), read_num(), read_num()
+    pos += meta_sz
+    lits = bytearray()
+    tgt_len = 0
+    while tgt_len < dst_sz:
+        act = read_num()
+        ln, mode = (act >> 2) + 1, act & 3
+        tgt_len += ln
+        if mode == 1:
+            lits.extend(patch[pos:pos + ln])
+            pos += ln
+        elif mode in (2, 3):
+            read_num()
+    return bytes(lits)
+
+
+def audit_bps_no_third_party_literals(
+    bps_paths: list[Path],
+    roms_dir: Path,
+    *,
+    max_match_bytes: int = 256,
+) -> None:
+    """Verify staged public .bps patches contain zero third-party ROM literal runs."""
+    if not roms_dir.is_dir():
+        return
+    roms = {p.stem: p.read_bytes()[16:] for p in sorted(roms_dir.glob('*.nes'))}
+    if not roms:
+        return
+    for path in bps_paths:
+        raw = path.read_bytes()
+        if not raw.startswith(b'BPS1'):
+            continue
+        base = _strip_build_suffix(path.stem)
+        own_rom = 'z2' if base.startswith('barba') else base.split('-', 1)[0]
+        lits = _extract_bps_literals(raw)
+        for rname, rbytes in roms.items():
+            if rname == own_rom:
+                continue
+            matched = 0
+            for i in range(0, len(lits) - 64, 64):
+                chunk = lits[i:i + 64]
+                if len(set(chunk)) < 12:
+                    continue
+                if chunk in rbytes:
+                    matched += 64
+                    if matched > max_match_bytes:
+                        raise ValueError(
+                            f'Public BPS leak: {path.name} contains >{max_match_bytes}B of high-entropy '
+                            f'literals from third-party ROM {rname}.nes'
+                        )
+
+
 def stage_release_assets(
     root: Path = ROOT,
     release_dir: Path | None = None,
@@ -229,12 +333,14 @@ def stage_release_assets(
     tag: str | None = None,
     repo: str = DEFAULT_REPO,
     published: bool = False,
+    include_combined: bool = False,
 ) -> tuple[Path, dict[str, Any]]:
     """Copy individual .bps patches and build collection .zip archives in a release staging directory."""
-    groups = collect_bps_groups(root)
+    groups = collect_bps_groups(root, include_combined=include_combined)
     all_bps = groups['all']
     if not all_bps:
         raise FileNotFoundError('No .bps files found under play/, play/bps/, or play/compat/bps/')
+    audit_bps_no_third_party_literals(all_bps, root / 'roms')
 
     resolved_tag = tag or version or (f'b{build_number}' if build_number is not None else 'dev')
     target_dir = release_dir or (root / 'dist' / f'release-{resolved_tag}')
@@ -247,8 +353,8 @@ def stage_release_assets(
     # Build collection zips
     collection_specs = [
         ('all', 'Complete BPS Collection', 'Zelda II: Barba Edition + all standalone subgames (Flagship + MMC3 Compat).', 'barba-bps', groups['all']),
-        ('subgames', 'Standalone Subgames (Flagship)', 'All 5 standalone Barba subgame .bps patches (Mapper 176).', 'barba-subgames-bps', groups['subgames']),
-        ('compat', 'Standalone Subgames (MMC3 Compat)', 'Universal Mapper 4 / MMC3 compatibility .bps patches for standalone subgames.', 'barba-compat-bps', groups['compat']),
+        ('subgames', 'Standalone Subgames', 'All 5 standalone Barba subgame .bps patches (Mapper 176).', 'barba-subgames-bps', groups['subgames']),
+        ('compat', 'Standalone Subgames (Compat)', 'Universal Mapper 4 / MMC3 compatibility .bps patches for standalone subgames.', 'barba-compat-bps', groups['compat']),
     ]
     collections: list[dict[str, Any]] = []
     for cid, title, desc, prefix, files in collection_specs:
@@ -314,9 +420,14 @@ def main() -> int:
         return 0
 
     if args.build_number is not None:
-        from build_history import HISTORY_FILE, get_all_subgame_build_numbers
-        subgame_builds = get_all_subgame_build_numbers(HISTORY_FILE) if HISTORY_FILE.is_file() else None
-        stamp_play_artifacts(ROOT, args.build_number, subgame_builds)
+        from build_history import (
+            HISTORY_FILE,
+            get_all_subgame_variant_build_numbers,
+            get_subgame_sha256_builds,
+        )
+        subgame_builds = get_all_subgame_variant_build_numbers(HISTORY_FILE) if HISTORY_FILE.is_file() else None
+        sha256_builds = get_subgame_sha256_builds(HISTORY_FILE) if HISTORY_FILE.is_file() else None
+        stamp_play_artifacts(ROOT, args.build_number, subgame_builds, sha256_builds=sha256_builds)
 
     if args.stage_release or args.write_manifest:
         release_dir, manifest = stage_release_assets(

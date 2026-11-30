@@ -13,12 +13,16 @@ end
 local botKilledByStar=false
 local luckyDropSeen=false
 local xpBefore=0
+local doubleFireSeen=false
+local doubleHaloPal0=false
+local doubleHaloPal1=false
+local doubleHaloBehindBg=false
 
 local function input()
     local b=newGameInput(frame)
     if t0 then
         local dt=frame-t0
-        b.b=(dt>=10 and dt<13)
+        b.b=(dt>=10 and dt<13) or (dt>=37 and dt<40)
     end
     emu.setInput(b,0)
 end
@@ -61,9 +65,27 @@ local function tick()
         xpBefore=r(0x776)
         w(0x756,5); w(0x755,0)
     end
+    if dt>=37 and dt<49 then
+        for off=0,252,4 do
+            local y=r(0x6500+off)
+            if y<0xF0 then
+                local tile=r(0x6501+off)
+                if tile==0x85 then doubleFireSeen=true end
+                if tile==0x87 then
+                    local attr=r(0x6502+off)
+                    if (attr & 0x20)~=0 then doubleHaloBehindBg=true end
+                    if (attr & 0x03)==0 then doubleHaloPal0=true end
+                    if (attr & 0x03)==1 then doubleHaloPal1=true end
+                end
+            end
+        end
+    end
     if dt==50 then
         local gained=(r(0x776)-xpBefore) & 0xFF
         check(gained==10,'DOUBLE doubles XP gained (gained='..gained..')')
+        check(doubleFireSeen,'DOUBLE fires live fireball ($85)')
+        check(doubleHaloPal0 and doubleHaloPal1,'DOUBLE places foreground $87 halo shimmering Pal 0/1')
+        check(not doubleHaloBehindBg,'DOUBLE halo is foreground (not behind-BG)')
         -- Test CLOCK freeze
         w(0x6680,0); w(0x6681,0x01); w(0x6682,0x40)
         w(0xB6+2,1); w(0xA1+2,4); w(0xC2+2,4)

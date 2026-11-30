@@ -41,7 +41,7 @@ end
 
 emu.addMemoryCallback(function()
     if phase == 'waldo' then meltStarts = meltStarts + 1 end
-end, emu.callbackType.exec, 0xCB10)
+end, emu.callbackType.exec, 0x8F10)
 
 emu.addMemoryCallback(function(_, value)
     if phase == 'waldo' and meltStarts > 0 then
@@ -141,6 +141,15 @@ emu.addEventCallback(function()
         end
     elseif phase == 'waldo' then
         local wf = frame - waldoStart
+        if wf == 120 then
+            local px = emu.getScreenBuffer()
+            local first = px[1]
+            local nonUniform = false
+            for i = 2, 256 * 240 do
+                if px[i] ~= first then nonUniform = true; break end
+            end
+            check(read(0x01) == 0x1E and nonUniform, 'Waldo title screen renders (not blank white)')
+        end
         if wf == 1280 then
             screenshot('waldo-in-rom')
         end

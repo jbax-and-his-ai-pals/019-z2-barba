@@ -1,145 +1,2556 @@
 {
   "profiles": {
-    "p1": {"levels":[2,2,2],"magic":4,"hearts":4,"spells":1,"items":[],"tech":0,"placed":0,"flags":{}},
-    "p1boss": {"levels":[3,2,3],"magic":4,"hearts":4,"spells":1,"items":[0],"tech":0,"placed":0,"flags":{}},
-    "p2": {"levels":[3,3,3],"magic":5,"hearts":5,"spells":3,"items":[0,6],"tech":0,"placed":1,"flags":{"1944":16}},
-    "p2boss": {"levels":[4,3,4],"magic":5,"hearts":5,"spells":3,"items":[0,1,6],"tech":0,"placed":1,"flags":{"1944":16}},
-    "p3": {"levels":[4,4,4],"magic":5,"hearts":5,"spells":4,"items":[0,1,6],"tech":16,"placed":2,"flags":{"1944":16,"1945":1,"1946":72}},
-    "p3boss": {"levels":[5,4,4],"magic":5,"hearts":5,"spells":4,"items":[0,1,2,6],"tech":16,"placed":2,"flags":{"1944":16,"1945":1,"1946":72}},
-    "p4": {"levels":[5,5,5],"magic":6,"hearts":6,"spells":6,"items":[0,1,2,6],"tech":20,"placed":3,"flags":{"1944":16,"1945":1,"1946":72,"1947":1,"1948":32}},
-    "p4boss": {"levels":[7,5,5],"magic":6,"hearts":6,"spells":6,"items":[0,1,2,3,6],"tech":20,"placed":3,"flags":{"1944":16,"1945":1,"1946":72,"1947":1,"1948":32}},
-    "p5": {"levels":[6,5,6],"magic":6,"hearts":6,"spells":6,"items":[0,1,2,3,6],"tech":20,"placed":4,"flags":{"1944":16,"1945":1,"1946":72,"1947":1,"1948":32}},
-    "p5boss": {"levels":[6,6,6],"magic":6,"hearts":6,"spells":6,"items":[0,1,2,3,4,6],"tech":20,"placed":4,"flags":{"1944":16,"1945":1,"1946":72,"1947":1,"1948":32}},
-    "p6": {"levels":[7,6,7],"magic":8,"hearts":7,"spells":7,"items":[0,1,2,3,4,6,7],"tech":20,"placed":5,"flags":{"1944":16,"1945":1,"1946":72,"1947":1,"1948":32,"1949":8}},
-    "p6boss": {"levels":[7,7,7],"magic":8,"hearts":7,"spells":8,"items":[0,1,2,3,4,5,6,7],"tech":20,"placed":5,"flags":{"1944":16,"1945":1,"1946":72,"1947":1,"1948":32,"1949":8}},
-    "gp": {"levels":[8,7,8],"magic":8,"hearts":8,"spells":8,"items":[0,1,2,3,4,5,6,7],"tech":20,"placed":6,"flags":{"1944":16,"1945":1,"1946":72,"1947":1,"1948":32,"1949":8}},
-    "start": {"levels":[1,1,1],"magic":4,"hearts":4,"spells":1,"items":[],"tech":0,"placed":0,"flags":{}},
-    "ruto": {"levels":[3,2,3],"magic":5,"hearts":5,"spells":2,"items":[0],"tech":0,"placed":1,"flags":{"1944":16}},
-    "saria": {"levels":[3,3,3],"magic":5,"hearts":5,"spells":3,"items":[0],"tech":0,"placed":1,"flags":{"1944":16,"1945":1,"1946":8}},
-    "mido": {"levels":[4,4,4],"magic":5,"hearts":5,"spells":4,"items":[0,1,6],"tech":0,"placed":2,"flags":{"1944":16,"1945":1,"1946":72}},
-    "darunia": {"levels":[5,5,5],"magic":6,"hearts":6,"spells":6,"items":[0,1,2,6],"tech":16,"placed":3,"flags":{"1944":16,"1945":1,"1946":72,"1947":1,"1948":32}},
-    "nabooru": {"levels":[5,4,5],"magic":6,"hearts":6,"spells":5,"items":[0,1,2,6],"tech":16,"placed":3,"flags":{"1944":16,"1945":1,"1946":72,"1947":1}},
-    "dark_cave": {"levels":[4,4,4],"magic":6,"hearts":6,"spells":4,"items":[1,6],"tech":16,"placed":2,"flags":{"1944":16,"1945":1,"1946":72}},
-    "all_spells": {"levels":[7,8,8],"magic":8,"hearts":8,"spells":8,"arcade_spells":true,"items":[0,1,2,3,4,5,6,7],"tech":20,"placed":4,"flags":{"1944":16,"1945":1,"1946":72,"1947":1,"1948":32}},
-    "ngplus": {"levels":[7,8,8],"magic":8,"hearts":8,"spells":8,"arcade_spells":true,"items":[],"tech":20,"placed":0,"flags":{},"ngplus":true},
-    "ngplus_flute": {"levels":[7,8,8],"magic":8,"hearts":8,"spells":8,"arcade_spells":true,"items":[4],"tech":20,"placed":0,"flags":{},"ngplus":true}
+    "p1": {
+      "levels": [
+        2,
+        2,
+        2
+      ],
+      "magic": 4,
+      "hearts": 4,
+      "spells": 1,
+      "items": [],
+      "tech": 0,
+      "placed": 0,
+      "flags": {}
+    },
+    "p1boss": {
+      "levels": [
+        3,
+        2,
+        3
+      ],
+      "magic": 4,
+      "hearts": 4,
+      "spells": 1,
+      "items": [
+        0
+      ],
+      "tech": 0,
+      "placed": 0,
+      "flags": {}
+    },
+    "p2": {
+      "levels": [
+        3,
+        3,
+        3
+      ],
+      "magic": 5,
+      "hearts": 5,
+      "spells": 3,
+      "items": [
+        0,
+        6
+      ],
+      "tech": 0,
+      "placed": 1,
+      "flags": {
+        "1944": 16
+      }
+    },
+    "p2boss": {
+      "levels": [
+        4,
+        3,
+        4
+      ],
+      "magic": 5,
+      "hearts": 5,
+      "spells": 3,
+      "items": [
+        0,
+        1,
+        6
+      ],
+      "tech": 0,
+      "placed": 1,
+      "flags": {
+        "1944": 16
+      }
+    },
+    "p3": {
+      "levels": [
+        4,
+        4,
+        4
+      ],
+      "magic": 5,
+      "hearts": 5,
+      "spells": 4,
+      "items": [
+        0,
+        1,
+        6
+      ],
+      "tech": 16,
+      "placed": 2,
+      "flags": {
+        "1944": 16,
+        "1945": 1,
+        "1946": 72
+      }
+    },
+    "p3boss": {
+      "levels": [
+        5,
+        4,
+        4
+      ],
+      "magic": 5,
+      "hearts": 5,
+      "spells": 4,
+      "items": [
+        0,
+        1,
+        2,
+        6
+      ],
+      "tech": 16,
+      "placed": 2,
+      "flags": {
+        "1944": 16,
+        "1945": 1,
+        "1946": 72
+      }
+    },
+    "p4": {
+      "levels": [
+        5,
+        5,
+        5
+      ],
+      "magic": 6,
+      "hearts": 6,
+      "spells": 6,
+      "items": [
+        0,
+        1,
+        2,
+        6
+      ],
+      "tech": 20,
+      "placed": 3,
+      "flags": {
+        "1944": 16,
+        "1945": 1,
+        "1946": 72,
+        "1947": 1,
+        "1948": 32
+      }
+    },
+    "p4boss": {
+      "levels": [
+        7,
+        5,
+        5
+      ],
+      "magic": 6,
+      "hearts": 6,
+      "spells": 6,
+      "items": [
+        0,
+        1,
+        2,
+        3,
+        6
+      ],
+      "tech": 20,
+      "placed": 3,
+      "flags": {
+        "1944": 16,
+        "1945": 1,
+        "1946": 72,
+        "1947": 1,
+        "1948": 32
+      }
+    },
+    "p5": {
+      "levels": [
+        6,
+        5,
+        6
+      ],
+      "magic": 6,
+      "hearts": 6,
+      "spells": 6,
+      "items": [
+        0,
+        1,
+        2,
+        3,
+        6
+      ],
+      "tech": 20,
+      "placed": 4,
+      "flags": {
+        "1944": 16,
+        "1945": 1,
+        "1946": 72,
+        "1947": 1,
+        "1948": 32
+      }
+    },
+    "p5boss": {
+      "levels": [
+        6,
+        6,
+        6
+      ],
+      "magic": 6,
+      "hearts": 6,
+      "spells": 6,
+      "items": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        6
+      ],
+      "tech": 20,
+      "placed": 4,
+      "flags": {
+        "1944": 16,
+        "1945": 1,
+        "1946": 72,
+        "1947": 1,
+        "1948": 32
+      }
+    },
+    "p6": {
+      "levels": [
+        7,
+        6,
+        7
+      ],
+      "magic": 8,
+      "hearts": 7,
+      "spells": 7,
+      "items": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        6,
+        7
+      ],
+      "tech": 20,
+      "placed": 5,
+      "flags": {
+        "1944": 16,
+        "1945": 1,
+        "1946": 72,
+        "1947": 1,
+        "1948": 32,
+        "1949": 8
+      }
+    },
+    "p6boss": {
+      "levels": [
+        7,
+        7,
+        7
+      ],
+      "magic": 8,
+      "hearts": 7,
+      "spells": 8,
+      "items": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "tech": 20,
+      "placed": 5,
+      "flags": {
+        "1944": 16,
+        "1945": 1,
+        "1946": 72,
+        "1947": 1,
+        "1948": 32,
+        "1949": 8
+      }
+    },
+    "gp": {
+      "levels": [
+        8,
+        7,
+        8
+      ],
+      "magic": 8,
+      "hearts": 8,
+      "spells": 8,
+      "items": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "tech": 20,
+      "placed": 6,
+      "flags": {
+        "1944": 16,
+        "1945": 1,
+        "1946": 72,
+        "1947": 1,
+        "1948": 32,
+        "1949": 8
+      }
+    },
+    "start": {
+      "levels": [
+        1,
+        1,
+        1
+      ],
+      "magic": 4,
+      "hearts": 4,
+      "spells": 1,
+      "items": [],
+      "tech": 0,
+      "placed": 0,
+      "flags": {}
+    },
+    "ruto": {
+      "levels": [
+        3,
+        2,
+        3
+      ],
+      "magic": 5,
+      "hearts": 5,
+      "spells": 2,
+      "items": [
+        0
+      ],
+      "tech": 0,
+      "placed": 1,
+      "flags": {
+        "1944": 16
+      }
+    },
+    "saria": {
+      "levels": [
+        3,
+        3,
+        3
+      ],
+      "magic": 5,
+      "hearts": 5,
+      "spells": 3,
+      "items": [
+        0
+      ],
+      "tech": 0,
+      "placed": 1,
+      "flags": {
+        "1944": 16,
+        "1945": 1,
+        "1946": 8
+      }
+    },
+    "mido": {
+      "levels": [
+        4,
+        4,
+        4
+      ],
+      "magic": 5,
+      "hearts": 5,
+      "spells": 4,
+      "items": [
+        0,
+        1,
+        6
+      ],
+      "tech": 0,
+      "placed": 2,
+      "flags": {
+        "1944": 16,
+        "1945": 1,
+        "1946": 72
+      }
+    },
+    "darunia": {
+      "levels": [
+        5,
+        5,
+        5
+      ],
+      "magic": 6,
+      "hearts": 6,
+      "spells": 6,
+      "items": [
+        0,
+        1,
+        2,
+        6
+      ],
+      "tech": 16,
+      "placed": 3,
+      "flags": {
+        "1944": 16,
+        "1945": 1,
+        "1946": 72,
+        "1947": 1,
+        "1948": 32
+      }
+    },
+    "nabooru": {
+      "levels": [
+        5,
+        4,
+        5
+      ],
+      "magic": 6,
+      "hearts": 6,
+      "spells": 5,
+      "items": [
+        0,
+        1,
+        2,
+        6
+      ],
+      "tech": 16,
+      "placed": 3,
+      "flags": {
+        "1944": 16,
+        "1945": 1,
+        "1946": 72,
+        "1947": 1
+      }
+    },
+    "dark_cave": {
+      "levels": [
+        4,
+        4,
+        4
+      ],
+      "magic": 6,
+      "hearts": 6,
+      "spells": 4,
+      "items": [
+        1,
+        6
+      ],
+      "tech": 16,
+      "placed": 2,
+      "flags": {
+        "1944": 16,
+        "1945": 1,
+        "1946": 72
+      }
+    },
+    "all_spells": {
+      "levels": [
+        7,
+        8,
+        8
+      ],
+      "magic": 8,
+      "hearts": 8,
+      "spells": 8,
+      "arcade_spells": true,
+      "items": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "tech": 20,
+      "placed": 4,
+      "flags": {
+        "1944": 16,
+        "1945": 1,
+        "1946": 72,
+        "1947": 1,
+        "1948": 32
+      }
+    },
+    "ngplus": {
+      "levels": [
+        7,
+        8,
+        8
+      ],
+      "magic": 8,
+      "hearts": 8,
+      "spells": 8,
+      "arcade_spells": true,
+      "items": [],
+      "tech": 20,
+      "placed": 0,
+      "flags": {},
+      "ngplus": true
+    },
+    "ngplus_flute": {
+      "levels": [
+        7,
+        8,
+        8
+      ],
+      "magic": 8,
+      "hearts": 8,
+      "spells": 8,
+      "arcade_spells": true,
+      "items": [
+        4
+      ],
+      "tech": 20,
+      "placed": 0,
+      "flags": {},
+      "ngplus": true
+    }
   },
   "sets": {
     "saria": [
-      {"id":"saria-sandbar","name":"Saria foul water river on the overworld","profile":"ruto","world":0,"region":0,"number":0,"room":0,"page":0,"mode":5,"frames":90,"entry":{"115":88,"116":8,"1801":1,"1802":0,"1846":0,"1897":1},"instructions":"Look for the rippling green foul water through Saria. Press Down to enter town."},
-      {"id":"saria-guard","name":"Saria bridge guard before Bagu","profile":"ruto","world":1,"region":0,"number":2,"room":30,"page":1,"position":{"x":320,"y":176},"town":true,"instructions":"Press Up beside the bridge guard to read his foul water warning."},
-      {"id":"saria-entrance","name":"North Saria entrance","profile":"ruto","world":1,"region":0,"number":2,"room":8,"page":3,"position":{"x":944,"y":176},"town":true,"instructions":"Walk left past the entrance sign to see the first foul water bridge."},
-      {"id":"saria-graveyard-bridge","name":"Saria graveyard bridge","profile":"ruto","world":1,"region":0,"number":2,"room":7,"page":2,"position":{"x":552,"y":176},"town":true,"instructions":"Cross the bridge in either direction. Watch the foul water and passing villagers' shouts."}
+      {
+        "id": "saria-sandbar",
+        "name": "Saria foul water river on the overworld",
+        "profile": "ruto",
+        "world": 0,
+        "region": 0,
+        "number": 0,
+        "room": 0,
+        "page": 0,
+        "mode": 5,
+        "frames": 90,
+        "entry": {
+          "115": 88,
+          "116": 8,
+          "1801": 1,
+          "1802": 0,
+          "1846": 0,
+          "1897": 1
+        },
+        "instructions": "Look for the rippling green foul water through Saria. Press Down to enter town."
+      },
+      {
+        "id": "saria-guard",
+        "name": "Saria bridge guard before Bagu",
+        "profile": "ruto",
+        "world": 1,
+        "region": 0,
+        "number": 2,
+        "room": 30,
+        "page": 1,
+        "position": {
+          "x": 320,
+          "y": 176
+        },
+        "town": true,
+        "instructions": "Press Up beside the bridge guard to read his foul water warning."
+      },
+      {
+        "id": "saria-entrance",
+        "name": "North Saria entrance",
+        "profile": "ruto",
+        "world": 1,
+        "region": 0,
+        "number": 2,
+        "room": 8,
+        "page": 3,
+        "position": {
+          "x": 944,
+          "y": 176
+        },
+        "town": true,
+        "instructions": "Walk left past the entrance sign to see the first foul water bridge."
+      },
+      {
+        "id": "saria-graveyard-bridge",
+        "name": "Saria graveyard bridge",
+        "profile": "ruto",
+        "world": 1,
+        "region": 0,
+        "number": 2,
+        "room": 7,
+        "page": 2,
+        "position": {
+          "x": 552,
+          "y": 176
+        },
+        "town": true,
+        "instructions": "Cross the bridge in either direction. Watch the foul water and passing villagers' shouts."
+      }
     ],
     "items": [
-      {"id":"candle-pickup","name":"Palace 1 Candle pickup","profile":"p1","world":3,"region":0,"number":1,"room":8,"page":0,"position":{"x":180,"y":160},"instructions":"Walk left to pick up the Candle. Listen for the roar after the fanfare and watch Barba tilt his head up."},
-      {"id":"saria-mirror","name":"Saria mirror lady","profile":"saria","world":1,"region":0,"number":2,"room":8,"page":1,"position":{"x":320,"y":176},"town":true,"instructions":"Press Up beside the mirror lady to give her the mirror and see her reaction before she opens the door."}
+      {
+        "id": "candle-pickup",
+        "name": "Palace 1 Candle pickup",
+        "profile": "p1",
+        "world": 3,
+        "region": 0,
+        "number": 1,
+        "room": 8,
+        "page": 0,
+        "position": {
+          "x": 180,
+          "y": 160
+        },
+        "instructions": "Walk left to pick up the Candle. Listen for the roar after the fanfare and watch Barba tilt his head up."
+      },
+      {
+        "id": "saria-mirror",
+        "name": "Saria mirror lady",
+        "profile": "saria",
+        "world": 1,
+        "region": 0,
+        "number": 2,
+        "room": 8,
+        "page": 1,
+        "position": {
+          "x": 320,
+          "y": 176
+        },
+        "town": true,
+        "instructions": "Press Up beside the mirror lady to give her the mirror and see her reaction before she opens the door."
+      },
+      {
+        "id": "glove-pickup",
+        "name": "Palace 2 Handy Glove pickup",
+        "profile": "p2",
+        "world": 3,
+        "region": 0,
+        "number": 2,
+        "room": 20,
+        "page": 0,
+        "position": {
+          "x": 180,
+          "y": 160
+        },
+        "instructions": "Walk left to pick up the Handy Glove. Listen for the roar after the fanfare and watch Barba tilt his head up."
+      },
+      {
+        "id": "raft-pickup",
+        "name": "Palace 3 Raft pickup",
+        "profile": "p3",
+        "world": 4,
+        "region": 0,
+        "number": 3,
+        "room": 11,
+        "page": 3,
+        "position": {
+          "x": 904,
+          "y": 176
+        },
+        "instructions": "Walk left to pick up the Raft. Listen for the roar after the fanfare and watch Barba tilt his head up."
+      },
+      {
+        "id": "boots-pickup",
+        "name": "Palace 4 Boots pickup",
+        "profile": "p4",
+        "world": 4,
+        "region": 1,
+        "number": 4,
+        "room": 31,
+        "page": 3,
+        "position": {
+          "x": 904,
+          "y": 176
+        },
+        "instructions": "Walk left to pick up the Boots. Listen for the roar after the fanfare and watch Barba tilt his head up."
+      },
+      {
+        "id": "flute-pickup",
+        "name": "Palace 5 Flute pickup",
+        "profile": "p5",
+        "world": 3,
+        "region": 2,
+        "number": 5,
+        "room": 61,
+        "page": 0,
+        "position": {
+          "x": 180,
+          "y": 160
+        },
+        "instructions": "Walk left to pick up the Flute. Listen for the roar after the fanfare and watch Barba tilt his head up."
+      },
+      {
+        "id": "cross-pickup",
+        "name": "Palace 6 Cross pickup",
+        "profile": "p6",
+        "world": 4,
+        "region": 2,
+        "number": 6,
+        "room": 44,
+        "page": 3,
+        "position": {
+          "x": 904,
+          "y": 176
+        },
+        "instructions": "Walk left to pick up the Cross. Listen for the roar after the fanfare and watch Barba tilt his head up."
+      },
+      {
+        "id": "hammer-boulder",
+        "name": "East Hyrule Hammer boulder",
+        "profile": "p5boss",
+        "world": 0,
+        "region": 2,
+        "number": 0,
+        "room": 0,
+        "page": 0,
+        "mode": 5,
+        "frames": 90,
+        "entry": {
+          "115": 69,
+          "116": 30,
+          "1801": 1,
+          "1802": 2,
+          "1846": 0,
+          "1897": 2
+        },
+        "instructions": "Walk left to face the Rock boulder and press A (X) to smash it with the Hammer."
+      },
+      {
+        "id": "magic-key-pickup",
+        "name": "New Kasuto Magic Key pickup",
+        "profile": "p5boss",
+        "world": 2,
+        "region": 2,
+        "number": 6,
+        "room": 47,
+        "page": 1,
+        "position": {
+          "x": 392,
+          "y": 176
+        },
+        "town": true,
+        "instructions": "Walk right to pick up the Magic Key in New Kasuto's hidden basement."
+      },
+      {
+        "id": "river-devil-flute",
+        "name": "East Hyrule River Devil (Flute)",
+        "profile": "p5boss",
+        "world": 0,
+        "region": 2,
+        "number": 0,
+        "room": 0,
+        "page": 0,
+        "mode": 5,
+        "frames": 90,
+        "entry": {
+          "115": 75,
+          "116": 19,
+          "1801": 1,
+          "1802": 2,
+          "1846": 0,
+          "1897": 2
+        },
+        "instructions": "Stand beside the River Devil and press B (Z) to play the Flute and clear the path to Palace 6."
+      }
     ],
     "palaces": [
-      {"id":"p1-entrance","name":"Palace 1 entrance","profile":"p1","world":3,"region":0,"number":1,"room":0,"page":0,"position":{"x":64,"y":176},"instructions":"Check movement, head clearance, combat and HUD."},
-      {"id":"p1-before-boss","name":"Before Horsehead","profile":"p1boss","world":3,"region":0,"number":1,"room":12,"page":0,"position":{"x":112,"y":176},"instructions":"Check movement, head clearance, combat and HUD."},
-      {"id":"p2-entrance","name":"Palace 2 entrance","profile":"p2","world":3,"region":0,"number":2,"room":14,"page":0,"position":{"x":64,"y":176},"instructions":"Check movement, head clearance, combat and HUD."},
-      {"id":"p2-before-boss","name":"Before Helmethead","profile":"p2boss","world":3,"region":0,"number":2,"room":33,"page":0,"instructions":"Check movement, head clearance, combat and HUD."},
-      {"id":"p3-entrance","name":"Palace 3 entrance","profile":"p3","world":4,"region":0,"number":3,"room":0,"page":0,"position":{"x":64,"y":176},"instructions":"Check movement, head clearance, combat and HUD."},
-      {"id":"p3-before-boss","name":"Before Rebonack","profile":"p3boss","world":4,"region":0,"number":3,"room":13,"page":0,"instructions":"Check movement, head clearance, combat and HUD."},
-      {"id":"p4-entrance","name":"Palace 4 entrance","profile":"p4","world":4,"region":1,"number":4,"room":15,"page":0,"position":{"x":64,"y":176},"instructions":"Check movement, head clearance, combat and HUD."},
-      {"id":"p4-before-boss","name":"Before Carock","profile":"p4boss","world":4,"region":1,"number":4,"room":27,"page":0,"instructions":"Check movement, head clearance, combat and HUD."},
-      {"id":"p5-entrance","name":"Palace 5 entrance","profile":"p5","world":3,"region":2,"number":5,"room":35,"page":0,"position":{"x":64,"y":176},"instructions":"Check movement, head clearance, combat and HUD."},
-      {"id":"p5-before-boss","name":"Before Gooma","profile":"p5boss","world":3,"region":2,"number":5,"room":40,"page":1,"position":{"x":368,"y":176},"walk_in_view":true,"instructions":"Check movement, head clearance, combat and HUD."}
+      {
+        "id": "p1-entrance",
+        "name": "Palace 1 entrance",
+        "profile": "p1",
+        "world": 3,
+        "region": 0,
+        "number": 1,
+        "room": 0,
+        "page": 0,
+        "position": {
+          "x": 64,
+          "y": 176
+        },
+        "instructions": "Check movement, head clearance, combat and HUD."
+      },
+      {
+        "id": "p1-before-boss",
+        "name": "Before Horsehead",
+        "profile": "p1boss",
+        "world": 3,
+        "region": 0,
+        "number": 1,
+        "room": 12,
+        "page": 0,
+        "position": {
+          "x": 112,
+          "y": 176
+        },
+        "instructions": "Check movement, head clearance, combat and HUD."
+      },
+      {
+        "id": "p2-entrance",
+        "name": "Palace 2 entrance",
+        "profile": "p2",
+        "world": 3,
+        "region": 0,
+        "number": 2,
+        "room": 14,
+        "page": 0,
+        "position": {
+          "x": 64,
+          "y": 176
+        },
+        "instructions": "Check movement, head clearance, combat and HUD."
+      },
+      {
+        "id": "p2-before-boss",
+        "name": "Before Helmethead",
+        "profile": "p2boss",
+        "world": 3,
+        "region": 0,
+        "number": 2,
+        "room": 33,
+        "page": 0,
+        "instructions": "Check movement, head clearance, combat and HUD."
+      },
+      {
+        "id": "p3-entrance",
+        "name": "Palace 3 entrance",
+        "profile": "p3",
+        "world": 4,
+        "region": 0,
+        "number": 3,
+        "room": 0,
+        "page": 0,
+        "position": {
+          "x": 64,
+          "y": 176
+        },
+        "instructions": "Check movement, head clearance, combat and HUD."
+      },
+      {
+        "id": "p3-before-boss",
+        "name": "Before Rebonack",
+        "profile": "p3boss",
+        "world": 4,
+        "region": 0,
+        "number": 3,
+        "room": 13,
+        "page": 0,
+        "instructions": "Check movement, head clearance, combat and HUD."
+      },
+      {
+        "id": "p4-entrance",
+        "name": "Palace 4 entrance",
+        "profile": "p4",
+        "world": 4,
+        "region": 1,
+        "number": 4,
+        "room": 15,
+        "page": 0,
+        "position": {
+          "x": 64,
+          "y": 176
+        },
+        "instructions": "Check movement, head clearance, combat and HUD."
+      },
+      {
+        "id": "p4-before-boss",
+        "name": "Before Carock",
+        "profile": "p4boss",
+        "world": 4,
+        "region": 1,
+        "number": 4,
+        "room": 27,
+        "page": 0,
+        "instructions": "Check movement, head clearance, combat and HUD."
+      },
+      {
+        "id": "p5-entrance",
+        "name": "Palace 5 entrance",
+        "profile": "p5",
+        "world": 3,
+        "region": 2,
+        "number": 5,
+        "room": 35,
+        "page": 0,
+        "position": {
+          "x": 64,
+          "y": 176
+        },
+        "instructions": "Check movement, head clearance, combat and HUD."
+      },
+      {
+        "id": "p5-before-boss",
+        "name": "Before Gooma",
+        "profile": "p5boss",
+        "world": 3,
+        "region": 2,
+        "number": 5,
+        "room": 40,
+        "page": 1,
+        "position": {
+          "x": 368,
+          "y": 176
+        },
+        "walk_in_view": true,
+        "instructions": "Check movement, head clearance, combat and HUD."
+      }
     ],
     "endgame": [
-      {"id":"p6-entrance","name":"Palace 6 entrance","profile":"p6","world":4,"region":2,"number":6,"room":36,"page":0,"position":{"x":64,"y":176},"instructions":"Check movement, head clearance, combat and HUD."},
-      {"id":"gp-entrance","name":"Great Palace entrance","profile":"gp","world":5,"region":2,"number":7,"room":0,"page":0,"position":{"x":64,"y":176},"instructions":"Check movement, head clearance, combat and HUD."},
-      {"id":"gp-elevator","name":"Great Palace elevator","profile":"gp","world":5,"region":2,"number":7,"room":1,"page":0,"instructions":"Start on the native elevator. Hold Down to descend; Up to return.","position":{"x":112,"y":160},"feature":"elevator"},
-      {"id":"gp-tunnel","name":"Great Palace low tunnel","profile":"gp","world":5,"region":2,"number":7,"room":44,"page":0,"instructions":"Hold Down in the 32-pixel-high lane. Check that the full head fits and the horizontal pieces stay above the bricks.","position":{"x":64,"y":176},"feature":"ceiling"},
-      {"id":"thunderbird","name":"Before Thunderbird","profile":"gp","world":5,"region":2,"number":7,"room":53,"page":0,"instructions":"Check movement, head clearance, combat and HUD."},
-      {"id":"dark-link","name":"Before Dark Link","profile":"gp","world":5,"region":2,"number":7,"room":54,"page":0,"instructions":"Check movement, head clearance, combat and HUD."},
-      {"id":"p6-boss-approach","name":"Palace 6 boss and crystal approach","profile":"p6boss","world":4,"region":2,"number":6,"room":58,"page":0,"frames":60,"instructions":"Jump right across the lava ledges, fight Lava Link, then approach the crystal statue."},
-      {"id":"valley-lizalfos","name":"Valley of Death rock throwers","profile":"gp","world":0,"region":2,"number":0,"room":2,"page":0,"frames":130,"entry":{"1864":2,"1897":2},"feature":"rock-lizalfos","instructions":"Walk left toward the Lizalfos on the wall. Face it, jump and press Up+B as it leans out to throw."},
-      {"id":"east-grass","name":"East Hyrule grass encounter","profile":"gp","world":0,"region":2,"number":0,"room":34,"page":0,"entry":{"1379":5,"1864":255,"1897":2},"instructions":"Walk right while firing, then turn back before the room exit. Watch for steady ground scroll and intact clouds, then pause to see the clouds drift right."}
+      {
+        "id": "p6-entrance",
+        "name": "Palace 6 entrance",
+        "profile": "p6",
+        "world": 4,
+        "region": 2,
+        "number": 6,
+        "room": 36,
+        "page": 0,
+        "position": {
+          "x": 64,
+          "y": 176
+        },
+        "instructions": "Check movement, head clearance, combat and HUD."
+      },
+      {
+        "id": "gp-entrance",
+        "name": "Great Palace entrance",
+        "profile": "gp",
+        "world": 5,
+        "region": 2,
+        "number": 7,
+        "room": 0,
+        "page": 0,
+        "position": {
+          "x": 64,
+          "y": 176
+        },
+        "instructions": "Check movement, head clearance, combat and HUD."
+      },
+      {
+        "id": "thunderbird",
+        "name": "Before Thunderbird",
+        "profile": "gp",
+        "world": 5,
+        "region": 2,
+        "number": 7,
+        "room": 53,
+        "page": 0,
+        "entry": {
+          "1754": 255
+        },
+        "instructions": "Check movement, head clearance, combat and HUD."
+      },
+      {
+        "id": "dark-link",
+        "name": "Before Dark Link",
+        "profile": "gp",
+        "world": 5,
+        "region": 2,
+        "number": 7,
+        "room": 54,
+        "page": 0,
+        "instructions": "Check movement, head clearance, combat and HUD."
+      },
+      {
+        "id": "p6-boss-approach",
+        "name": "Palace 6 boss and crystal approach",
+        "profile": "p6boss",
+        "world": 4,
+        "region": 2,
+        "number": 6,
+        "room": 58,
+        "page": 0,
+        "frames": 60,
+        "instructions": "Jump right across the lava ledges, fight Lava Link, then approach the crystal statue."
+      },
+      {
+        "id": "valley-lizalfos",
+        "name": "Valley of Death rock throwers",
+        "profile": "gp",
+        "world": 0,
+        "region": 2,
+        "number": 0,
+        "room": 2,
+        "page": 0,
+        "frames": 130,
+        "entry": {
+          "1864": 2,
+          "1897": 2
+        },
+        "feature": "rock-lizalfos",
+        "instructions": "Walk left toward the Lizalfos on the wall. Face it, jump and press Up+B as it leans out to throw."
+      }
     ],
     "bosses": [
-      {"id":"boss-horsehead","name":"Horsehead (Palace 1)","profile":"p1boss","world":3,"region":0,"number":1,"room":13,"page":0,"instructions":"Walk right to start the fight. Reload this key to retry with full meters."},
-      {"id":"boss-helmethead","name":"Helmethead (Palace 2)","profile":"p2boss","world":3,"region":0,"number":2,"room":34,"page":0,"instructions":"Walk right to start the fight. Reload this key to retry with full meters."},
-      {"id":"boss-rebonack","name":"Rebonack (Palace 3)","profile":"p3boss","world":4,"region":0,"number":3,"room":14,"page":0,"instructions":"Walk right to start the fight. Reload this key to retry with full meters."},
-      {"id":"boss-carock","name":"Carock (Palace 4)","profile":"p4boss","world":4,"region":1,"number":4,"room":28,"page":0,"instructions":"Walk right to start the fight. Try three Attack 7 fireball hits or cast Reflect, face Carock and crouch to return his bolts. Reload this key to try the other route."},
-      {"id":"boss-gooma","name":"Gooma (Palace 5)","profile":"p5boss","world":3,"region":2,"number":5,"room":41,"page":0,"instructions":"Walk right to start the fight. Reload this key to retry with full meters."},
-      {"id":"boss-lava-link","name":"Lava Link (Palace 6)","profile":"p6boss","world":4,"region":2,"number":6,"room":58,"page":0,"frames":60,"instructions":"Jump right over the lava ledges and keep holding Right. Barba roars on landing, then holds still for half a second before Lava Link rises."},
-      {"id":"boss-thunderbird","name":"Thunderbird (Great Palace)","profile":"gp","world":5,"region":2,"number":7,"room":53,"page":0,"frames":60,"instructions":"Walk right to start the fight. Reload this key to retry with full meters."},
-      {"id":"boss-dark-link","name":"Dark Link (Great Palace)","profile":"gp","world":5,"region":2,"number":7,"room":54,"page":1,"frames":590,"instructions":"Starts the moment the intro ends: the shadow dragon is already beside you. Reload this key to retry with full meters."}
+      {
+        "id": "boss-horsehead",
+        "name": "Horsehead (Palace 1)",
+        "profile": "p1boss",
+        "world": 3,
+        "region": 0,
+        "number": 1,
+        "room": 13,
+        "page": 0,
+        "instructions": "Walk right to start the fight. Reload this key to retry with full meters."
+      },
+      {
+        "id": "boss-helmethead",
+        "name": "Helmethead (Palace 2)",
+        "profile": "p2boss",
+        "world": 3,
+        "region": 0,
+        "number": 2,
+        "room": 34,
+        "page": 0,
+        "instructions": "Walk right to start the fight. Reload this key to retry with full meters."
+      },
+      {
+        "id": "boss-rebonack",
+        "name": "Rebonack (Palace 3)",
+        "profile": "p3boss",
+        "world": 4,
+        "region": 0,
+        "number": 3,
+        "room": 14,
+        "page": 0,
+        "instructions": "Walk right to start the fight. Reload this key to retry with full meters."
+      },
+      {
+        "id": "boss-carock",
+        "name": "Carock (Palace 4)",
+        "profile": "p4boss",
+        "world": 4,
+        "region": 1,
+        "number": 4,
+        "room": 28,
+        "page": 0,
+        "instructions": "Walk right to start the fight. Try three Attack 7 fireball hits or cast Reflect, face Carock and crouch to return his bolts. Reload this key to try the other route."
+      },
+      {
+        "id": "boss-gooma",
+        "name": "Gooma (Palace 5)",
+        "profile": "p5boss",
+        "world": 3,
+        "region": 2,
+        "number": 5,
+        "room": 41,
+        "page": 0,
+        "instructions": "Walk right to start the fight. Reload this key to retry with full meters."
+      },
+      {
+        "id": "boss-p6-rebonack",
+        "name": "Rebonack Miniboss (Palace 6)",
+        "profile": "p6",
+        "world": 4,
+        "region": 2,
+        "number": 6,
+        "room": 44,
+        "page": 0,
+        "instructions": "Walk right to fight the Palace 6 Rebonack miniboss with the Souls boss bar and REBONACK <WORD> banner."
+      },
+      {
+        "id": "boss-lava-link",
+        "name": "Lava Link (Palace 6)",
+        "profile": "p6boss",
+        "world": 4,
+        "region": 2,
+        "number": 6,
+        "room": 58,
+        "page": 0,
+        "frames": 60,
+        "instructions": "Jump right over the lava ledges and keep holding Right. Barba roars on landing, then holds still for half a second before Lava Link rises."
+      },
+      {
+        "id": "boss-thunderbird",
+        "name": "Thunderbird (Great Palace)",
+        "profile": "gp",
+        "world": 5,
+        "region": 2,
+        "number": 7,
+        "room": 53,
+        "page": 0,
+        "frames": 60,
+        "entry": {
+          "1754": 255
+        },
+        "instructions": "Walk right to start the fight. Reload this key to retry with full meters."
+      },
+      {
+        "id": "boss-dark-link",
+        "name": "Dark Link (Great Palace)",
+        "profile": "gp",
+        "world": 5,
+        "region": 2,
+        "number": 7,
+        "room": 54,
+        "page": 1,
+        "frames": 590,
+        "instructions": "Starts the moment the intro ends: the shadow dragon is already beside you. Reload this key to retry with full meters."
+      }
     ],
     "world": [
-      {"id":"rauru","name":"Rauru street","profile":"start","world":1,"region":0,"number":0,"room":0,"page":1,"instructions":"Check outdoor NPCs, doorways, palette and head clearance.","town":true},
-      {"id":"ruto","name":"Ruto street","profile":"ruto","world":1,"region":0,"number":1,"room":3,"page":1,"instructions":"Check outdoor NPCs, doorways, palette and head clearance.","town":true},
-      {"id":"saria","name":"Saria street","profile":"saria","world":1,"region":0,"number":2,"room":6,"page":1,"instructions":"Check outdoor NPCs, doorways, palette and head clearance.","town":true},
-      {"id":"mido","name":"Mido street","profile":"mido","world":1,"region":0,"number":3,"room":9,"page":1,"instructions":"Find the knight and talk to him for the first downstab lesson.","town":true},
-      {"id":"nabooru","name":"Nabooru street","profile":"nabooru","world":2,"region":2,"number":4,"room":12,"page":1,"instructions":"Check outdoor NPCs, doorways, palette and head clearance.","town":true},
-      {"id":"darunia","name":"Darunia street","profile":"darunia","world":2,"region":2,"number":5,"room":15,"page":1,"instructions":"Find the knight and talk to him for the first upstab lesson.","town":true},
-      {"id":"new-kasuto","name":"New Kasuto street","profile":"p6","world":2,"region":2,"number":6,"room":18,"page":1,"instructions":"Check outdoor NPCs, doorways, palette and head clearance.","town":true},
-      {"id":"old-kasuto","name":"Old Kasuto street","profile":"p6boss","world":2,"region":2,"number":7,"room":21,"page":1,"instructions":"Check outdoor NPCs, doorways, palette and head clearance.","town":true},
-      {"id":"death-mountain","name":"Death Mountain entrance","profile":"saria","world":0,"region":1,"number":0,"room":0,"page":0,"mode":5,"frames":90,"entry":{"115":42,"116":0,"1801":1,"1802":0,"1846":0,"1897":1},"instructions":"Walk the native overworld; enter nearby caves or Palace 4."},
-      {"id":"maze-island","name":"Maze Island near Palace 4","profile":"p4","world":0,"region":1,"number":0,"room":0,"page":0,"mode":5,"frames":90,"entry":{"115":58,"116":59,"1801":1,"1802":2,"1846":0,"1897":2},"instructions":"Walk the native overworld; enter nearby caves or Palace 4."}
+      {
+        "id": "rauru",
+        "name": "Rauru street",
+        "profile": "start",
+        "world": 1,
+        "region": 0,
+        "number": 0,
+        "room": 0,
+        "page": 1,
+        "instructions": "Check outdoor NPCs, doorways, palette and head clearance.",
+        "town": true
+      },
+      {
+        "id": "ruto",
+        "name": "Ruto street",
+        "profile": "ruto",
+        "world": 1,
+        "region": 0,
+        "number": 1,
+        "room": 3,
+        "page": 1,
+        "instructions": "Check outdoor NPCs, doorways, palette and head clearance.",
+        "town": true
+      },
+      {
+        "id": "saria",
+        "name": "Saria street",
+        "profile": "saria",
+        "world": 1,
+        "region": 0,
+        "number": 2,
+        "room": 6,
+        "page": 1,
+        "instructions": "Check outdoor NPCs, doorways, palette and head clearance.",
+        "town": true
+      },
+      {
+        "id": "mido",
+        "name": "Mido street",
+        "profile": "mido",
+        "world": 1,
+        "region": 0,
+        "number": 3,
+        "room": 9,
+        "page": 1,
+        "instructions": "Find the knight and talk to him for the first downstab lesson.",
+        "town": true
+      },
+      {
+        "id": "nabooru",
+        "name": "Nabooru street",
+        "profile": "nabooru",
+        "world": 2,
+        "region": 2,
+        "number": 4,
+        "room": 12,
+        "page": 1,
+        "instructions": "Check outdoor NPCs, doorways, palette and head clearance.",
+        "town": true
+      },
+      {
+        "id": "darunia",
+        "name": "Darunia street",
+        "profile": "darunia",
+        "world": 2,
+        "region": 2,
+        "number": 5,
+        "room": 15,
+        "page": 1,
+        "instructions": "Find the knight and talk to him for the first upstab lesson.",
+        "town": true
+      },
+      {
+        "id": "new-kasuto",
+        "name": "New Kasuto street",
+        "profile": "p6",
+        "world": 2,
+        "region": 2,
+        "number": 6,
+        "room": 18,
+        "page": 1,
+        "instructions": "Check outdoor NPCs, doorways, palette and head clearance.",
+        "town": true
+      },
+      {
+        "id": "old-kasuto",
+        "name": "Old Kasuto street",
+        "profile": "p6boss",
+        "world": 2,
+        "region": 2,
+        "number": 7,
+        "room": 21,
+        "page": 1,
+        "instructions": "Check outdoor NPCs, doorways, palette and head clearance.",
+        "town": true
+      },
+      {
+        "id": "death-mountain",
+        "name": "Death Mountain entrance",
+        "profile": "saria",
+        "world": 0,
+        "region": 1,
+        "number": 0,
+        "room": 0,
+        "page": 0,
+        "mode": 5,
+        "frames": 90,
+        "entry": {
+          "115": 42,
+          "116": 0,
+          "1801": 1,
+          "1802": 0,
+          "1846": 0,
+          "1897": 1
+        },
+        "instructions": "Walk the native overworld; enter nearby caves or Palace 4."
+      },
+      {
+        "id": "maze-island",
+        "name": "Maze Island near Palace 4",
+        "profile": "p4",
+        "world": 0,
+        "region": 1,
+        "number": 0,
+        "room": 0,
+        "page": 0,
+        "mode": 5,
+        "frames": 90,
+        "entry": {
+          "115": 58,
+          "116": 59,
+          "1801": 1,
+          "1802": 2,
+          "1846": 0,
+          "1897": 2
+        },
+        "instructions": "Walk the native overworld; enter nearby caves or Palace 4."
+      }
     ],
     "gem": [
-      {"id":"palace-gem","name":"Palace 6 gem placement","profile":"p6boss","world":4,"region":2,"number":6,"room":58,"page":3,"frames":120,"position":{"x":848,"y":144},"instructions":"Walk right to the crystal statue. Watch the floor pulse and the raised stonework light up during Barba's victory roar. Reload F1 to repeat."}
+      {
+        "id": "p1-gem",
+        "name": "Palace 1 gem placement",
+        "profile": "p1boss",
+        "world": 3,
+        "region": 0,
+        "number": 1,
+        "room": 13,
+        "page": 3,
+        "frames": 120,
+        "position": {
+          "x": 848,
+          "y": 144
+        },
+        "instructions": "Walk right to the crystal statue. Watch the floor pulse during Barba's victory roar. Reload F1 to repeat."
+      },
+      {
+        "id": "p2-gem",
+        "name": "Palace 2 gem placement",
+        "profile": "p2boss",
+        "world": 3,
+        "region": 0,
+        "number": 2,
+        "room": 34,
+        "page": 3,
+        "frames": 120,
+        "position": {
+          "x": 848,
+          "y": 144
+        },
+        "instructions": "Walk right to the crystal statue. Watch the floor pulse during Barba's victory roar. Reload F2 to repeat."
+      },
+      {
+        "id": "p3-gem",
+        "name": "Palace 3 gem placement",
+        "profile": "p3boss",
+        "world": 4,
+        "region": 0,
+        "number": 3,
+        "room": 14,
+        "page": 3,
+        "frames": 120,
+        "position": {
+          "x": 848,
+          "y": 144
+        },
+        "instructions": "Walk right to the crystal statue. Watch the floor pulse during Barba's victory roar. Reload F3 to repeat."
+      },
+      {
+        "id": "p4-gem",
+        "name": "Palace 4 gem placement",
+        "profile": "p4boss",
+        "world": 4,
+        "region": 1,
+        "number": 4,
+        "room": 28,
+        "page": 3,
+        "frames": 120,
+        "position": {
+          "x": 848,
+          "y": 144
+        },
+        "instructions": "Walk right to the crystal statue. Watch the floor pulse during Barba's victory roar. Reload F4 to repeat."
+      },
+      {
+        "id": "p5-gem",
+        "name": "Palace 5 gem placement",
+        "profile": "p5boss",
+        "world": 3,
+        "region": 2,
+        "number": 5,
+        "room": 41,
+        "page": 3,
+        "frames": 120,
+        "position": {
+          "x": 848,
+          "y": 144
+        },
+        "instructions": "Walk right to the crystal statue. Watch the floor pulse during Barba's victory roar. Reload F5 to repeat."
+      },
+      {
+        "id": "palace-gem",
+        "name": "Palace 6 gem placement",
+        "profile": "p6boss",
+        "world": 4,
+        "region": 2,
+        "number": 6,
+        "room": 58,
+        "page": 3,
+        "frames": 120,
+        "position": {
+          "x": 848,
+          "y": 144
+        },
+        "instructions": "Walk right to the crystal statue. Watch the floor pulse and the raised stonework light up during Barba's victory roar. Reload F6 to repeat."
+      }
     ],
     "busy": [
-      {"id":"p5-two-magos","name":"Palace 5 two-Mago room","profile":"p5boss","world":3,"region":2,"number":5,"room":62,"page":0,"feature":"magos","magos":2,"instructions":"Jump and alternate upstab and downstab while both Magos are active. Let a shot hit you and watch for a red duplicate."},
-      {"id":"p5-mago-statues","name":"Palace 5 Mago and statue hall","profile":"p5boss","world":3,"region":2,"number":5,"room":48,"page":0,"feature":"magos","magos":1,"instructions":"Fight through the statue hall while the Mago teleports and fires."},
-      {"id":"p5-first-mago","name":"Palace 5 first Mago room","profile":"p5boss","world":3,"region":2,"number":5,"room":44,"page":0,"feature":"magos","magos":1,"instructions":"Let the Mago appear and fire, then try both aerial stabs during its next teleport."},
-      {"id":"p5-gooma-approach","name":"Palace 5 before Gooma","profile":"p5boss","world":3,"region":2,"number":5,"room":40,"page":1,"position":{"x":368,"y":176},"walk_in_view":true,"instructions":"Turn and breathe in both directions with the Ironknuckles on screen."},
-      {"id":"p2-crowded-floor","name":"Palace 2 crowded floor corridor","profile":"p2boss","world":3,"region":0,"number":2,"room":20,"page":1,"position":{"x":368,"y":176},"walk_in_view":true,"instructions":"Jump and fire volleys through the crowded corridor. Watch the HUD and the enemies around Barba."},
-      {"id":"p3-ironknuckle-blocks","name":"Palace 3 Ironknuckles and breakable blocks","profile":"p3boss","world":4,"region":0,"number":3,"room":13,"page":1,"position":{"x":360,"y":176},"walk_in_view":true,"instructions":"Walk right and breathe into the breakable blocks with the Ironknuckles nearby."},
-      {"id":"p6-wizzrobe-hall","name":"Palace 6 Wizzrobe hall","profile":"p6boss","world":4,"region":2,"number":6,"room":60,"page":1,"frames":96,"position":{"x":368,"y":176},"walk_in_view":true,"instructions":"Fight the Wizzrobe while other enemies and shots are on screen."},
-      {"id":"p1-horsehead-approach","name":"Palace 1 before Horsehead","profile":"p1boss","world":3,"region":0,"number":1,"room":12,"page":0,"position":{"x":112,"y":176},"instructions":"Walk and fire toward the enemy groups in the approach corridor."},
-      {"id":"old-kasuto","name":"Old Kasuto monster street","profile":"p6boss","world":2,"region":2,"number":7,"room":21,"page":1,"town":true,"instructions":"Turn and breathe through the Moas. Watch the HUD and let a Moa hit you in midair."},
-      {"id":"rauru","name":"Rauru street crowd","profile":"start","world":1,"region":0,"number":0,"room":0,"page":1,"town":true,"instructions":"Breathe through the crowd and watch the sprites during panic, shouts and scorch effects."}
+      {
+        "id": "p5-two-magos",
+        "name": "Palace 5 two-Mago room",
+        "profile": "p5boss",
+        "world": 3,
+        "region": 2,
+        "number": 5,
+        "room": 62,
+        "page": 0,
+        "feature": "magos",
+        "magos": 2,
+        "instructions": "Jump and alternate upstab and downstab while both Magos are active. Let a shot hit you and watch for a red duplicate."
+      },
+      {
+        "id": "p5-mago-statues",
+        "name": "Palace 5 Mago and statue hall",
+        "profile": "p5boss",
+        "world": 3,
+        "region": 2,
+        "number": 5,
+        "room": 48,
+        "page": 0,
+        "feature": "magos",
+        "magos": 1,
+        "instructions": "Fight through the statue hall while the Mago teleports and fires."
+      },
+      {
+        "id": "p5-first-mago",
+        "name": "Palace 5 first Mago room",
+        "profile": "p5boss",
+        "world": 3,
+        "region": 2,
+        "number": 5,
+        "room": 44,
+        "page": 0,
+        "feature": "magos",
+        "magos": 1,
+        "instructions": "Let the Mago appear and fire, then try both aerial stabs during its next teleport."
+      },
+      {
+        "id": "p5-gooma-approach",
+        "name": "Palace 5 before Gooma",
+        "profile": "p5boss",
+        "world": 3,
+        "region": 2,
+        "number": 5,
+        "room": 40,
+        "page": 1,
+        "position": {
+          "x": 368,
+          "y": 176
+        },
+        "walk_in_view": true,
+        "instructions": "Turn and breathe in both directions with the Ironknuckles on screen."
+      },
+      {
+        "id": "p2-crowded-floor",
+        "name": "Palace 2 crowded floor corridor",
+        "profile": "p2boss",
+        "world": 3,
+        "region": 0,
+        "number": 2,
+        "room": 20,
+        "page": 1,
+        "position": {
+          "x": 368,
+          "y": 176
+        },
+        "walk_in_view": true,
+        "instructions": "Jump and fire volleys through the crowded corridor. Watch the HUD and the enemies around Barba."
+      },
+      {
+        "id": "p3-ironknuckle-blocks",
+        "name": "Palace 3 Ironknuckles and breakable blocks",
+        "profile": "p3boss",
+        "world": 4,
+        "region": 0,
+        "number": 3,
+        "room": 13,
+        "page": 1,
+        "position": {
+          "x": 360,
+          "y": 176
+        },
+        "walk_in_view": true,
+        "instructions": "Walk right and breathe into the breakable blocks with the Ironknuckles nearby."
+      },
+      {
+        "id": "p6-wizzrobe-hall",
+        "name": "Palace 6 Wizzrobe hall",
+        "profile": "p6boss",
+        "world": 4,
+        "region": 2,
+        "number": 6,
+        "room": 60,
+        "page": 1,
+        "frames": 96,
+        "position": {
+          "x": 368,
+          "y": 176
+        },
+        "walk_in_view": true,
+        "instructions": "Fight the Wizzrobe while other enemies and shots are on screen."
+      },
+      {
+        "id": "p1-horsehead-approach",
+        "name": "Palace 1 before Horsehead",
+        "profile": "p1boss",
+        "world": 3,
+        "region": 0,
+        "number": 1,
+        "room": 12,
+        "page": 0,
+        "position": {
+          "x": 112,
+          "y": 176
+        },
+        "instructions": "Walk and fire toward the enemy groups in the approach corridor."
+      },
+      {
+        "id": "old-kasuto",
+        "name": "Old Kasuto monster street",
+        "profile": "p6boss",
+        "world": 2,
+        "region": 2,
+        "number": 7,
+        "room": 21,
+        "page": 1,
+        "town": true,
+        "instructions": "Turn and breathe through the Moas. Watch the HUD and let a Moa hit you in midair."
+      },
+      {
+        "id": "rauru",
+        "name": "Rauru street crowd",
+        "profile": "start",
+        "world": 1,
+        "region": 0,
+        "number": 0,
+        "room": 0,
+        "page": 1,
+        "town": true,
+        "instructions": "Breathe through the crowd and watch the sprites during panic, shouts and scorch effects."
+      }
     ],
     "movement": [
-      {"id":"p6-water-lava","name":"Palace 6 lava ledge","profile":"p6boss","world":4,"region":2,"number":6,"room":51,"page":0,"instructions":"Walk onto lava, jump back, check native body and folded head."},
-      {"id":"p1-low-ceiling","name":"Palace 1 low tunnel","profile":"p1boss","world":3,"region":0,"number":1,"room":3,"page":0,"frames":90,"instructions":"Crouch immediately and watch where the horizontal pieces meet the brick floor.","position":{"x":112,"y":176},"feature":"ceiling","walk_in_view":true},
-      {"id":"p1-shaft","name":"Palace 1 elevator shaft","profile":"p1","world":3,"region":0,"number":1,"room":1,"page":0,"instructions":"Start on the native elevator. Hold Down to descend; Up to return.","position":{"x":112,"y":160},"feature":"elevator"},
-      {"id":"p2-floor","name":"Palace 2 floor corridor","profile":"p2boss","world":3,"region":0,"number":2,"room":20,"page":1,"position":{"x":368,"y":176},"walk_in_view":true,"instructions":"Inspect floor and jump clearance."},
-      {"id":"west-water","name":"West Hyrule water bridge","profile":"saria","world":0,"region":0,"number":0,"room":1,"page":0,"entry":{"1801":0,"1864":19,"1897":1},"instructions":"Walk left and compare cloud motion with the bridge. Watch the water shimmer below the deck."},
-      {"id":"medicine-bridge","name":"Medicine cave collapsing bridge","profile":"p3","world":0,"region":0,"number":0,"room":14,"page":0,"position":{"x":112,"y":128},"entry":{"1801":0,"1864":15,"1897":1},"instructions":"Cross the collapsing bridge and watch the liquid shimmer against the stationary cave walls."},
-      {"id":"p6-drop-shaft","name":"Palace 6 drop-shaft edge","profile":"p6boss","world":4,"region":2,"number":6,"room":40,"page":1,"position":{"x":300,"y":176},"feature":"pit","instructions":"Stand safely at the gap; jump across or fall to the lower room. This is not a lethal bottomless pit."},
-      {"id":"p2-blocks","name":"Palace 2 breakable blocks","profile":"p2boss","world":3,"region":0,"number":2,"room":26,"page":1,"position":{"x":368,"y":176},"walk_in_view":true,"instructions":"Turn left and shoot through the 2x3 breakable block wall with the Glove."},
-      {"id":"myu-cave","name":"West Hyrule Myu cave","profile":"ruto","world":0,"region":0,"number":0,"room":16,"page":0,"position":{"x":112,"y":176},"entry":{"1801":0,"1864":16,"1897":1},"instructions":"Let the little Myu crawl through both frames. Crouch nearby and check that both sprites look right."},
-      {"id":"west-grass","name":"West Hyrule grass encounter","profile":"saria","world":0,"region":0,"number":0,"room":34,"page":0,"entry":{"1379":5,"1864":255,"1897":1},"instructions":"Stand still to watch the sprig tips sway. Walk in either direction to see the clouds move more slowly than the ground."}
+      {
+        "id": "p6-water-lava",
+        "name": "Palace 6 lava ledge",
+        "profile": "p6boss",
+        "world": 4,
+        "region": 2,
+        "number": 6,
+        "room": 51,
+        "page": 0,
+        "instructions": "Walk onto lava, jump back, check native body and folded head."
+      },
+      {
+        "id": "p1-low-ceiling",
+        "name": "Palace 1 low tunnel",
+        "profile": "p1boss",
+        "world": 3,
+        "region": 0,
+        "number": 1,
+        "room": 3,
+        "page": 0,
+        "frames": 90,
+        "instructions": "Crouch immediately and watch where the horizontal pieces meet the brick floor.",
+        "position": {
+          "x": 112,
+          "y": 176
+        },
+        "feature": "ceiling",
+        "walk_in_view": true
+      },
+      {
+        "id": "p1-shaft",
+        "name": "Palace 1 elevator shaft",
+        "profile": "p1",
+        "world": 3,
+        "region": 0,
+        "number": 1,
+        "room": 1,
+        "page": 0,
+        "instructions": "Start on the native elevator. Hold Down to descend; Up to return.",
+        "position": {
+          "x": 112,
+          "y": 160
+        },
+        "feature": "elevator"
+      },
+      {
+        "id": "gp-elevator",
+        "name": "Great Palace elevator",
+        "profile": "gp",
+        "world": 5,
+        "region": 2,
+        "number": 7,
+        "room": 1,
+        "page": 0,
+        "instructions": "Start on the native elevator. Hold Down to descend; Up to return.",
+        "position": {
+          "x": 112,
+          "y": 160
+        },
+        "feature": "elevator"
+      },
+      {
+        "id": "gp-tunnel",
+        "name": "Great Palace low tunnel",
+        "profile": "gp",
+        "world": 5,
+        "region": 2,
+        "number": 7,
+        "room": 44,
+        "page": 0,
+        "instructions": "Hold Down in the 32-pixel-high lane. Check that the full head fits and the horizontal pieces stay above the bricks.",
+        "position": {
+          "x": 64,
+          "y": 176
+        },
+        "feature": "ceiling"
+      },
+      {
+        "id": "west-water",
+        "name": "West Hyrule water bridge",
+        "profile": "saria",
+        "world": 0,
+        "region": 0,
+        "number": 0,
+        "room": 1,
+        "page": 0,
+        "entry": {
+          "1801": 0,
+          "1864": 19,
+          "1897": 1
+        },
+        "instructions": "Walk left and compare cloud motion with the bridge. Watch the water shimmer below the deck."
+      },
+      {
+        "id": "medicine-bridge",
+        "name": "Medicine cave collapsing bridge",
+        "profile": "p3",
+        "world": 0,
+        "region": 0,
+        "number": 0,
+        "room": 14,
+        "page": 0,
+        "position": {
+          "x": 112,
+          "y": 128
+        },
+        "entry": {
+          "1801": 0,
+          "1864": 15,
+          "1897": 1
+        },
+        "instructions": "Cross the collapsing bridge and watch the liquid shimmer against the stationary cave walls."
+      },
+      {
+        "id": "p6-drop-shaft",
+        "name": "Palace 6 drop-shaft edge",
+        "profile": "p6boss",
+        "world": 4,
+        "region": 2,
+        "number": 6,
+        "room": 40,
+        "page": 1,
+        "position": {
+          "x": 300,
+          "y": 176
+        },
+        "feature": "pit",
+        "instructions": "Stand safely at the gap; jump across or fall to the lower room. This is not a lethal bottomless pit."
+      },
+      {
+        "id": "myu-cave",
+        "name": "West Hyrule Myu cave",
+        "profile": "ruto",
+        "world": 0,
+        "region": 0,
+        "number": 0,
+        "room": 16,
+        "page": 0,
+        "position": {
+          "x": 112,
+          "y": 176
+        },
+        "entry": {
+          "1801": 0,
+          "1864": 16,
+          "1897": 1
+        },
+        "instructions": "Let the little Myu crawl through both frames. Crouch nearby and check that both sprites look right."
+      },
+      {
+        "id": "west-grass",
+        "name": "West Hyrule grass encounter",
+        "profile": "saria",
+        "world": 0,
+        "region": 0,
+        "number": 0,
+        "room": 34,
+        "page": 0,
+        "entry": {
+          "1379": 5,
+          "1864": 255,
+          "1897": 1
+        },
+        "instructions": "Stand still to watch the sprig tips sway. Walk in either direction to see the clouds move more slowly than the ground."
+      }
     ],
     "spells": [
-      {"id":"spells-p2-green","name":"Palace 2 Green Palace (menu, Barrel, Blade)","profile":"all_spells","world":3,"region":0,"number":2,"room":20,"page":1,"position":{"x":368,"y":176},"entry":{"1865":11},"instructions":"Press Enter to inspect the 2-column spell window over Green Palace bricks, or press Space to roll a BARREL down the crowded corridor (also try BLADE, STAR, or METEOR)."},
-      {"id":"spells-p3-ironknuckle","name":"Palace 3 Ironknuckles (Heavy, Axe, Decoy)","profile":"all_spells","world":4,"region":0,"number":3,"room":13,"page":1,"position":{"x":360,"y":176},"walk_in_view":true,"entry":{"1865":17},"instructions":"Press Space for HEAVY (2x damage + shield bypass) against the Ironknuckles, or switch to AXE, DECOY, or BLADE to clear the breakable blocks."},
-      {"id":"spells-p6-lava","name":"Palace 6 lava ledge (Wyrmlng, Jump)","profile":"all_spells","world":4,"region":2,"number":6,"room":51,"page":0,"entry":{"1865":3},"instructions":"Press Space for WYRMLNG to fly across the lava, or try JUMP to leap the wide lava gap."},
-      {"id":"spells-p5-magos","name":"Palace 5 two-Mago room (Clock, Lock)","profile":"all_spells","world":3,"region":2,"number":5,"room":62,"page":0,"feature":"magos","magos":2,"entry":{"1865":16},"instructions":"Press Space for CLOCK to freeze both teleporting Magos in place, or switch to LOCK for homing fireballs."},
-      {"id":"spells-p4-carock","name":"Carock boss room (Reflect, Scales)","profile":"all_spells","world":4,"region":1,"number":4,"room":28,"page":0,"entry":{"1865":5},"instructions":"Press Space for REFLECT and walk right to bounce Carock's bolts back, or try SCALES / HEAVY."},
-      {"id":"spells-p6-wizzrobe","name":"Palace 6 Wizzrobe hall (Lock, Double)","profile":"all_spells","world":4,"region":2,"number":6,"room":60,"page":1,"frames":96,"position":{"x":368,"y":176},"walk_in_view":true,"entry":{"1865":13},"instructions":"Press Space for LOCK to track the phasing Wizzrobe, or cast DOUBLE for 2x XP on high-value Palace 6 enemies."},
-      {"id":"spells-old-kasuto","name":"Old Kasuto Moa street (Inferno, Star, Lucky)","profile":"all_spells","world":2,"region":2,"number":7,"room":21,"page":1,"town":true,"entry":{"1865":7},"instructions":"Press Space for INFERNO to clear the swarming Moas, or try STAR (touch-kill), AXE, DOUBLE, or LUCKY for forced drops."},
-      {"id":"spells-p1-low-hp","name":"Palace 1 low-HP approach (Life, Scales, Lucky)","profile":"all_spells","world":3,"region":0,"number":1,"room":12,"page":0,"position":{"x":112,"y":176},"entry":{"1865":2,"1908":80},"instructions":"Starts at low health: press Space for LIFE to heal, or test SCALES and LUCKY against the enemies ahead."},
-      {"id":"spells-gp-thunderbird","name":"Great Palace Thunderbird (Meteor, Spell, Inferno)","profile":"all_spells","world":5,"region":2,"number":7,"room":53,"page":0,"frames":60,"entry":{"1865":4},"instructions":"Press Space for METEOR and walk right to fight Thunderbird, or test INFERNO, AXE, and SPELL in the Great Palace."},
-      {"id":"spells-rauru","name":"Rauru town street (Decoy, Spell, Jump)","profile":"all_spells","world":1,"region":0,"number":0,"room":0,"page":1,"town":true,"entry":{"1865":8},"instructions":"Press Space for DECOY in town, jump onto rooftops with JUMP, or test SPELL, METEOR, and INFERNO around fleeing villagers."}
+      {
+        "id": "spells-p2-green",
+        "name": "Palace 2 Green Palace (menu, Barrel, Blade)",
+        "profile": "all_spells",
+        "world": 3,
+        "region": 0,
+        "number": 2,
+        "room": 20,
+        "page": 1,
+        "position": {
+          "x": 368,
+          "y": 176
+        },
+        "entry": {
+          "1865": 11
+        },
+        "instructions": "Press Enter to inspect the 2-column spell window over Green Palace bricks, or press Space to roll a BARREL down the crowded corridor (also try BLADE, STAR, or METEOR)."
+      },
+      {
+        "id": "spells-p3-ironknuckle",
+        "name": "Palace 3 Ironknuckles (Heavy, Axe, Decoy)",
+        "profile": "all_spells",
+        "world": 4,
+        "region": 0,
+        "number": 3,
+        "room": 13,
+        "page": 1,
+        "position": {
+          "x": 360,
+          "y": 176
+        },
+        "walk_in_view": true,
+        "entry": {
+          "1865": 17
+        },
+        "instructions": "Press Space for HEAVY (2x damage + shield bypass) against the Ironknuckles, or switch to AXE, DECOY, or BLADE to clear the breakable blocks."
+      },
+      {
+        "id": "spells-p6-lava",
+        "name": "Palace 6 lava ledge (Wyrmlng, Jump)",
+        "profile": "all_spells",
+        "world": 4,
+        "region": 2,
+        "number": 6,
+        "room": 51,
+        "page": 0,
+        "entry": {
+          "1865": 3
+        },
+        "instructions": "Press Space for WYRMLNG to fly across the lava, or try JUMP to leap the wide lava gap."
+      },
+      {
+        "id": "spells-p5-magos",
+        "name": "Palace 5 two-Mago room (Clock, Lock)",
+        "profile": "all_spells",
+        "world": 3,
+        "region": 2,
+        "number": 5,
+        "room": 62,
+        "page": 0,
+        "feature": "magos",
+        "magos": 2,
+        "entry": {
+          "1865": 16
+        },
+        "instructions": "Press Space for CLOCK to freeze both teleporting Magos in place, or switch to LOCK for homing fireballs."
+      },
+      {
+        "id": "spells-p4-carock",
+        "name": "Carock boss room (Reflect, Scales)",
+        "profile": "all_spells",
+        "world": 4,
+        "region": 1,
+        "number": 4,
+        "room": 28,
+        "page": 0,
+        "entry": {
+          "1865": 5
+        },
+        "instructions": "Press Space for REFLECT and walk right to bounce Carock's bolts back, or try SCALES / HEAVY."
+      },
+      {
+        "id": "spells-p6-wizzrobe",
+        "name": "Palace 6 Wizzrobe hall (Lock, Double)",
+        "profile": "all_spells",
+        "world": 4,
+        "region": 2,
+        "number": 6,
+        "room": 60,
+        "page": 1,
+        "frames": 96,
+        "position": {
+          "x": 368,
+          "y": 176
+        },
+        "walk_in_view": true,
+        "entry": {
+          "1865": 13
+        },
+        "instructions": "Press Space for LOCK to track the phasing Wizzrobe, or cast DOUBLE for 2x XP on high-value Palace 6 enemies."
+      },
+      {
+        "id": "spells-old-kasuto",
+        "name": "Old Kasuto Moa street (Inferno, Star, Lucky)",
+        "profile": "all_spells",
+        "world": 2,
+        "region": 2,
+        "number": 7,
+        "room": 21,
+        "page": 1,
+        "town": true,
+        "entry": {
+          "1865": 7
+        },
+        "instructions": "Press Space for INFERNO to clear the swarming Moas, or try STAR (touch-kill), AXE, DOUBLE, or LUCKY for forced drops."
+      },
+      {
+        "id": "spells-p1-low-hp",
+        "name": "Palace 1 low-HP approach (Life, Scales, Lucky)",
+        "profile": "all_spells",
+        "world": 3,
+        "region": 0,
+        "number": 1,
+        "room": 12,
+        "page": 0,
+        "position": {
+          "x": 112,
+          "y": 176
+        },
+        "entry": {
+          "1865": 2,
+          "1908": 80
+        },
+        "instructions": "Starts at low health: press Space for LIFE to heal, or test SCALES and LUCKY against the enemies ahead."
+      },
+      {
+        "id": "spells-gp-thunderbird",
+        "name": "Great Palace Thunderbird (Meteor, Spell, Inferno)",
+        "profile": "all_spells",
+        "world": 5,
+        "region": 2,
+        "number": 7,
+        "room": 53,
+        "page": 0,
+        "frames": 60,
+        "entry": {
+          "1865": 4,
+          "1754": 255
+        },
+        "instructions": "Press Space for METEOR and walk right to fight Thunderbird, or test INFERNO, AXE, and SPELL in the Great Palace."
+      },
+      {
+        "id": "spells-rauru",
+        "name": "Rauru town street (Decoy, Spell, Jump)",
+        "profile": "all_spells",
+        "world": 1,
+        "region": 0,
+        "number": 0,
+        "room": 0,
+        "page": 1,
+        "town": true,
+        "entry": {
+          "1865": 8
+        },
+        "instructions": "Press Space for DECOY in town, jump onto rooftops with JUMP, or test SPELL, METEOR, and INFERNO around fleeing villagers."
+      }
     ],
     "fireballs": [
-      {"id":"fb-dark-grotto","name":"West Hyrule dark grotto (no Candle)","profile":"dark_cave","world":0,"region":0,"number":0,"room":14,"page":0,"position":{"x":112,"y":128},"entry":{"1801":0,"1864":15,"1897":1},"instructions":"Pitch-black cave without the Candle. Fire volleys to test fireball glow halos, firelight palette flicker, and range across the collapsing bridge."},
-      {"id":"fb-myu-cave","name":"West Hyrule Myu cave","profile":"all_spells","world":0,"region":0,"number":0,"room":16,"page":0,"position":{"x":112,"y":176},"entry":{"1801":0,"1864":16,"1897":1,"1865":4},"instructions":"Lit cave with low Myu enemies. Test crouching fireballs, METEOR floor waves, and BLADE / LOCK in a tight cave."},
-      {"id":"fb-water-bridge","name":"West Hyrule water bridge (long open ledge)","profile":"all_spells","world":0,"region":0,"number":0,"room":1,"page":0,"entry":{"1801":0,"1864":19,"1897":1,"1865":11},"instructions":"Wide-open bridge over water. Test full 124 px horizontal fireball range, 5-shot volley cadence, and Up+B upward shots."},
-      {"id":"fb-p6-lava-ledge","name":"Palace 6 lava ledge (big gap)","profile":"all_spells","world":4,"region":2,"number":6,"room":51,"page":0,"entry":{"1865":15},"instructions":"Big open ledge over lava. Test long-range fireballs across the gap, jumping shots, and BLADE 8-way steering."},
-      {"id":"fb-p6-drop-ledge","name":"Palace 6 drop-shaft high ledge","profile":"all_spells","world":4,"region":2,"number":6,"room":40,"page":1,"position":{"x":300,"y":176},"entry":{"1865":13},"instructions":"High ledge overlooking a deep drop. Test long fireball trajectories from height and firing while falling."},
-      {"id":"fb-valley-ledge","name":"Valley of Death wall ledges","profile":"all_spells","world":0,"region":2,"number":0,"room":2,"page":0,"frames":130,"entry":{"1864":2,"1897":2,"1865":13},"instructions":"Elevated wall ledges with Rock Lizalfos. Test Up+B upward-angled fireballs and LOCK homing shots against high perches."},
-      {"id":"fb-p3-blocks","name":"Palace 3 Ironknuckles and breakable blocks","profile":"all_spells","world":4,"region":0,"number":3,"room":13,"page":1,"position":{"x":360,"y":176},"walk_in_view":true,"entry":{"1865":17},"instructions":"Test Glove block-breaking with fireballs, Ironknuckle shield rebound physics, and HEAVY / AXE."},
-      {"id":"fb-p1-tunnel","name":"Palace 1 low tunnel","profile":"all_spells","world":3,"region":0,"number":1,"room":3,"page":0,"frames":90,"position":{"x":112,"y":176},"walk_in_view":true,"entry":{"1865":4},"instructions":"Low 32 px ceiling. Test crouched vs. tucked-head fireball mouth height and range under stone."},
-      {"id":"fb-p2-crowd","name":"Palace 2 crowded corridor","profile":"all_spells","world":3,"region":0,"number":2,"room":20,"page":1,"position":{"x":368,"y":176},"entry":{"1865":4},"instructions":"Busy corridor with multiple enemies. Test 5-shot volley load governor and multi-target fireball hits."},
-      {"id":"fb-gp-approach","name":"Great Palace approach","profile":"all_spells","world":5,"region":2,"number":7,"room":53,"page":0,"frames":60,"entry":{"1865":7},"instructions":"Long Great Palace corridor. Test full volleys, INFERNO, METEOR, and HEAVY against late-game enemies."}
+      {
+        "id": "fb-dark-grotto",
+        "name": "West Hyrule dark grotto (no Candle)",
+        "profile": "dark_cave",
+        "world": 0,
+        "region": 0,
+        "number": 0,
+        "room": 14,
+        "page": 0,
+        "position": {
+          "x": 112,
+          "y": 128
+        },
+        "entry": {
+          "1801": 0,
+          "1864": 15,
+          "1897": 1
+        },
+        "instructions": "Pitch-black cave without the Candle. Fire volleys to test fireball glow halos, firelight palette flicker, and range across the collapsing bridge."
+      },
+      {
+        "id": "fb-myu-cave",
+        "name": "West Hyrule Myu cave",
+        "profile": "all_spells",
+        "world": 0,
+        "region": 0,
+        "number": 0,
+        "room": 16,
+        "page": 0,
+        "position": {
+          "x": 112,
+          "y": 176
+        },
+        "entry": {
+          "1801": 0,
+          "1864": 16,
+          "1897": 1,
+          "1865": 4
+        },
+        "instructions": "Lit cave with low Myu enemies. Test crouching fireballs, METEOR floor waves, and BLADE / LOCK in a tight cave."
+      },
+      {
+        "id": "fb-water-bridge",
+        "name": "West Hyrule water bridge (long open ledge)",
+        "profile": "all_spells",
+        "world": 0,
+        "region": 0,
+        "number": 0,
+        "room": 1,
+        "page": 0,
+        "entry": {
+          "1801": 0,
+          "1864": 19,
+          "1897": 1,
+          "1865": 11
+        },
+        "instructions": "Wide-open bridge over water. Test full 124 px horizontal fireball range, 5-shot volley cadence, and Up+B upward shots."
+      },
+      {
+        "id": "fb-p6-lava-ledge",
+        "name": "Palace 6 lava ledge (big gap)",
+        "profile": "all_spells",
+        "world": 4,
+        "region": 2,
+        "number": 6,
+        "room": 51,
+        "page": 0,
+        "entry": {
+          "1865": 15
+        },
+        "instructions": "Big open ledge over lava. Test long-range fireballs across the gap, jumping shots, and BLADE 8-way steering."
+      },
+      {
+        "id": "fb-p6-drop-ledge",
+        "name": "Palace 6 drop-shaft high ledge",
+        "profile": "all_spells",
+        "world": 4,
+        "region": 2,
+        "number": 6,
+        "room": 40,
+        "page": 1,
+        "position": {
+          "x": 300,
+          "y": 176
+        },
+        "entry": {
+          "1865": 13
+        },
+        "instructions": "High ledge overlooking a deep drop. Test long fireball trajectories from height and firing while falling."
+      },
+      {
+        "id": "fb-valley-ledge",
+        "name": "Valley of Death wall ledges",
+        "profile": "all_spells",
+        "world": 0,
+        "region": 2,
+        "number": 0,
+        "room": 2,
+        "page": 0,
+        "frames": 130,
+        "entry": {
+          "1864": 2,
+          "1897": 2,
+          "1865": 13
+        },
+        "instructions": "Elevated wall ledges with Rock Lizalfos. Test Up+B upward-angled fireballs and LOCK homing shots against high perches."
+      },
+      {
+        "id": "fb-p3-blocks",
+        "name": "Palace 3 Ironknuckles and breakable blocks",
+        "profile": "all_spells",
+        "world": 4,
+        "region": 0,
+        "number": 3,
+        "room": 13,
+        "page": 1,
+        "position": {
+          "x": 360,
+          "y": 176
+        },
+        "walk_in_view": true,
+        "entry": {
+          "1865": 17
+        },
+        "instructions": "Test Glove block-breaking with fireballs, Ironknuckle shield rebound physics, and HEAVY / AXE."
+      },
+      {
+        "id": "fb-p1-tunnel",
+        "name": "Palace 1 low tunnel",
+        "profile": "all_spells",
+        "world": 3,
+        "region": 0,
+        "number": 1,
+        "room": 3,
+        "page": 0,
+        "frames": 90,
+        "position": {
+          "x": 112,
+          "y": 176
+        },
+        "walk_in_view": true,
+        "entry": {
+          "1865": 4
+        },
+        "instructions": "Low 32 px ceiling. Test crouched vs. tucked-head fireball mouth height and range under stone."
+      },
+      {
+        "id": "fb-p2-crowd",
+        "name": "Palace 2 crowded corridor",
+        "profile": "all_spells",
+        "world": 3,
+        "region": 0,
+        "number": 2,
+        "room": 20,
+        "page": 1,
+        "position": {
+          "x": 368,
+          "y": 176
+        },
+        "entry": {
+          "1865": 4
+        },
+        "instructions": "Busy corridor with multiple enemies. Test 5-shot volley load governor and multi-target fireball hits."
+      },
+      {
+        "id": "fb-gp-approach",
+        "name": "Great Palace approach",
+        "profile": "all_spells",
+        "world": 5,
+        "region": 2,
+        "number": 7,
+        "room": 53,
+        "page": 0,
+        "frames": 60,
+        "entry": {
+          "1865": 7,
+          "1754": 255
+        },
+        "instructions": "Long Great Palace corridor. Test full volleys, INFERNO, METEOR, and HEAVY against late-game enemies."
+      }
     ],
     "ngplus": [
-      {"id":"ng-west-mountains","name":"West Hyrule NG+ overworld","profile":"ngplus","world":0,"region":0,"number":0,"room":0,"page":0,"mode":5,"frames":90,"entry":{"115":54,"116":47,"1801":1,"1802":0,"1846":0,"1897":1},"instructions":"NG+ ($07A0=1) in West Hyrule with all 18 spells and both thrusts. Walk to any Mountain tile and press B to melt it into Desert."},
-      {"id":"ng-death-mountain","name":"Death Mountain NG+ (with Flute)","profile":"ngplus_flute","world":0,"region":1,"number":0,"room":0,"page":0,"mode":5,"frames":90,"entry":{"115":42,"116":0,"1801":1,"1802":0,"1846":0,"1897":1},"instructions":"NG+ ($07A0=1) with Flute ($0789=1). Face a Mountain tile and press B to verify mountain melting works even while carrying the Flute."},
-      {"id":"ng-maze-island","name":"Maze Island NG+ overworld","profile":"ngplus","world":0,"region":1,"number":0,"room":0,"page":0,"mode":5,"frames":90,"entry":{"115":58,"116":59,"1801":1,"1802":2,"1846":0,"1897":2},"instructions":"NG+ ($07A0=1) on Maze Island. Test overworld mountain melting and East Hyrule routing."},
-      {"id":"ng-rauru","name":"Rauru town street (NG+)","profile":"ngplus","world":1,"region":0,"number":0,"room":0,"page":1,"town":true,"instructions":"NG+ ($07A0=1) in Rauru with all 18 spells and both thrusts. Test townsfolk, fireballs, and spell menu."},
-      {"id":"ng-p1-entrance","name":"Palace 1 entrance (NG+)","profile":"ngplus","world":3,"region":0,"number":1,"room":0,"page":0,"position":{"x":64,"y":176},"instructions":"NG+ ($07A0=1) at Palace 1 entrance with carried-over spells, levels, and techniques."},
-      {"id":"ng-p6-lava","name":"Palace 6 lava ledge (NG+)","profile":"ngplus","world":4,"region":2,"number":6,"room":51,"page":0,"instructions":"NG+ ($07A0=1) at Palace 6 lava ledge. Test lava traversal, fireballs, and WYRMLNG."},
-      {"id":"ng-p6-boss","name":"Before Lava Link (NG+)","profile":"ngplus","world":4,"region":2,"number":6,"room":58,"page":0,"frames":60,"instructions":"NG+ ($07A0=1) before Lava Link. Jump right across the lava to trigger the boss fight."},
-      {"id":"ng-gp-boss","name":"Before Dark Barba (NG+)","profile":"ngplus","world":5,"region":2,"number":7,"room":54,"page":0,"instructions":"NG+ ($07A0=1) before Dark Barba in the Great Palace. Defeat Dark Barba to test the NG+ ending loop."}
+      {
+        "id": "ng-west-mountains",
+        "name": "West Hyrule NG+ overworld",
+        "profile": "ngplus",
+        "world": 0,
+        "region": 0,
+        "number": 0,
+        "room": 0,
+        "page": 0,
+        "mode": 5,
+        "frames": 90,
+        "entry": {
+          "115": 54,
+          "116": 47,
+          "1801": 1,
+          "1802": 0,
+          "1846": 0,
+          "1897": 1
+        },
+        "instructions": "NG+ ($07A0=1) in West Hyrule with all 18 spells and both thrusts. Walk to any Mountain tile and press B to melt it into Desert."
+      },
+      {
+        "id": "ng-death-mountain",
+        "name": "Death Mountain NG+ (with Flute)",
+        "profile": "ngplus_flute",
+        "world": 0,
+        "region": 1,
+        "number": 0,
+        "room": 0,
+        "page": 0,
+        "mode": 5,
+        "frames": 90,
+        "entry": {
+          "115": 42,
+          "116": 0,
+          "1801": 1,
+          "1802": 0,
+          "1846": 0,
+          "1897": 1
+        },
+        "instructions": "NG+ ($07A0=1) with Flute ($0789=1). Face a Mountain tile and press B to verify mountain melting works even while carrying the Flute."
+      },
+      {
+        "id": "ng-maze-island",
+        "name": "Maze Island NG+ overworld",
+        "profile": "ngplus",
+        "world": 0,
+        "region": 1,
+        "number": 0,
+        "room": 0,
+        "page": 0,
+        "mode": 5,
+        "frames": 90,
+        "entry": {
+          "115": 58,
+          "116": 59,
+          "1801": 1,
+          "1802": 2,
+          "1846": 0,
+          "1897": 2
+        },
+        "instructions": "NG+ ($07A0=1) on Maze Island. Test overworld mountain melting and East Hyrule routing."
+      },
+      {
+        "id": "ng-rauru",
+        "name": "Rauru town street (NG+)",
+        "profile": "ngplus",
+        "world": 1,
+        "region": 0,
+        "number": 0,
+        "room": 0,
+        "page": 1,
+        "town": true,
+        "instructions": "NG+ ($07A0=1) in Rauru with all 18 spells and both thrusts. Test townsfolk, fireballs, and spell menu."
+      },
+      {
+        "id": "ng-p1-entrance",
+        "name": "Palace 1 entrance (NG+)",
+        "profile": "ngplus",
+        "world": 3,
+        "region": 0,
+        "number": 1,
+        "room": 0,
+        "page": 0,
+        "position": {
+          "x": 64,
+          "y": 176
+        },
+        "instructions": "NG+ ($07A0=1) at Palace 1 entrance with carried-over spells, levels, and techniques."
+      },
+      {
+        "id": "ng-p6-lava",
+        "name": "Palace 6 lava ledge (NG+)",
+        "profile": "ngplus",
+        "world": 4,
+        "region": 2,
+        "number": 6,
+        "room": 51,
+        "page": 0,
+        "instructions": "NG+ ($07A0=1) at Palace 6 lava ledge. Test lava traversal, fireballs, and WYRMLNG."
+      },
+      {
+        "id": "ng-p6-boss",
+        "name": "Before Lava Link (NG+)",
+        "profile": "ngplus",
+        "world": 4,
+        "region": 2,
+        "number": 6,
+        "room": 58,
+        "page": 0,
+        "frames": 60,
+        "instructions": "NG+ ($07A0=1) before Lava Link. Jump right across the lava to trigger the boss fight."
+      },
+      {
+        "id": "ng-gp-boss",
+        "name": "Before Dark Barba (NG+)",
+        "profile": "ngplus",
+        "world": 5,
+        "region": 2,
+        "number": 7,
+        "room": 54,
+        "page": 0,
+        "instructions": "NG+ ($07A0=1) before Dark Barba in the Great Palace. Defeat Dark Barba to test the NG+ ending loop."
+      }
+    ],
+    "overworld": [
+      {
+        "id": "ow-hidden-kasuto",
+        "name": "Hidden Kasuto forest (East Hyrule)",
+        "profile": "p5boss",
+        "world": 0,
+        "region": 2,
+        "number": 0,
+        "room": 0,
+        "page": 0,
+        "mode": 5,
+        "frames": 90,
+        "entry": {
+          "115": 81,
+          "116": 60,
+          "1801": 1,
+          "1802": 2,
+          "1846": 0,
+          "1897": 2
+        },
+        "instructions": "Face the forest tiles around (81, 61) and press B to burn single trees, test the $7FF0 burn limit, and reveal New Kasuto."
+      },
+      {
+        "id": "ow-swamp",
+        "name": "West Hyrule swamp encounter",
+        "profile": "saria",
+        "world": 0,
+        "region": 0,
+        "number": 0,
+        "room": 47,
+        "page": 0,
+        "entry": {
+          "1379": 7,
+          "1864": 255,
+          "1897": 1
+        },
+        "instructions": "Walk into the swamp water to test Barba's submerged pose (GEOMETRY bit 2), jumping out, and hazard parity."
+      },
+      {
+        "id": "ow-graveyard",
+        "name": "West Hyrule graveyard (overworld)",
+        "profile": "saria",
+        "world": 0,
+        "region": 0,
+        "number": 0,
+        "room": 0,
+        "page": 0,
+        "mode": 5,
+        "frames": 90,
+        "entry": {
+          "115": 85,
+          "116": 54,
+          "1801": 1,
+          "1802": 0,
+          "1846": 0,
+          "1897": 1
+        },
+        "instructions": "Stand still to watch the graveyard wisp motes rise and sway, then walk to verify scroll tracking."
+      },
+      {
+        "id": "ow-east-grass",
+        "name": "East Hyrule grass encounter",
+        "profile": "gp",
+        "world": 0,
+        "region": 2,
+        "number": 0,
+        "room": 34,
+        "page": 0,
+        "entry": {
+          "1379": 5,
+          "1864": 255,
+          "1897": 2
+        },
+        "instructions": "Walk right while firing, then turn back before the room exit. Watch for steady ground scroll and intact clouds, then pause to see the clouds drift right."
+      },
+      {
+        "id": "ow-desert",
+        "name": "West Hyrule desert encounter",
+        "profile": "p3",
+        "world": 0,
+        "region": 0,
+        "number": 0,
+        "room": 29,
+        "page": 0,
+        "entry": {
+          "1379": 4,
+          "1864": 255,
+          "1897": 1
+        },
+        "instructions": "Walk through the desert encounter to test sand sparkle, desert enemies, and fireballs."
+      },
+      {
+        "id": "ow-north-castle",
+        "name": "West Hyrule outside North Castle",
+        "profile": "start",
+        "world": 0,
+        "region": 0,
+        "number": 0,
+        "room": 0,
+        "page": 0,
+        "mode": 5,
+        "frames": 90,
+        "entry": {
+          "115": 54,
+          "116": 30,
+          "1801": 1,
+          "1802": 0,
+          "1846": 0,
+          "1897": 1
+        },
+        "instructions": "Test overworld dragon fire on North Castle ($02) and nearby forest tiles."
+      }
+    ],
+    "town_npcs": [
+      {
+        "id": "npc-rauru-sign",
+        "name": "Rauru entrance town sign",
+        "profile": "start",
+        "world": 1,
+        "region": 0,
+        "number": 0,
+        "room": 0,
+        "page": 0,
+        "position": {
+          "x": 120,
+          "y": 176
+        },
+        "town": true,
+        "instructions": "Read the sign with Up, then breathe fire on it and read it again to cycle the rotating burned-sign text."
+      },
+      {
+        "id": "npc-rauru-far-west",
+        "name": "Rauru far-west street",
+        "profile": "start",
+        "world": 1,
+        "region": 0,
+        "number": 0,
+        "room": 1,
+        "page": 0,
+        "position": {
+          "x": 112,
+          "y": 176
+        },
+        "town": true,
+        "instructions": "Walk across Rauru's far-west street and test the page-0 grass / page-2 door redraw."
+      },
+      {
+        "id": "npc-rauru-sage",
+        "name": "Rauru Sage basement",
+        "profile": "start",
+        "world": 1,
+        "region": 0,
+        "number": 0,
+        "room": 36,
+        "page": 1,
+        "position": {
+          "x": 320,
+          "y": 176
+        },
+        "town": true,
+        "instructions": "Walk left to the Rauru Sage to trigger the post-Shield WAIT. + 5-box sequence."
+      },
+      {
+        "id": "npc-sleeping-zelda",
+        "name": "North Castle Sleeping Zelda",
+        "profile": "start",
+        "world": 0,
+        "region": 0,
+        "number": 0,
+        "room": 0,
+        "page": 0,
+        "entry": {
+          "1864": 0
+        },
+        "instructions": "Jump and breathe across Sleeping Zelda on the altar to test scorching Zelda and the OOPS... shout."
+      },
+      {
+        "id": "npc-healing-lady",
+        "name": "Rauru healing lady house",
+        "profile": "start",
+        "world": 1,
+        "region": 0,
+        "number": 0,
+        "room": 2,
+        "page": 0,
+        "position": {
+          "x": 112,
+          "y": 176
+        },
+        "town": true,
+        "entry": {
+          "1908": 80
+        },
+        "instructions": "Walk right to the healing lady ($17), talk with B, and enter her door to test invulnerable opener + heal."
+      }
+    ],
+    "gear": [
+      {
+        "id": "gear-levelup",
+        "name": "Before BREATH level-up",
+        "profile": "p1",
+        "world": 3,
+        "region": 0,
+        "number": 1,
+        "room": 5,
+        "page": 0,
+        "position": {
+          "x": 96,
+          "y": 144
+        },
+        "entry": {
+          "1909": 0,
+          "1910": 148
+        },
+        "instructions": "Kill one nearby enemy to immediately trigger the BREATH level-up menu."
+      },
+      {
+        "id": "gear-waldo-default",
+        "name": "Waldo Hat auto-equip & Gear Bar",
+        "profile": "all_spells",
+        "world": 3,
+        "region": 0,
+        "number": 1,
+        "room": 0,
+        "page": 0,
+        "position": {
+          "x": 64,
+          "y": 176
+        },
+        "entry": {
+          "25743": 0
+        },
+        "instructions": "Waldo Hat is auto-equipped ($648B=$57, BARBA_GEAR=0). Press Enter then Select to toggle the Gear Bar."
+      },
+      {
+        "id": "gear-hockey-mask",
+        "name": "Hockey Mask & deep roar",
+        "profile": "all_spells",
+        "world": 3,
+        "region": 0,
+        "number": 1,
+        "room": 5,
+        "page": 0,
+        "position": {
+          "x": 96,
+          "y": 144
+        },
+        "entry": {
+          "25743": 130,
+          "1865": 7
+        },
+        "instructions": "Hockey Mask active ($648F=$82, R2=181). Cast Inferno or take a hit to hear the deeper DMC roar rate."
+      },
+      {
+        "id": "gear-mega-stack",
+        "name": "Mega Helmet + BLADE + Tie + Belt",
+        "profile": "all_spells",
+        "world": 4,
+        "region": 0,
+        "number": 3,
+        "room": 13,
+        "page": 1,
+        "position": {
+          "x": 360,
+          "y": 176
+        },
+        "walk_in_view": true,
+        "entry": {
+          "25743": 179,
+          "1865": 14
+        },
+        "instructions": "Mega Helmet, Necktie, and Championship Belt stacked ($648F=$B3). Press Space for BLADE palette swap and test jump/crouch."
+      }
+    ],
+    "arcade_hub": [
+      {
+        "id": "hub-fresh",
+        "name": "Barba's Arcade (fresh file)",
+        "profile": "start",
+        "world": 1,
+        "region": 0,
+        "number": 0,
+        "room": 28,
+        "page": 1,
+        "position": {
+          "x": 296,
+          "y": 176
+        },
+        "town": true,
+        "no_b5": true,
+        "frames": 160,
+        "entry": {
+          "26630": 0,
+          "26631": 0
+        },
+        "instructions": "Only Where's Barba? is lit; the other 4 booths are dark / OUT OF ORDER."
+      },
+      {
+        "id": "hub-all-clear",
+        "name": "Barba's Arcade (all 5 cleared)",
+        "profile": "all_spells",
+        "world": 1,
+        "region": 0,
+        "number": 0,
+        "room": 28,
+        "page": 1,
+        "position": {
+          "x": 296,
+          "y": 176
+        },
+        "town": true,
+        "no_b5": true,
+        "frames": 160,
+        "instructions": "All 5 booths discovered & cleared with framed CLEAR! marquees, colored doors, and striped rugs."
+      }
+    ],
+    "false_walls": [
+      {
+        "id": "fw-p5-46",
+        "name": "Palace 5 room 46 false wall (also room 54)",
+        "profile": "p5",
+        "world": 3,
+        "region": 2,
+        "number": 5,
+        "room": 46,
+        "page": 1,
+        "position": {
+          "x": 384,
+          "y": 128
+        },
+        "instructions": "Drop left or jump left through the green false brick wall (also in room 54)."
+      },
+      {
+        "id": "fw-p5-56",
+        "name": "Palace 5 room 56 huge false wall",
+        "profile": "p5",
+        "world": 3,
+        "region": 2,
+        "number": 5,
+        "room": 56,
+        "page": 2,
+        "position": {
+          "x": 592,
+          "y": 176
+        },
+        "instructions": "Walk right straight through the huge green false brick wall."
+      },
+      {
+        "id": "fw-p6-43",
+        "name": "Palace 6 room 43 false floor",
+        "profile": "p6",
+        "world": 4,
+        "region": 2,
+        "number": 6,
+        "room": 43,
+        "page": 2,
+        "position": {
+          "x": 592,
+          "y": 176
+        },
+        "instructions": "Walk right to the false brick floor section (c8-c11)."
+      },
+      {
+        "id": "fw-gp-1",
+        "name": "Great Palace room 1 false floor (also 5, 14, 21)",
+        "profile": "gp",
+        "world": 5,
+        "region": 2,
+        "number": 7,
+        "room": 1,
+        "page": 1,
+        "position": {
+          "x": 432,
+          "y": 128
+        },
+        "instructions": "Walk right onto the 2-tile false brick floor to drop through (also rooms 5, 14, 21)."
+      },
+      {
+        "id": "fw-gp-11",
+        "name": "Great Palace room 11 false ceiling",
+        "profile": "gp",
+        "world": 5,
+        "region": 2,
+        "number": 7,
+        "room": 11,
+        "page": 1,
+        "position": {
+          "x": 288,
+          "y": 176
+        },
+        "instructions": "Jump up through the false brick ceiling/wall at the upper left."
+      },
+      {
+        "id": "fw-gp-16",
+        "name": "Great Palace room 16 huge false wall (also 17, 18, 24, 33, 34)",
+        "profile": "gp",
+        "world": 5,
+        "region": 2,
+        "number": 7,
+        "room": 16,
+        "page": 2,
+        "position": {
+          "x": 624,
+          "y": 176
+        },
+        "instructions": "Walk right straight through the golden false brick wall (also rooms 17, 18, 24, 33, 34)."
+      },
+      {
+        "id": "fw-gp-41",
+        "name": "Great Palace room 41 false wall",
+        "profile": "gp",
+        "world": 5,
+        "region": 2,
+        "number": 7,
+        "room": 41,
+        "page": 1,
+        "position": {
+          "x": 320,
+          "y": 128
+        },
+        "instructions": "Walk right through the golden false brick wall (and another on page 2)."
+      },
+      {
+        "id": "fw-gp-45",
+        "name": "Great Palace room 45 false floor",
+        "profile": "gp",
+        "world": 5,
+        "region": 2,
+        "number": 7,
+        "room": 45,
+        "page": 2,
+        "position": {
+          "x": 544,
+          "y": 144
+        },
+        "instructions": "Walk right over the breakable blocks to the 2-tile false brick floor."
+      }
     ]
   }
 }

@@ -38,9 +38,13 @@ Apply the BPS for your version to a clean, headered USA PRG0 Zelda II ROM
 `ad8c0fbcf092bf84b48e69fd3964eea4ed91bfe62abc352943d537979782680c`.
 
 The **v1.05 tag** identifies the earlier MMC1 release. The **current development
-build** produces a different format: NES 2.0 Mapper 176 (FK23C), with a
-playable *Where's Barba?* crossover hidden in Rauru. Use Mesen 2.1.1 for the
-combined build. See [current verification and open issues](docs/STATUS.md).
+build** produces a different format: NES 2.0 Mapper 176 (FK23C), with five
+playable crossover subgames (*Where's Barba?*, *Barba's Beef*, *Barba Kong*,
+*Villager Hunt*, and *Wheel of Barba*) accessible via **Barba's Arcade** in Rauru
+and Hyrule discovery spots, plus standalone Flagship (`176`) and MMC3 Compat
+(`Mapper 4`) builds in `play/`. Use Mesen 2.1.1 for the combined build. See
+[project map](docs/PROJECT-MAP.md) and
+[current verification and open issues](docs/STATUS.md).
 
 ## Build and playtest
 
@@ -59,17 +63,19 @@ Arrows move, **X** jumps, **Z** attacks, **Enter** starts or pauses, and
 **Space** selects or casts. Normal play saves use `build/play-saves/`.
 Run `./tools/launch.ps1 -NoRebuild` to open an existing playable artifact.
 
-**play/cmd/Test Core.cmd** gives you Core checkpoints on **F1–F10**, from the
-starting castle through the Great Palace approach. The other launchers
-cover bosses, towns, scenery, item and gem celebrations, and Game Over.
-Each set has an isolated Mesen profile. See the [checkpoint guide](docs/TEST-PACK.md)
-for the key map and the crossover shortcuts.
+**play/cmd/zelda 2 - core.cmd** gives you Core checkpoints on **F1–F10**, from the
+starting castle through the Great Palace approach. The other launchers in
+`play/cmd/` and `play/compat/cmd/` cover bosses, towns, scenery, item and gem
+celebrations, Game Over, and all standalone subgames. Each set has an isolated
+Mesen profile. See the [checkpoint guide](docs/TEST-PACK.md) for the key map
+and the crossover shortcuts.
 
 ## Project notes and credits
 
-See [combat and geometry](docs/BREATH-IMPLEMENTATION.md),
+See [project map](docs/PROJECT-MAP.md),
+[combat and geometry](docs/BREATH-IMPLEMENTATION.md),
 [town behavior](docs/TOWNS.md), [research notes](docs/RESEARCH.md), and the
-[archived changelog](docs/archive/CHANGELOG.md).
+[archived changelogs](docs/archive/CHANGELOG-v2.0.md).
 
 AI assisted with the 6502 assembly, Python build and asset tools, emulator
 tests, and new visual assets under human direction and playtesting. Most

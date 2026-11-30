@@ -6,7 +6,12 @@
 ; ring) and resets when the room reloads, just like the char tiles.
 ; $04A0,x: 0 = intact sign, 1..SIGN_LINES = next burned line to show.
 .segment "BANK3_SIGN"
-.export SignUpdate, SignDialog, SariaSignText
+.export SignUpdate, SignDialog, SariaSignText, SignEndLine3, SignCenterInit3
+
+SIGN_CENTER    = $6620
+SIGN_LINE_IDX  = $6621
+SIGN_LINE_X    = $6622  ; 4 bytes: centered $0489 per line
+SIGN_LINE_SKIP = $6626  ; 4 bytes: leading $F4 spaces to skip per line
 
 ; Routine pointer for actors $21 and $22 (both were $9ABD, the native
 ; talk/offscreen routine). A 2026-11-16 census of world-1 town rooms found every
@@ -60,8 +65,7 @@ SignDialog:
     tya
     clc
     adc #$0B
-    jsr LoadTownDlg3
-    jmp TownSetArcadeBuf
+    bne @show_dlg
 @no:
     jsr TownIsError
     bcc @native
@@ -70,10 +74,20 @@ SignDialog:
     bcc @native
     pla
     lda #$11
+@show_dlg:
     jsr LoadTownDlg3
     jmp TownSetArcadeBuf
 @native:
     jmp TownNativeDialog
+
+SignEndLine3:
+    jsr $B752
+    lda SIGN_CENTER
+    beq @done
+    ldy #$00
+    jmp SignGo8
+@done:
+    rts
 
 SIGN_LINES = 6
 
@@ -128,3 +142,7 @@ SariaSignText:
     TownLine "SARIA TOWN.", $FD
     TownLine "DON'T DRINK", $FD
     TownLine "THE WATER!", $FF
+
+SignCenterInit3:
+    ldy #$01
+    jmp SignGo8

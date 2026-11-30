@@ -106,7 +106,7 @@ SOULS_FONT_EXTRA = {
 }
 
 
-def compile_souls_bar_chr() -> bytes:
+def compile_souls_bar_chr(rom_path: Path | None = None) -> bytes:
     """Build 2 KB CHR bank (banks 156-157) for the Dark Souls-style bottom boss bar."""
     chr_data = bytearray(2048)
     # $00: blank tile (all 0)
@@ -148,6 +148,54 @@ def compile_souls_bar_chr() -> bytes:
             )
             chr_data[tile_idx * 16:(tile_idx + 1) * 16] = encode_tile(rows)
             tile_idx += 1
+
+    # Extract Zelda II's villager box border ($CA/$CB/$CC) and 8x8 HUD/dialogue
+    # font ($DA..$F3) from CHR bank 7 at native 1:1 aspect ratio with the
+    # original blue drop shadow (color 2).
+    rom = load_source(rom_path or Path(__file__).resolve().parent.parent / 'roms' / 'z2.nes')
+    z2_chr7_off = CHR_OFFSET + 7 * 4096
+
+    def z2_tile_rows(tile_id: int) -> list[str]:
+        off = z2_chr7_off + tile_id * 16
+        return [''.join(str(p) for p in row) for row in decode_tile(rom[off:off + 16])]
+
+    # $2B: villager box corner ($CA), $2C: horizontal border ($CB), $53: vertical border ($CC)
+    chr_data[0x2B * 16:0x2C * 16] = encode_tile(z2_tile_rows(0xCA))
+    chr_data[0x2C * 16:0x2D * 16] = encode_tile(z2_tile_rows(0xCB))
+    chr_data[0x53 * 16:0x54 * 16] = encode_tile(z2_tile_rows(0xCC))
+
+    # $2D..$52: 19 original uppercase letters; $58..$65: remaining 7 uppercase
+    # letters (F, J, P, W, X, Y, Z) after the ember sprites at $54..$57.
+    # Each letter is 2 tiles (8x8 Z2 glyph centered vertically across rows 4..11).
+    # Color 1 = crisp white face, 2 = Zelda II blue drop shadow.
+    vanq_letters = ('A', 'B', 'C', 'D', 'E', 'G', 'H', 'I', 'K',
+                    'L', 'M', 'N', 'O', 'Q', 'R', 'S', 'T', 'U', 'V')
+    vanq_letters_extra = ('F', 'J', 'P', 'W', 'X', 'Y', 'Z')
+    for base_tile, letters in ((0x2D, vanq_letters), (0x58, vanq_letters_extra)):
+        for idx, ch in enumerate(letters):
+            base = z2_tile_rows(0xDA + ord(ch) - ord('A'))
+            rows_16 = ['00000000'] * 4 + base + ['00000000'] * 4
+            t_idx = base_tile + idx * 2
+            chr_data[t_idx * 16:(t_idx + 1) * 16] = encode_tile(rows_16[:8])
+            chr_data[(t_idx + 1) * 16:(t_idx + 2) * 16] = encode_tile(rows_16[8:])
+
+    # $54/$55 and $56/$57 (OAM $D4 / $D6): 8x16 drifting ember/sparkle sprites
+    ember_a = (
+        '00000000', '00000000', '00011000', '00122100', '00011000', '00000000', '00000000', '00000000',
+        '00000000', '00000000', '00000000', '00000000', '00000000', '00000000', '00000000', '00000000',
+    )
+    ember_b = (
+        '00000000', '00000000', '00000000', '00023000', '00032000', '00000000', '00000000', '00000000',
+        '00000000', '00000000', '00000000', '00000000', '00000000', '00000000', '00000000', '00000000',
+    )
+    chr_data[0x54 * 16:0x55 * 16] = encode_tile(ember_a[:8])
+    chr_data[0x55 * 16:0x56 * 16] = encode_tile(ember_a[8:])
+    chr_data[0x56 * 16:0x57 * 16] = encode_tile(ember_b[:8])
+    chr_data[0x57 * 16:0x58 * 16] = encode_tile(ember_b[8:])
+
+    # $66..$7F (PPU $E6..$FF): 8x8 Z2 HUD/dialogue font A..Z (1 tile/glyph) for 2-line Dark Barba banner.
+    for idx in range(26):
+        chr_data[(0x66 + idx) * 16:(0x67 + idx) * 16] = encode_tile(z2_tile_rows(0xDA + idx))
     return bytes(chr_data)
 
 
@@ -200,13 +248,14 @@ SHOUT_PAIR_SHA256 = {
     (6, 0x78): '3054cb3b20613bbd', (6, 0x7A): 'd5aa306916f80c94', (6, 0x7C): 'dd16785f9de0c5fe',
     (6, 0x94): 'a19816f6150159eb', (6, 0x96): 'c4a1e8d2f73af810', (6, 0x98): 'ad60a4ced100a384',
     (6, 0xAA): '75da72438cdf4244', (6, 0xAC): 'e0526bda20a145b0', (6, 0xAE): 'be16549eb5b081fb',
-    (6, 0xB6): '203f10a2f9e335b4',
+    (6, 0x6A): '0678564d9b82e4e4',
 }
 # Town sprite pairs that must stay vanilla (checked after every build).
 TOWN_SPRITE_PAIRS = {
     7: tuple(range(0x00, 0x28, 2)) + (0x2E, 0x30, 0x64, 0x66, 0x74, 0x76, 0x7A, 0xC4, 0xF4, 0xFE),
     6: (0x60, 0x62, 0x64, 0x6C, 0x6E, 0x70, 0x74, 0x76, 0x9C, 0x9E, 0xA0, 0xA2, 0xA4, 0xA6,
-        0xC0, 0xC2, 0xC4, 0xC6, 0xC8, 0xCA, 0xCC, 0xCE),
+        0xB0, 0xB6, 0xB8, 0xBA, 0xBC, 0xBE, 0xC0, 0xC2, 0xC4, 0xC6, 0xC8, 0xCA, 0xCC, 0xCE)
+        + tuple(range(0xD0, 0x100, 2)),
 }
 
 
@@ -279,6 +328,16 @@ def compile_castle_shout_glyphs(root: Path, source: bytes) -> dict[int, bytes]:
     spec = json.loads((root / 'assets/shout_glyphs.json').read_text())
     return {tile & 0xFE: _render_shout_pair(char, spec, source)
             for char, tile in CASTLE_SHOUT_TILES.items()}
+
+
+def compile_decoy_digits(root: Path, source: bytes) -> dict[int, bytes]:
+    """Build 8x16 villager-font '1', '2', '3' pairs for non-town side-view banks."""
+    spec = json.loads((root / 'assets/shout_glyphs.json').read_text())
+    return {
+        1: _render_shout_pair('1', spec, source),
+        2: _render_shout_pair('2', spec, source),
+        3: _render_shout_pair('3', spec, source),
+    }
 
 
 TITLE_CHR_BANK = 1  # title screen BG pattern table ($1000 when $76E == 0)

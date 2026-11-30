@@ -74,7 +74,7 @@ class PortalPoolTests(unittest.TestCase):
             self.assertNotIn(key, seen_locations, f'Duplicate candidate door location {key}')
             seen_locations.add(key)
 
-        all_ids = [s.id for s in portal_pool.SUBGAME_POOL]
+        all_ids = [s.id for s in portal_pool.SUBGAME_POOL if s.default_door_id in portal_pool.CANDIDATE_DOORS_BY_ID]
         slots = portal_pool.build_portal_assignments(all_ids)
         seen_hyrule: set[tuple[int, int, int, int, int]] = set()
         for slot in slots:

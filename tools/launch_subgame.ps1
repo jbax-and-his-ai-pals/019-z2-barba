@@ -10,54 +10,89 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $taskRoot = Split-Path -Parent $PSScriptRoot
+$totalSteps = 3
+Write-Output "=== Subgame Launcher: $Game ($Mapper) ==="
 
-$playDir = if ($Mapper -eq 'mmc3') { Join-Path $taskRoot "play\compat\nes" } else { Join-Path $taskRoot "play\nes" }
-$romStem = if ($Mapper -eq 'mmc3') { "$Game-compat" } else { "$Game" }
-if ($NoRebuild) {
-    $pattern = '^' + [regex]::Escape($romStem) + '-b(\d+)$'
-    $numbered = Get-ChildItem -LiteralPath $playDir -Filter "$romStem-b*.nes" -ErrorAction SilentlyContinue |
-        Where-Object { $_.BaseName -match $pattern } |
-        Sort-Object { [int][regex]::Match($_.BaseName, $pattern).Groups[1].Value } |
-        Select-Object -Last 1
-    $playRom = if ($numbered) { $numbered.FullName } else { Join-Path $playDir "$romStem.nes" }
-} else {
-    $playRom = Join-Path $playDir "$romStem.nes"
-}
-if ($Mapper -eq 'mmc3') {
-    if (!$NoRebuild) {
-        & python (Join-Path $PSScriptRoot 'build_mmc3.py') --game $Game --out-dir $playDir
-        if ($LASTEXITCODE -ne 0) { throw "MMC3 subgame build failed for $Game; Mesen was not opened." }
+try {
+    Write-Output "[1/$totalSteps] Resolving ROM..."
+    $playDir = if ($Mapper -eq 'mmc3') { Join-Path $taskRoot "play\compat\nes" } else { Join-Path $taskRoot "play\nes" }
+    $romStem = if ($Mapper -eq 'mmc3') { "$Game-compat" } else { "$Game" }
+    if ($NoRebuild) {
+        $pattern = '^' + [regex]::Escape($romStem) + '-b(\d+)$'
+        $numbered = Get-ChildItem -LiteralPath $playDir -Filter "$romStem-b*.nes" -ErrorAction SilentlyContinue |
+            Where-Object { $_.BaseName -match $pattern } |
+            Sort-Object { [int][regex]::Match($_.BaseName, $pattern).Groups[1].Value } |
+            Select-Object -Last 1
+        $playRom = if ($numbered) { $numbered.FullName } else { Join-Path $playDir "$romStem.nes" }
+    } else {
+        $playRom = Join-Path $playDir "$romStem.nes"
     }
-    if (!(Test-Path -LiteralPath $playRom)) { throw "ROM missing: $playRom" }
-} else {
-
-    switch ($Game) {
-        'waldo' {
-            $buildScript = Join-Path $PSScriptRoot 'build_waldo.py'
-            $builtRom = Join-Path $taskRoot 'build\waldo_barba.nes'
+    $needBuild = !$NoRebuild -or !(Test-Path -LiteralPath $playRom)
+    if ($Mapper -eq 'mmc3') {
+        if ($needBuild) {
+            Write-Output "      - Building $Game (MMC3) into $playDir..."
+            $playRom = Join-Path $playDir "$romStem.nes"
+            & python (Join-Path $PSScriptRoot 'build_mmc3.py') --game $Game --out-dir $playDir
+            if ($LASTEXITCODE -ne 0) { throw "MMC3 subgame build failed for $Game; Mesen was not opened." }
+            $buildNum = (& python -c "import sys; sys.path.insert(0, r'$PSScriptRoot'); import build_history; print(build_history.get_subgame_build_number(build_history.HISTORY_FILE, '$Game'))") | Select-Object -Last 1
+            $numberedRom = Join-Path $playDir "$romStem-b$buildNum.nes"
+            Get-ChildItem -LiteralPath $playDir -Filter "$romStem-b*.nes" -ErrorAction SilentlyContinue | Remove-Item -Force
+            Move-Item -LiteralPath $playRom -Destination $numberedRom -Force
+            $playRom = $numberedRom
+            $romAction = 'Built'
+        } else {
+            $romAction = 'Using existing'
         }
-        default {
-            $buildScript = Join-Path $PSScriptRoot "pack_$Game.py"
-            $builtRom = Join-Path $taskRoot "build\subgames\$Game.nes"
+        if (!(Test-Path -LiteralPath $playRom)) { throw "ROM missing: $playRom" }
+    } else {
+        switch ($Game) {
+            'waldo' {
+                $buildScript = Join-Path $PSScriptRoot 'build_waldo.py'
+                $builtRom = Join-Path $taskRoot 'build\waldo_barba.nes'
+            }
+            default {
+                $buildScript = Join-Path $PSScriptRoot "pack_$Game.py"
+                $builtRom = Join-Path $taskRoot "build\subgames\$Game.nes"
+            }
+        }
+
+        if ($needBuild) {
+            Write-Output "      - Building $Game via $(Split-Path -Leaf $buildScript)..."
+            & python $buildScript
+            if ($LASTEXITCODE -ne 0) { throw "Subgame build failed for $Game; Mesen was not opened." }
+            $buildNum = (& python -c "import sys; sys.path.insert(0, r'$PSScriptRoot'); import build_history; print(build_history.get_subgame_build_number(build_history.HISTORY_FILE, '$Game'))") | Select-Object -Last 1
+            $playRom = Join-Path $playDir "$romStem-b$buildNum.nes"
+            if (!(Test-Path -LiteralPath $builtRom)) { throw "ROM missing: $builtRom" }
+            New-Item -ItemType Directory -Force -Path $playDir | Out-Null
+            Get-ChildItem -LiteralPath $playDir -Filter "$romStem-b*.nes" -ErrorAction SilentlyContinue | Remove-Item -Force
+            Get-ChildItem -LiteralPath $playDir -Filter "$romStem.nes" -ErrorAction SilentlyContinue | Remove-Item -Force
+            Copy-Item -LiteralPath $builtRom -Destination $playRom -Force
+            $romAction = 'Built'
+        } else {
+            if (!(Test-Path -LiteralPath $playRom)) { throw "ROM missing: $playRom" }
+            $romAction = 'Using existing'
         }
     }
+    Write-Output "      [PASS] $romAction $(Split-Path -Leaf $playRom) ($playRom)"
 
-    if (!$NoRebuild) {
-        & python $buildScript
-        if ($LASTEXITCODE -ne 0) { throw "Subgame build failed for $Game; Mesen was not opened." }
+    Write-Output "[2/$totalSteps] Preparing Mesen play profile..."
+    $taskMesen = (& python (Join-Path $PSScriptRoot 'prepare_player.py')) | Select-Object -Last 1
+    if ($LASTEXITCODE -ne 0) { throw 'Mesen setup failed.' }
+    Write-Output "      [PASS] Play profile ready ($taskMesen)"
+
+    if ($PrepareOnly) {
+        Write-Output "[$totalSteps/$totalSteps] Launch Mesen..."
+        Write-Output "      [SKIP] -PrepareOnly set; $playRom prepared without opening Mesen."
+        Write-Output 'RESULT: PASS'
+        return
     }
 
-    if (!(Test-Path -LiteralPath $builtRom)) { throw "ROM missing: $builtRom" }
-    New-Item -ItemType Directory -Force -Path $playDir | Out-Null
-    Copy-Item -LiteralPath $builtRom -Destination $playRom -Force
+    Write-Output "[$totalSteps/$totalSteps] Launching Mesen..."
+    Start-Process -FilePath $taskMesen -ArgumentList ('"' + $playRom + '"') -WorkingDirectory (Split-Path -Parent $taskMesen) -WindowStyle Normal
+    Write-Output "      [PASS] Opened $(Split-Path -Leaf $playRom) in Mesen"
+    Write-Output 'RESULT: PASS'
+} catch {
+    Write-Output "      [FAIL] $($_.Exception.Message)"
+    Write-Output 'RESULT: FAIL'
+    throw
 }
-
-$taskMesen = (& python (Join-Path $PSScriptRoot 'prepare_player.py')) | Select-Object -Last 1
-if ($LASTEXITCODE -ne 0) { throw 'Mesen setup failed.' }
-
-if ($PrepareOnly) {
-    Write-Output "Prepared $playRom without opening Mesen."
-    return
-}
-
-Start-Process -FilePath $taskMesen -ArgumentList ('"' + $playRom + '"') -WorkingDirectory (Split-Path -Parent $taskMesen) -WindowStyle Normal

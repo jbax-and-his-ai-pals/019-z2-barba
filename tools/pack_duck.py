@@ -563,11 +563,15 @@ def build_standalone(
     build_number: int | None = None,
 ) -> Path:
     """Wrap Villager Hunt in a standalone 256KB PRG + 32KB CHR ROM (Mapper 176 or MMC3)."""
-    from build_history import HISTORY_FILE, next_subgame_build_number, record_subgame_build
-    import hashlib
-    record_this = build_number is None
     if build_number is None:
-        build_number = next_subgame_build_number(HISTORY_FILE, 'duck')
+        from build_history import HISTORY_FILE, build_subgame_if_changed
+        build_subgame_if_changed(
+            HISTORY_FILE, 'duck', mapper,
+            lambda bnum: build_standalone(out_path, duck_path, z2_path, mapper=mapper, build_number=bnum).read_bytes(),
+            out_path,
+            compat=(mapper == 'mmc3'),
+        )
+        return out_path
     duck_bytes = duck_path.read_bytes()
     z2_bytes = z2_path.read_bytes()
     prg256, chr_data = _build_villager_hunt_banks(
@@ -583,8 +587,6 @@ def build_standalone(
     rom_bytes = bytes(hdr) + prg256 + chr_data
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_bytes(rom_bytes)
-    if record_this:
-        record_subgame_build(HISTORY_FILE, 'duck', build_number, mapper, out_path, hashlib.sha256(rom_bytes).hexdigest())
     return out_path
 
 

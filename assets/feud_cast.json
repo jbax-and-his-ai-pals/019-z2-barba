@@ -315,7 +315,7 @@
       "pal_slot": 3,
       "mapping": "312",
       "outline": true,
-      "sprite_type": "full"
+      "sprite_type": "top_half"
     },
     {
       "id": "z2_fatwoman",
@@ -495,7 +495,7 @@
       "pal_slot": 1,
       "mapping": "321",
       "outline": true,
-      "sprite_type": "full"
+      "sprite_type": "top_half"
     },
     {
       "id": "z2_lizalfos",
@@ -505,7 +505,7 @@
       "pal_slot": 1,
       "mapping": "321",
       "outline": true,
-      "sprite_type": "full"
+      "sprite_type": "top_half"
     },
     {
       "id": "z2_fokkeru",
@@ -545,7 +545,7 @@
       "pal_slot": 2,
       "mapping": "321",
       "outline": true,
-      "sprite_type": "full"
+      "sprite_type": "top_half"
     }
   ]
 }

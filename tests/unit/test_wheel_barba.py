@@ -99,6 +99,16 @@ class WheelBarbaTests(unittest.TestCase):
         prize_bank = prg[2 * 8192 : 3 * 8192]
         self.assertNotEqual(prize_bank, b'\xFF' * 8192)
 
+        # Prize-selection streaming helper ($C264 -> $FCxx) must return to $C2D7 (DEC $CD),
+        # never $C2D4/$C2D5 (DEX; BNE $C266, which branches into JMP $FCxx when R6 != 0).
+        b0_off = 28 * 8192
+        jmp_c264 = prg[b0_off + (0xC264 - 0x8000) : b0_off + (0xC267 - 0x8000)]
+        self.assertEqual(jmp_c264[0], 0x4C)
+        stream_addr = jmp_c264[1] | (jmp_c264[2] << 8)
+        stream_slice = prg[b0_off + (stream_addr - 0x8000) : b0_off + (stream_addr - 0x8000) + 0x40]
+        self.assertIn(bytes([0x4C, 0xD7, 0xC2]), stream_slice)
+        self.assertNotIn(bytes([0x4C, 0xD4, 0xC2]), stream_slice)
+
         # Bank 3 $CD48 ("FORTUNE" -> "BARBA") title audio patch
         wav_path = ROOT / 'assets' / 'wheel_barba_title.wav'
         if wav_path.exists():

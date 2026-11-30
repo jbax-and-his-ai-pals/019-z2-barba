@@ -30,11 +30,13 @@ local sawShadowPalette=false
 local sawBlackHurtShadow=false
 local shadowAlwaysBlack=true
 local sawVictory=false
+local sawVanqBanner=false
 local sampledAudio=LABELS and LABELS.RoarAudio
 local fanfareEnd,roarStart,roarTail,endingStart
 local roarStarts=0
 local roarPoseHeld=true
 local roarTrailSeen=false
+local sawPosShake,sawNegShake=false,false
 local standingDuringFanfare=false
 local lastMusic=0
 local lastVoice=0
@@ -170,6 +172,11 @@ emu.addEventCallback(function()
         end
     end
     if sampledAudio and sawVictory and not finished then
+        if LABELS and LABELS.VANQ_STATE and r(LABELS.VANQ_STATE)==3 and r(LABELS.VANQ_BOSS)==7 and r(LABELS.VANQ_BAND_H)==34 and not sawVanqBanner then
+            sawVanqBanner=true
+            local f=assert(io.open(OUTPUT_DIR..'/dark_barba_vanquished.png','wb'))
+            f:write(emu.takeScreenshot());f:close()
+        end
         local music,voice=r(0x07FB),r(0x05EE)
         if r(0x63)==7 then
             if music==0x20 and r(0x05FA)==0x1B then
@@ -189,6 +196,8 @@ emu.addEventCallback(function()
                 local y=r(0x218)
                 local near=trailSlots().near
                 roarTrailSeen=roarTrailSeen or y<0xF0 and r(0x6518)==y and r(0x6519)==0x35 and near~=nil and r(near)==y
+                local shake=r(0x64FA)
+                if shake>0 and shake<128 then sawPosShake=true elseif shake>=128 then sawNegShake=true end
             end
         end
         if r(0x076C)==3 then endingStart=frame end
@@ -224,6 +233,7 @@ emu.addEventCallback(function()
         check(tilesMatch,'DarkBarbaTiles matches BarbaTallTiles across all 117 tile bytes')
         check(sawVictory,'Dark Link defeat triggered victory phase ($63 >= 4)')
         if sampledAudio then
+            check(sawVanqBanner,'Dark Barba defeat banner displayed (VANQ_BOSS=7, VANQ_BAND_H=34)')
             report:write(string.format('fanfare end=%s roar start=%s buffered tail=%s ending start=%s\n',
                 tostring(fanfareEnd),tostring(roarStart),tostring(roarTail),tostring(endingStart)))
             check(standingDuringFanfare,'Barba stands during the Triforce fanfare')
@@ -231,6 +241,7 @@ emu.addEventCallback(function()
                 'Full roar starts once on the first audio tick after the fanfare')
             check(roarStart and roarPoseHeld,'Barba raises his head and torso throughout the roar')
             check(roarTrailSeen,'Triforce roar draws the rounded bend and lowered tail')
+            check(sawPosShake and sawNegShake and r(0x64FA)==0,string.format('Triforce roar shakes the screen and restores X=0 afterward (pos=%s neg=%s x=%d)', tostring(sawPosShake), tostring(sawNegShake), r(0x64FA)))
             check(roarTail and endingStart==roarTail+1 and lastVoice==0,
                 'Zelda awakening starts after the buffered roar tail')
         end

@@ -46,7 +46,7 @@ emu.addMemoryCallback(function()
         -- STA $2001 writes on its 4th cycle (+9..12 dots); require write cycle in HBlank (256..340).
         if dot+9<256 or dot+12>340 then sawHblankMaskWrite=false end
     end
-end,emu.callbackType.exec,0xC197)
+end,emu.callbackType.exec,LABELS.SoulsVanqIrq7 and 0xC199 or 0xC197)
 
 emu.addEventCallback(function()
     local b=newGameInput(frame)
@@ -144,26 +144,26 @@ emu.addEventCallback(function()
         w(0x568,6);w(0x56B,7);w(0x56C,2);w(0x701,0);w(0x75C,1);w(0x704,0)
         w(0x736,0);w(0x73D,0);w(0x726,1)
     end
-    if frame>=1790 and frame<1990 and r(0x736)==11 and r(0xB6)==1 and r(0xA1)==0x23 and (r(0x0505)>0 or r(0x63)<3) then
+    if frame>=1790 and frame<2250 and r(0x736)==11 and r(0xB6)==1 and r(0xA1)==0x23 and r(0x63)==3 and r(0x0505)>0 then
         if r(0x64D7)>=2 and r(0x64E4 + r(0x64D7) - 1)==0 then
             sawDarkBarbaLetterbox=true
         end
     end
-    if frame==1990 then
+    if frame==2250 then
         check(sawDarkBarbaLetterbox,string.format('Dark Barba entrance enables bottom letterbox bar (b6=%d a1=%02X p63=%d p505=%d cnt=%d)',
             r(0xB6),r(0xA1),r(0x63),r(0x0505),r(0x64D7)))
     end
 
     -- Phase 6: Ending letterbox ($0736=8, $076C=3, $0726=0)
-    if frame==2000 then
+    if frame==2260 then
         w(0x736,0x08);w(0x76C,0x03);w(0x726,0x00)
     end
-    if frame>=2001 and frame<=2020 then
+    if frame>=2261 and frame<=2280 then
         if r(0x64D7)==1 and r(0x64D8)==215 and r(0x64E4)==0 then
             sawEndingLetterbox=true
         end
     end
-    if frame==2020 then
+    if frame==2280 then
         check(sawEndingLetterbox,'ending enables bottom letterbox bar at line 215')
         check(sawHud31,'HUD split fires on scanline 31')
         check(sawHblankMaskWrite,string.format('tinted/letterbox $2001 writes land in HBlank (dots %d..%d)',minDot,maxDot))

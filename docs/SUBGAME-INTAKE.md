@@ -2,7 +2,7 @@
 
 This repo builds two connected things:
 1. **Barba Edition**: a Zelda II ROM hack (`NES 2.0 Mapper 176` / FK23C) starring the Palace 6 dragon **Barba** in a Barba/Link swap.
-2. **Subgame ROM Hacks**: a series of NES subgames (such as *Where's Waldo?*, *Friday the 13th*, and planned *Duck Hunt*) accessible **both** through audited, non-quest town doors/hooks in Zelda II **and** as standalone NES ROMs.
+2. **Subgame ROM Hacks**: a series of NES subgames (active v2.0 roster: *Where's Barba?*, *Barba's Beef*, *Barba Kong*, *Villager Hunt*, and *Wheel of Barba*; post-2.0 candidates archived in `archive/subgames/`) accessible **both** through audited, non-quest town doors/hooks in Zelda II **and** as standalone NES ROMs (Flagship Mapper 176 + MMC3 Compat Mapper 4). See [`docs/PROJECT-MAP.md`](PROJECT-MAP.md).
 
 ## Design Premise (Thematic Crossover)
 Each subgame propagates the **Barba/Link swap trope** into another classic NES game while **preserving the guest game's core gameplay**:

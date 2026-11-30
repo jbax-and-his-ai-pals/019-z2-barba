@@ -29,8 +29,8 @@ window.TITLE_REVIEW_DATA = {
       "id": "waldo",
       "name": "Where's Barba?",
       "original": "Where's Waldo? (THQ / Bethesda)",
-      "build_number": 35,
-      "status_label": "Build #35",
+      "build_number": 74,
+      "status_label": "Build #74",
       "summary": "Postcard title screen with THERE'S BARBA! banner, peeking Barba stamp, and bottom-right build number.",
       "screens": [
         {
@@ -42,7 +42,7 @@ window.TITLE_REVIEW_DATA = {
             "caption": "Vanilla WHERE'S WALDO? postcard title screen"
           },
           "ours": {
-            "label": "Build #35",
+            "label": "Build #74",
             "img": "previews/titles/waldo_modded_title.png",
             "caption": "THERE'S BARBA! postcard title screen with build number"
           }

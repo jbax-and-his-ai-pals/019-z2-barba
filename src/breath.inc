@@ -96,7 +96,14 @@ BarbaProjectiles:
 @native:
     jsr $9878
 @extra:
+    lda EXTRA_READY
+    cmp #$01
+    bne @do_extra
+    lda EXTRA_LIVE
+    beq @after_extra
+@do_extra:
     jsr BarbaExtraUpdate
+@after_extra:
     lda VOLLEY_SLOT
     ora VOLLEY_SLOT+1
     ora EXTRA_LIVE
@@ -183,7 +190,7 @@ BarbaLoadOk:
     lda $01
     beq @allow
     lda $00
-    cmp #$04
+    cmp #$03
     bcc @total
     lda $01
     cmp #$02
@@ -362,6 +369,10 @@ BarbaBurstAllowed:
     ora $0726
     ora $DE
     bne @no
+.ifdef SOULS_BOSS_METER
+    lda VANQ_STATE
+    bne @no
+.endif
     lda $0728
     cmp #LAIR_CONTROL_LOCK
     bne :+

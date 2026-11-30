@@ -11,25 +11,21 @@ if str(_TOOLS_DIR) not in sys.path:
     sys.path.insert(0, str(_TOOLS_DIR))
 
 from bps import write_bps
-from build_history import HISTORY_FILE, next_subgame_build_number, record_subgame_build
-import hashlib
+from build_history import HISTORY_FILE, build_subgame_if_changed
 
 ROOT = _TOOLS_DIR.parent
 DEFAULT_OUT_DIR = ROOT / 'play' / 'compat' / 'nes'
 
 # Subgames that run on standard Mapper 4 (MMC3) without FK23C ($5FF0/$5FF1) extensions.
-# Excluded (FK23C / Mapper 176 required):
-#   - wheel: AxROM 32 KB bankswitching swaps $E000-$FFFF via FK23C $5FF1 outer bank
 MMC3_GAMES: tuple[str, ...] = (
     'dk',
     'duck',
     'feud',
     'waldo',
+    'wheel',
 )
 
-FK23C_ONLY_GAMES: dict[str, str] = {
-    'wheel': 'AxROM $E000-$FFFF 32 KB bankswitching via $5FF1',
-}
+FK23C_ONLY_GAMES: dict[str, str] = {}
 
 
 def build_game_mmc3(game: str, out_dir: Path = DEFAULT_OUT_DIR) -> Path:
@@ -39,35 +35,40 @@ def build_game_mmc3(game: str, out_dir: Path = DEFAULT_OUT_DIR) -> Path:
         raise ValueError(f'{game!r} cannot be built as standard MMC3 ({reason})')
 
     out_dir.mkdir(parents=True, exist_ok=True)
-    build_number = next_subgame_build_number(HISTORY_FILE, game)
     out_path = out_dir / f'{game}-compat.nes'
 
-    if game == 'dk':
-        import pack_dk
-        pack_dk.build_standalone(out_path, ROOT / 'roms/dk.nes', ROOT / 'roms/z2.nes', mapper='mmc3', build_number=build_number)
-    elif game == 'duck':
-        import pack_duck
-        pack_duck.build_standalone(out_path, ROOT / 'roms/duck.nes', ROOT / 'roms/z2.nes', mapper='mmc3', build_number=build_number)
-    elif game == 'feud':
-        import pack_feud
-        pack_feud.build_standalone(
-            out_path,
-            ROOT / 'roms/feud.nes',
-            ROOT / 'roms/z2.nes',
-            ROOT / 'assets/barba.json',
-            mapper='mmc3',
-            build_number=build_number,
-        )
-    elif game == 'waldo':
-        import build_waldo
-        built = build_waldo.build(count_build=False, build_number=build_number, write_play=False)
-        shutil.copyfile(built, out_path)
+    def _build_bytes(bnum: int) -> bytes:
+        if game == 'dk':
+            import pack_dk
+            pack_dk.build_standalone(out_path, ROOT / 'roms/dk.nes', ROOT / 'roms/z2.nes', mapper='mmc3', build_number=bnum)
+        elif game == 'duck':
+            import pack_duck
+            pack_duck.build_standalone(out_path, ROOT / 'roms/duck.nes', ROOT / 'roms/z2.nes', mapper='mmc3', build_number=bnum)
+        elif game == 'feud':
+            import pack_feud
+            pack_feud.build_standalone(
+                out_path,
+                ROOT / 'roms/feud.nes',
+                ROOT / 'roms/z2.nes',
+                ROOT / 'assets/barba.json',
+                mapper='mmc3',
+                build_number=bnum,
+            )
+        elif game == 'waldo':
+            import build_waldo
+            out_path.write_bytes(build_waldo.patch_waldo(build_number=bnum))
+        elif game == 'wheel':
+            import pack_wheel
+            pack_wheel.build_standalone(out_path, ROOT / 'roms/wheel.nes', ROOT / 'roms/z2.nes', mapper='mmc3', build_number=bnum)
+        return out_path.read_bytes()
 
-    rom = out_path.read_bytes()
+    is_compat = (game != 'waldo') or ('compat' in out_path.as_posix())
+    _build_num, rom, _changed = build_subgame_if_changed(
+        HISTORY_FILE, game, 'mmc3', _build_bytes, out_path, compat=is_compat,
+    )
     mapper_num = (rom[6] >> 4) | (rom[7] & 0xF0)
     if mapper_num != 4:
         raise AssertionError(f'{out_path}: expected Mapper 4 (MMC3), got Mapper {mapper_num}')
-    record_subgame_build(HISTORY_FILE, game, build_number, 'mmc3', out_path, hashlib.sha256(rom).hexdigest())
     bps_path = (
         ROOT / 'play' / 'compat' / 'bps' / f'{game}-compat.bps'
         if out_dir.resolve() == DEFAULT_OUT_DIR.resolve()
@@ -82,13 +83,38 @@ def build_game_mmc3(game: str, out_dir: Path = DEFAULT_OUT_DIR) -> Path:
     return out_path
 
 
+def build_z2_mmc3(out_dir: Path = DEFAULT_OUT_DIR) -> Path:
+    """Build standalone Zelda II: Barba Edition as a Mapper 4 (MMC3) ROM at <out_dir>/barba-z2-mmc3.nes."""
+    import build as z2_build
+    out_dir.mkdir(parents=True, exist_ok=True)
+    z2_out = ROOT / 'build' / 'z2-mmc3'
+    report = z2_build.build(
+        ROOT / 'roms' / 'z2.nes',
+        z2_out,
+        ROOT / 'assets' / 'roar.wav',
+        waldo_portal=False,
+    )
+    out_path = out_dir / 'barba-z2-mmc3.nes'
+    shutil.copyfile(z2_out / 'barba.nes', out_path)
+    if out_dir.resolve() == DEFAULT_OUT_DIR.resolve():
+        bps_dir = ROOT / 'play' / 'compat' / 'bps'
+        bps_dir.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(z2_out / 'barba.bps', bps_dir / 'barba-z2-mmc3.bps')
+    return out_path
+
+
 def build_all_mmc3(
     games: list[str] | None = None,
     out_dir: Path = DEFAULT_OUT_DIR,
+    *,
+    include_z2: bool = False,
 ) -> list[Path]:
-    """Build all requested (or all supported) MMC3 subgame ROMs into out_dir."""
+    """Build all requested (or all supported) MMC3 subgame ROMs (and optionally standalone Z2) into out_dir."""
     targets = list(MMC3_GAMES) if not games else games
-    return [build_game_mmc3(game, out_dir) for game in targets]
+    built = [build_game_mmc3(game, out_dir) for game in targets]
+    if include_z2:
+        built.append(build_z2_mmc3(out_dir))
+    return built
 
 
 def main() -> None:
@@ -99,10 +125,11 @@ def main() -> None:
         choices=MMC3_GAMES,
         help='Subgame to build (repeatable; defaults to all MMC3-compatible subgames)',
     )
+    parser.add_argument('--with-z2', action='store_true', help='Also build standalone barba-z2-mmc3.nes/.bps')
     parser.add_argument('--out-dir', type=Path, default=DEFAULT_OUT_DIR)
     args = parser.parse_args()
 
-    built = build_all_mmc3(args.game, args.out_dir)
+    built = build_all_mmc3(args.game, args.out_dir, include_z2=args.with_z2)
     for path in built:
         hdr = path.read_bytes()[:16]
         mapper_num = (hdr[6] >> 4) | (hdr[7] & 0xF0)

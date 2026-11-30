@@ -26,24 +26,35 @@
     body {
       margin: 0;
       font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-      background: var(--bg);
+      background:
+        radial-gradient(ellipse 80% 45% at 12% -8%, rgba(255, 107, 53, 0.10), transparent 60%),
+        radial-gradient(ellipse 65% 40% at 90% -4%, rgba(245, 184, 65, 0.06), transparent 55%),
+        var(--bg);
       color: var(--text);
-      line-height: 1.45;
+      line-height: 1.5;
     }
-    .wrap { max-width: 1320px; margin: 0 auto; padding: 24px 18px 64px; }
+    h1, h2, h3 { text-wrap: balance; }
+    .wrap { max-width: 1320px; margin: 0 auto; padding: 26px 20px 68px; }
     header {
       display: flex; flex-wrap: wrap; gap: 16px; justify-content: space-between; align-items: flex-end;
-      border-bottom: 1px solid var(--border); padding-bottom: 18px; margin-bottom: 20px;
+      border-bottom: 1px solid var(--border); padding-bottom: 18px; margin-bottom: 18px;
+      position: relative;
     }
-    h1 { margin: 0; font-size: 1.75rem; letter-spacing: 0.02em; }
+    header::after {
+      content: ''; position: absolute; left: 0; bottom: -1px; width: 160px; height: 2px;
+      background: linear-gradient(90deg, var(--ember), var(--gold), transparent);
+      border-radius: 2px;
+    }
+    h1 { margin: 0; font-size: 1.85rem; letter-spacing: -0.01em; line-height: 1.15; }
     h1 span { color: var(--ember); }
-    .subtitle { color: var(--muted); font-size: 0.92rem; margin-top: 4px; }
+    .subtitle { color: var(--muted); font-size: 0.92rem; margin-top: 5px; }
+    header .subtitle { max-width: 78ch; }
     .preset-bar, .filter-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
     button, select, input {
       font: inherit; color: var(--text); background: var(--panel-alt);
       border: 1px solid var(--border); border-radius: 8px; padding: 7px 12px;
     }
-    button { cursor: pointer; transition: border-color 0.15s, background 0.15s; }
+    button { cursor: pointer; transition: border-color 0.15s, background 0.15s, transform 0.1s; }
     button:hover { border-color: var(--ember); }
     button.primary { background: var(--ember); border-color: var(--ember); color: #111; font-weight: 600; }
     button.active { border-color: var(--gold); background: #262218; color: var(--gold); }
@@ -53,17 +64,20 @@
       background: linear-gradient(135deg, #171b26 0%, #12151e 100%);
       border: 1px solid var(--border); border-radius: 14px;
       padding: 16px 18px; margin-bottom: 18px;
-      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 18px;
+      display: flex; flex-direction: column; align-items: stretch; gap: 12px;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03), 0 4px 18px rgba(0, 0, 0, 0.22);
     }
-    .stage-title { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--gold); margin-bottom: 6px; }
-    .stage-slots { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
+    .stage-title { font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--gold); margin-bottom: 2px; }
+    .stage-slots { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 14px; align-items: stretch; }
     .stage-slot {
-      display: flex; flex-direction: column; align-items: center; gap: 6px;
+      display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 8px;
       background: #0d1017; border: 1px solid var(--border); border-radius: 10px;
-      padding: 10px 14px; min-width: 118px;
+      padding: 12px 14px; min-width: 0;
+      transition: border-color 0.15s, transform 0.12s;
     }
+    .stage-slot:hover { border-color: rgba(245, 184, 65, 0.55); transform: translateY(-1px); }
     .stage-slot span { font-size: 0.78rem; color: var(--muted); text-align: center; }
-    .stage-slot strong { font-size: 0.82rem; color: var(--text); }
+    .stage-slot strong { font-size: 0.84rem; color: var(--text); text-align: center; }
 
     /* Smooth canvas NES player */
     canvas.nes-canvas {
@@ -206,8 +220,49 @@
     .toast { font-size: 0.84rem; color: var(--green); min-height: 1.2em; }
 
     /* Tabs & Waldo Tile Tagger */
-    .tab-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; border-bottom: 1px solid var(--border); padding-bottom: 12px; }
-    .tab-btn.active { background: var(--ember); border-color: var(--ember); color: #111; font-weight: 700; }
+    .tab-bar {
+      display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 20px;
+    }
+    .tab-bar:not(.tab-bar-grouped) {
+      position: sticky; top: 10px; z-index: 20;
+      background: rgba(18, 22, 31, 0.88);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid var(--border); border-radius: 12px;
+      padding: 6px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+    .tab-bar:not(.tab-bar-grouped) .tab-btn {
+      border-color: transparent; background: transparent;
+      font-size: 0.88rem; padding: 7px 13px; border-radius: 8px;
+    }
+    .tab-bar:not(.tab-bar-grouped) .tab-btn:hover {
+      background: rgba(255, 255, 255, 0.05); border-color: rgba(255, 107, 53, 0.45);
+    }
+    .tab-bar.tab-bar-grouped { flex-direction: column; flex-wrap: nowrap; gap: 10px; border-bottom: none; padding-bottom: 0; }
+    .tab-group-card {
+      background: linear-gradient(135deg, #171b26 0%, #12151e 100%);
+      border: 1px solid var(--border); border-radius: 12px;
+      padding: 12px 14px; display: flex; flex-direction: column; gap: 9px;
+    }
+    .tab-group-card.tab-group-local {
+      border: 1.5px dashed var(--local-border);
+      border-left: 5px solid var(--local-accent);
+      background: linear-gradient(135deg, var(--local-bg) 0%, var(--panel) 55%);
+    }
+    .tab-group-title {
+      font-size: 0.75rem; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.08em; color: var(--gold);
+    }
+    .tab-group-card.tab-group-local .tab-group-title { color: var(--local-text); }
+    .tab-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .tab-btn.active {
+      background: var(--ember); border-color: var(--ember); color: #111; font-weight: 700;
+      box-shadow: 0 2px 10px rgba(255, 107, 53, 0.30);
+    }
+    .tab-bar:not(.tab-bar-grouped) .tab-btn.active {
+      background: var(--ember); border-color: var(--ember); color: #111;
+    }
     .hidden { display: none !important; }
     .waldo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin-top: 14px; }
     .waldo-card {
@@ -460,60 +515,289 @@
     .z2str-notes { font-size: 0.74rem; color: var(--muted); font-style: italic; }
 
     /* Overview / Landing Tab */
-    .overview-grid { display: grid; gap: 18px; }
+    .overview-grid { display: grid; gap: 20px; }
     .overview-hero {
-      background: linear-gradient(135deg, rgba(255, 107, 53, 0.12) 0%, #171b26 52%, #12151e 100%);
-      border: 1px solid var(--border); border-radius: 14px;
-      padding: 20px 22px; display: grid; gap: 12px;
+      background: linear-gradient(135deg, rgba(255, 107, 53, 0.13) 0%, #171b26 52%, #12151e 100%);
+      border: 1px solid rgba(255, 107, 53, 0.25); border-radius: 16px;
+      padding: 22px 24px; display: grid; gap: 16px;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 8px 28px rgba(0, 0, 0, 0.25);
     }
     .overview-hero-head {
       display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
     }
-    .overview-hero h2 { margin: 0; font-size: 1.35rem; color: var(--text); border: none; padding: 0; }
+    .overview-hero h2 { margin: 0; font-size: 1.3rem; color: var(--text); border: none; padding: 0; }
     .overview-hero h2 span { color: var(--ember); }
     .overview-lead { margin: 0; color: var(--muted); font-size: 0.95rem; max-width: 82ch; }
     .overview-bullets {
       display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-      gap: 12px; margin-top: 4px;
+      gap: 12px; margin-top: 2px;
     }
     .overview-pill-box {
-      background: #11151f; border: 1px solid var(--border); border-radius: 10px;
-      padding: 12px 14px; display: flex; flex-direction: column; gap: 5px;
+      background: #11151f; border: 1px solid var(--border);
+      border-top: 2px solid rgba(245, 184, 65, 0.45); border-radius: 10px;
+      padding: 13px 15px; display: flex; flex-direction: column; gap: 5px;
+      transition: border-color 0.15s, transform 0.12s;
     }
-    .overview-pill-box strong { color: var(--gold); font-size: 0.88rem; }
-    .overview-pill-box span { color: var(--muted); font-size: 0.82rem; }
+    .overview-pill-box:hover { border-color: rgba(245, 184, 65, 0.7); transform: translateY(-1px); }
+    .overview-pill-box strong { color: var(--gold); font-size: 0.9rem; }
+    .overview-pill-box span { color: var(--muted); font-size: 0.83rem; line-height: 1.45; }
+    .overview-pill-box .overview-pill-sub { color: var(--amber); font-size: 0.74rem; font-weight: 600; margin-top: -2px; }
     .overview-releases {
-      background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
-      padding: 18px 20px; display: grid; gap: 12px;
+      background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
+      padding: 20px 22px; display: grid; gap: 14px;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03), 0 4px 18px rgba(0, 0, 0, 0.18);
     }
     .overview-releases h2 {
-      margin: 0; font-size: 1.05rem; color: var(--gold);
-      border-bottom: 1px solid var(--border); padding-bottom: 8px;
+      margin: 0; font-size: 1.08rem; color: var(--gold);
+      border-bottom: 1px solid var(--border); padding-bottom: 9px;
+    }
+    .overview-notice-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1.45fr) minmax(460px, 1fr);
+      gap: 12px;
+      align-items: stretch;
+    }
+    @media (max-width: 960px) {
+      .overview-notice-row { grid-template-columns: 1fr; }
     }
     .overview-notice {
-      background: rgba(244, 162, 97, 0.10); border: 1px solid rgba(244, 162, 97, 0.42);
-      border-radius: 10px; padding: 11px 14px; font-size: 0.86rem; color: var(--text);
+      background: rgba(244, 162, 97, 0.12);
+      border: 1px solid rgba(244, 162, 97, 0.5);
+      border-left: 4px solid var(--amber);
+      border-radius: 10px; padding: 13px 16px; font-size: 0.88rem; line-height: 1.5;
+      color: var(--text);
     }
     .overview-notice strong { color: var(--amber); }
+    .overview-notice-list {
+      margin: 6px 0 0; padding-left: 18px; display: grid; gap: 4px;
+    }
+    .overview-notice-list code { color: var(--cyan); }
+    .ai-disclosure {
+      background: linear-gradient(135deg, rgba(91, 192, 235, 0.08) 0%, #151923 55%, #12151e 100%);
+      border: 1px solid rgba(91, 192, 235, 0.35);
+      border-left: 4px solid var(--cyan);
+      border-radius: 14px;
+      padding: 20px 22px;
+      display: grid;
+      gap: 14px;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03), 0 4px 18px rgba(0, 0, 0, 0.2);
+    }
+    .ai-disclosure-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 10px;
+    }
+    .ai-disclosure-head h2 {
+      margin: 0;
+      font-size: 1.08rem;
+      color: var(--cyan);
+      border: none;
+      padding: 0;
+    }
+    .ai-disclosure-lead {
+      margin: 0;
+      font-size: 0.9rem;
+      color: var(--text);
+      line-height: 1.55;
+      max-width: 92ch;
+    }
+    .ai-disclosure-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 12px;
+    }
+    .ai-disclosure-item {
+      background: #11151f;
+      border: 1px solid var(--border);
+      border-top: 2px solid rgba(91, 192, 235, 0.45);
+      border-radius: 10px;
+      padding: 13px 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .ai-disclosure-item strong {
+      color: var(--gold);
+      font-size: 0.88rem;
+    }
+    .ai-disclosure-item p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.82rem;
+      line-height: 1.48;
+    }
+    .ai-disclosure-item code {
+      color: var(--cyan);
+    }
+    .ai-disclosure-foot {
+      font-size: 0.8rem;
+      color: var(--muted);
+      line-height: 1.5;
+      border-top: 1px solid var(--border);
+      padding-top: 10px;
+    }
     .overview-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
     .btn-link {
       display: inline-flex; align-items: center; gap: 6px; text-decoration: none;
       font-size: 0.86rem; font-weight: 600; padding: 8px 14px; border-radius: 8px;
       background: var(--panel-alt); color: var(--text); border: 1px solid var(--border);
-      transition: border-color 0.15s, background 0.15s;
+      transition: border-color 0.15s, background 0.15s, transform 0.1s;
     }
-    .btn-link:hover { border-color: var(--ember); }
+    .btn-link:hover { border-color: var(--ember); transform: translateY(-1px); }
     .btn-link.primary { background: var(--ember); border-color: var(--ember); color: #111; }
     .overview-specs {
-      display: flex; flex-wrap: wrap; gap: 14px; font-size: 0.8rem; color: var(--muted);
+      display: flex; flex-wrap: wrap; gap: 10px 18px; font-size: 0.82rem; color: var(--muted);
+      padding-top: 4px;
     }
     .overview-specs code { color: var(--cyan); }
     .release-subhead {
-      margin: 4px 0 0; font-size: 0.88rem; font-weight: 700; color: var(--text);
+      margin: 6px 0 0; font-size: 0.88rem; font-weight: 700; color: var(--text);
       text-transform: uppercase; letter-spacing: 0.04em;
     }
+    .release-combined-card {
+      background: linear-gradient(135deg, rgba(255, 107, 53, 0.10) 0%, #11151f 65%);
+      border: 1px solid rgba(255, 107, 53, 0.42); border-radius: 12px;
+      padding: 16px 18px; display: flex; flex-wrap: wrap; align-items: center;
+      justify-content: space-between; gap: 16px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.25);
+    }
+    .release-combined-info {
+      flex: 1 1 340px; min-width: 0; display: flex; flex-direction: column; gap: 7px;
+    }
+    .release-combined-info h3 { margin: 0; font-size: 1.06rem; color: var(--text); }
+    .release-combined-info p { margin: 0; font-size: 0.86rem; color: var(--muted); line-height: 1.5; }
+    .release-game-list {
+      display: grid; grid-template-columns: 1fr; gap: 14px;
+    }
+    .release-game-row {
+      background: #11151f; border: 1px solid var(--border); border-radius: 12px;
+      padding: 14px 16px; display: grid;
+      grid-template-columns: 208px minmax(280px, 1.35fr) minmax(325px, 1fr) auto;
+      grid-template-areas: "thumb info base actions";
+      gap: 12px 14px; align-items: stretch;
+      transition: border-color 0.15s, transform 0.12s;
+    }
+    .release-game-row:hover { border-color: rgba(245, 184, 65, 0.45); transform: translateY(-1px); }
+    .release-game-thumb {
+      width: 256px; height: 240px; flex: 0 0 auto; display: block;
+      border-radius: 8px; border: 1px solid var(--border); background: #000;
+      image-rendering: pixelated; object-fit: contain;
+    }
+    .release-game-row .release-game-thumb {
+      grid-area: thumb; width: 208px; height: 195px;
+    }
+    .release-game-info {
+      grid-area: info; min-width: 0; display: flex; flex-direction: column; gap: 6px;
+      background: #0b0d13; border: 1px solid var(--border); border-radius: 8px; padding: 11px 13px;
+    }
+    .release-game-row .release-base-subcard {
+      grid-area: base; min-width: 0; align-content: start; padding: 11px 13px;
+    }
+    .release-game-head {
+      display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px;
+    }
+    .release-game-head strong { font-size: 0.98rem; color: var(--text); }
+    .release-game-base { font-size: 0.76rem; color: var(--muted); }
+    .release-game-changes { margin: 0; font-size: 0.82rem; color: var(--muted); line-height: 1.45; }
+    .release-game-actions {
+      grid-area: actions; display: flex; flex-direction: column; flex-wrap: wrap; gap: 8px; align-items: stretch;
+    }
+    .release-game-row .release-game-actions {
+      flex-direction: column; align-items: stretch; justify-content: center; min-width: 195px;
+    }
+    .release-explore-btn {
+      font-size: 0.78rem; font-weight: 600;
+      padding: 6px 11px; border-radius: 7px; text-align: center;
+      background: rgba(91, 192, 235, 0.10); color: var(--cyan);
+      border: 1px solid rgba(91, 192, 235, 0.35);
+    }
+    .release-explore-btn:hover { background: rgba(91, 192, 235, 0.18); border-color: var(--cyan); }
+    @media (max-width: 1120px) {
+      .release-game-row {
+        grid-template-columns: 208px minmax(0, 1fr) auto;
+        grid-template-areas: "thumb info actions" "thumb base actions";
+      }
+    }
+    @media (max-width: 820px) {
+      .release-game-row {
+        grid-template-columns: 1fr;
+        grid-template-areas: "thumb" "info" "base" "actions";
+      }
+      .release-game-row .release-game-thumb { width: 256px; height: 240px; margin: 0 auto; }
+    }
+    .release-dl-btn {
+      display: inline-flex; flex-direction: column; align-items: flex-start; gap: 2px;
+      text-decoration: none; padding: 7px 12px; border-radius: 8px;
+      background: var(--panel-alt); color: var(--text); border: 1px solid var(--border);
+      transition: border-color 0.15s, background 0.15s; min-width: 155px;
+    }
+    .release-dl-btn:hover { border-color: var(--ember); }
+    .release-dl-btn.primary {
+      background: var(--ember); border-color: var(--ember); color: #111;
+    }
+    .release-dl-btn.primary .release-dl-meta { color: rgba(17, 17, 17, 0.82); }
+    .release-dl-title { font-size: 0.82rem; font-weight: 700; white-space: nowrap; }
+    .release-dl-meta { font-size: 0.72rem; color: var(--muted); white-space: nowrap; }
+    .release-dl-note {
+      font-size: 0.71rem; line-height: 1.35; margin-top: 2px;
+      color: var(--muted);
+    }
+    .release-dl-btn.primary .release-dl-note { color: rgba(17, 17, 17, 0.85); }
+    .release-dl-btn.is-pending {
+      opacity: 0.62; cursor: not-allowed; pointer-events: none;
+    }
+    .release-hashes {
+      margin-top: 4px; font-size: 0.74rem; color: var(--muted);
+    }
+    .release-hashes summary {
+      cursor: pointer; list-style: none; display: inline-flex; align-items: center; gap: 6px;
+      padding: 3px 9px; border-radius: 6px; background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border); transition: border-color 0.15s, color 0.15s;
+    }
+    .release-hashes summary::-webkit-details-marker { display: none; }
+    .release-hashes summary:hover { border-color: var(--cyan); color: var(--text); }
+    .release-hashes summary::before {
+      content: '\25B8'; font-size: 0.72rem; color: var(--cyan); transition: transform 0.15s;
+    }
+    .release-hashes[open] summary::before { transform: rotate(90deg); }
+    .release-hashes summary code { color: var(--cyan); }
+    .release-hashes-body {
+      margin-top: 6px; padding: 8px 10px; border-radius: 8px;
+      background: #0b0d13; border: 1px solid var(--border);
+      display: grid; gap: 4px; font-size: 0.72rem;
+    }
+    .release-hashes-body code { color: var(--cyan); word-break: break-all; }
+    .release-base-subcard {
+      padding: 13px 16px; border-radius: 10px;
+      background: #0b0d13; border: 1px solid var(--border);
+      display: grid; gap: 6px; align-content: start;
+      font-size: 0.78rem; color: var(--muted);
+    }
+    .release-base-subcard-head {
+      display: grid; gap: 2px;
+    }
+    .release-base-subcard-head strong { color: var(--text); font-size: 0.86rem; }
+    .release-base-subcard-rom { color: var(--text); font-size: 0.78rem; font-weight: 600; }
+    .release-base-subcard-spec { font-size: 0.72rem; color: var(--muted); }
+    .release-base-subcard-hashes {
+      display: grid; gap: 3px; font-size: 0.69rem;
+      padding-top: 5px; border-top: 1px solid rgba(42, 49, 66, 0.7);
+    }
+    .release-base-subcard-hashes code { color: var(--cyan); word-break: break-all; }
+    .release-hash-line {
+      display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center;
+      font-size: 0.74rem; color: var(--muted); margin-top: 2px;
+    }
+    .release-hash-line code { color: var(--cyan); word-break: break-all; }
+    .release-compat-note {
+      font-size: 0.78rem; color: var(--amber); margin-top: 2px;
+    }
     .release-zips-grid {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 10px;
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px;
     }
     .release-zip-card {
       background: var(--panel-alt); border: 1px solid var(--border); border-radius: 10px;
@@ -526,36 +810,58 @@
       font-size: 0.76rem; color: var(--muted);
     }
     .release-meta code { color: var(--cyan); }
-    .release-bps-groups { display: grid; gap: 10px; }
-    .release-bps-group-title {
-      font-size: 0.8rem; font-weight: 600; color: var(--amber); margin: 2px 0 4px;
-    }
-    .release-bps-list {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 8px;
-    }
-    .release-bps-row {
-      background: #11151f; border: 1px solid var(--border); border-radius: 8px;
-      padding: 9px 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px;
-    }
-    .release-bps-info { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-    .release-bps-info strong { font-size: 0.85rem; color: var(--text); }
-    .release-bps-info span { font-size: 0.75rem; color: var(--muted); }
-    .release-bps-info code { color: var(--cyan); font-size: 0.75rem; }
     .btn-link.is-pending {
       opacity: 0.62; cursor: not-allowed; pointer-events: none;
     }
-    .overview-nav-grid {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px;
+
+    /* Release Notes Tab */
+    .rn-release { gap: 14px; }
+    .rn-release-head {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
+      border-bottom: 1px solid var(--border); padding-bottom: 10px;
     }
-    .overview-nav-card {
+    .rn-release-title-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+    .rn-release-title-row h2 { border: none; padding: 0; margin: 0; font-size: 1.2rem; color: var(--text); }
+    .rn-version {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.92rem; font-weight: 700; color: var(--ember);
+      background: rgba(255, 107, 53, 0.14); border: 1px solid rgba(255, 107, 53, 0.4);
+      border-radius: 8px; padding: 3px 9px;
+    }
+    .rn-release-meta { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .rn-date { font-size: 0.82rem; color: var(--muted); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    .rn-count-pill, .rn-tag {
+      font-size: 0.74rem; color: var(--muted); background: var(--panel-alt);
+      border: 1px solid var(--border); border-radius: 999px; padding: 2px 9px;
+    }
+    .rn-count-pill { color: var(--gold); border-color: rgba(245, 184, 65, 0.35); }
+    .rn-summary { margin: 0; color: var(--muted); font-size: 0.9rem; max-width: 96ch; }
+    .rn-groups {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 12px;
+    }
+    .rn-group {
       background: var(--panel-alt); border: 1px solid var(--border); border-radius: 10px;
-      padding: 13px 14px; display: flex; flex-direction: column; justify-content: space-between; gap: 10px;
-      transition: border-color 0.15s;
+      padding: 12px 14px; display: flex; flex-direction: column; gap: 8px;
     }
-    .overview-nav-card:hover { border-color: var(--gold); }
-    .overview-nav-card h3 { margin: 0 0 4px; font-size: 0.96rem; color: var(--text); }
-    .overview-nav-card p { margin: 0; font-size: 0.81rem; color: var(--muted); }
-    .overview-jump { align-self: flex-start; font-size: 0.78rem; padding: 5px 10px; }
+    .rn-group-head {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      border-bottom: 1px solid rgba(42, 49, 66, 0.8); padding-bottom: 6px;
+    }
+    .rn-group-head h3 { margin: 0; font-size: 0.94rem; color: var(--gold); }
+    .rn-count {
+      font-size: 0.74rem; color: var(--muted); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      background: var(--bg); border: 1px solid var(--border); border-radius: 999px; padding: 1px 7px;
+    }
+    .rn-list { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; }
+    .rn-list li { font-size: 0.84rem; color: var(--muted); line-height: 1.45; }
+    .rn-list li strong { color: var(--text); font-weight: 600; }
+    .rn-preview {
+      margin: 2px 0 4px; padding: 6px; border-radius: 8px;
+      background: #0b0d13; border: 1px solid var(--border);
+      display: flex; flex-direction: column; align-items: center; gap: 5px;
+    }
+    .rn-preview-canvas { width: 100%; max-width: 320px; }
+    .rn-preview figcaption { font-size: 0.74rem; color: var(--muted); text-align: center; }
   </style>
 </head>
 <body>
@@ -570,28 +876,21 @@
 
     {{LOCAL_STATE_BAR}}
 
-    <nav class="tab-bar" aria-label="Workspace Views">
-      <button type="button" class="tab-btn active" data-tab="overview">Overview</button>
-      <button type="button" class="tab-btn" data-tab="fe">{{FE_TAB_LABEL}}</button>
+    <nav class="tab-bar{{TAB_BAR_EXTRA_CLASS}}" aria-label="Workspace Views">
 {{WORKSPACE_TABS}}
-      <button type="button" class="tab-btn" data-tab="titles">{{TITLES_TAB_LABEL}}</button>
     </nav>
 
     <div id="view-overview" class="overview-grid">
       <section class="overview-hero" aria-label="Project Summary">
         <div class="overview-hero-head">
-          <h2>Zelda II: <span>Barba Edition</span></h2>
+          <h2>Overview</h2>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <span class="badge b-coupled">NES 2.0 Mapper 176 (Dev)</span>
+            <span class="badge b-coupled">NES 2.0 Mapper 176</span>
+            <span class="badge b-toggleable">MMC3 Compat Available</span>
             <span class="badge b-built">5-Subgame Arcade</span>
           </div>
         </div>
-        <p class="overview-lead">
-          Play as <strong>Barba</strong>, the Palace 6 dragon, across <em>Zelda II: The Adventure of Link</em>.
-          Hyrule&apos;s map, palace order, and item gates remain familiar, while 24&times;48 dragon movement,
-          five-shot diagonal fire breath, dragon spells, fleeing/burning townsfolk, animated scenery, and a
-          playable crossover arcade transform how you explore.
-        </p>
+        {{HERO_COMBINED_CARD}}
         <div class="overview-bullets">
           <div class="overview-pill-box">
             <strong>Dragon Combat &amp; Spells</strong>
@@ -603,82 +902,75 @@
           </div>
           <div class="overview-pill-box">
             <strong>Crossover Subgame Arcade</strong>
+            <span class="overview-pill-sub">Not available in Compat version</span>
             <span>Discover and play 5 Barba-fied NES classics from Hyrule portals &amp; Rauru&apos;s Arcade &mdash; or as standalone <code>-compat</code> MMC3 ROMs.</span>
           </div>
         </div>
+        <div class="overview-notice-row">
+          {{RELEASE_NOTICE}}
+          {{BASE_ROM_VERIFICATION}}
+        </div>
       </section>
 
-      <section class="overview-releases" aria-label="Releases and Patching">
-        <h2>Release Files &amp; Patching</h2>
-        {{RELEASE_NOTICE}}
-        {{RELEASE_DOWNLOADS}}
+      <section class="ai-disclosure" aria-label="AI Transparency and Development Disclosure">
+        <div class="ai-disclosure-head">
+          <h2>AI Transparency &amp; Development Disclosure</h2>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <span class="badge b-built">Human-Directed</span>
+            <span class="badge b-toggleable">AI-Assisted Engineering</span>
+            <span class="badge b-planned">Local ROM Art Extraction</span>
+          </div>
+        </div>
+        <p class="ai-disclosure-lead">
+          <strong>Barba I &mdash; The Adventure of Barba</strong> is a human-directed, AI-assisted NES ROM hack.
+          Every game design choice, comedic beat, scope decision, and visual sign-off was directed and playtested by a human producer, while AI coding agents assisted with 6502 assembly, Python build/asset tooling, automated emulator verification, and this web dashboard.
+        </p>
+        <div class="ai-disclosure-grid">
+          <div class="ai-disclosure-item">
+            <strong>6502 Assembly &amp; Mapper Architecture</strong>
+            <p>AI assisted in writing and refactoring 6502 hooks, MMC3 scanline IRQ routines, 24&times;48 dragon physics, town reactions, and subgame patches on top of Trax&apos;s Zelda II disassembly (FiendsOfTheElements fork) and NESdev documentation.</p>
+          </div>
+          <div class="ai-disclosure-item">
+            <strong>Build Pipeline &amp; ROM-Derived Art</strong>
+            <p>AI helped author the Python build system (<code>tools/build.py</code>), guarded ROM overlay patching, <code>.bps</code> generation, and asset recipes. Most character and scenery art is extracted at build time from clean local ROMs rather than generated from scratch; custom sprite, title, and audio assets were crafted under human direction.</p>
+          </div>
+          <div class="ai-disclosure-item">
+            <strong>Automated Emulator &amp; Unit Testing</strong>
+            <p>AI authored headless Mesen 2 Lua regression tests and Python unit tests to verify NMI cycle budgets, bank-switching safety, boss fights, town chaos, and subgame transitions across every build.</p>
+          </div>
+          <div class="ai-disclosure-item">
+            <strong>Human Direction &amp; Playtesting</strong>
+            <p>A human producer directed all creative choices, reviewed visual diffs and title screens, and verified gameplay feel in Mesen using curated F-key checkpoint packs before any change was accepted.</p>
+          </div>
+        </div>
+        <details class="release-hashes">
+          <summary>Full breakdown: What was AI-assisted vs. extracted vs. human-authored</summary>
+          <div class="release-hashes-body">
+            <span><strong>AI-assisted code &amp; tooling:</strong> 6502 assembly modules (<code>src/*.inc</code>), Python build/patch/asset scripts (<code>tools/*.py</code>), Lua emulator test scenarios (<code>tests/*.lua</code>), and this presentation dashboard.</span>
+            <span><strong>Extracted from local source ROMs:</strong> Original NES tiles, palettes, music, and base game data are read locally at build time via deterministic recipes; no copyrighted ROM binaries are stored in the repository.</span>
+            <span><strong>Open-source &amp; community foundations:</strong> Built with <code>cc65</code>, <code>Mesen</code>, Trax&apos;s Zelda II disassembly, NESdev Wiki references, and human-reviewed asset definitions (<code>assets/*.json</code>).</span>
+          </div>
+        </details>
+        <div class="ai-disclosure-foot">
+          Unofficial fan project. The original NES games, characters, graphics, music, and game data belong to their respective owners.
+        </div>
+      </section>
+
+      {{RELEASE_DOWNLOADS}}
+
+      <section class="overview-releases" aria-label="Links and Patching Tools">
+        <h2>How to Play &amp; Project Links</h2>
         <div class="overview-actions">
           <a class="btn-link primary" href="https://github.com/jbax-and-his-ai-pals/019-z2-barba/releases/latest" target="_blank" rel="noopener noreferrer">Latest GitHub Release &nearr;</a>
-          <a class="btn-link" href="https://github.com/jbax-and-his-ai-pals/019-z2-barba/releases" target="_blank" rel="noopener noreferrer">All Releases (incl. v1.05) &nearr;</a>
+          <a class="btn-link" href="https://github.com/jbax-and-his-ai-pals/019-z2-barba/releases" target="_blank" rel="noopener noreferrer">All Releases &nearr;</a>
           <a class="btn-link" href="https://github.com/jbax-and-his-ai-pals/019-z2-barba" target="_blank" rel="noopener noreferrer">Source Repository &nearr;</a>
           <a class="btn-link" href="https://github.com/jbax-and-his-ai-pals/019-z2-barba/blob/main/docs/BUILD.md" target="_blank" rel="noopener noreferrer">Build &amp; Patch Guide &nearr;</a>
         </div>
         <div class="overview-specs">
-          <span>Base ROM (Mainline): <strong>USA PRG0 Zelda II (headered)</strong></span>
-          <span>SHA-256: <code>ad8c0fbcf092bf84b48e69fd3964eea4ed91bfe62abc352943d537979782680c</code></span>
           <span>Emulator: <strong>Mesen 2.1.1</strong> (recommended for Mapper 176)</span>
+          <span>Patcher: <strong>Flips</strong> or <strong>RomPatcher.js</strong> (apply <code>.bps</code> to clean headered USA <code>.nes</code> ROMs)</span>
         </div>
         {{OVERVIEW_LOCAL_NOTE}}
-      </section>
-
-      <section class="card" aria-label="Dashboard Guide">
-        <h2>What&apos;s in This Dashboard</h2>
-        <div class="overview-nav-grid">
-          <div class="overview-nav-card">
-            <div>
-              <h3>Zelda 2 Showcase</h3>
-              <p>Side-by-side Vanilla Z2 vs. Barba Edition captures for dragon physics, fire breath, spells, town chaos, scenery, and audio.</p>
-            </div>
-            <button type="button" class="overview-jump" data-jump="fe">Open Zelda 2 Tab &rarr;</button>
-          </div>
-          <div class="overview-nav-card">
-            <div>
-              <h3>Where&apos;s Barba?</h3>
-              <p><em>Where&apos;s Waldo?</em> crossover accessible from Rauru&apos;s Arcade &mdash; hunt Barba across crowded NES scenes.</p>
-            </div>
-            <button type="button" class="overview-jump" data-jump="sub-waldo">Open Where&apos;s Barba? &rarr;</button>
-          </div>
-          <div class="overview-nav-card">
-            <div>
-              <h3>Barba&apos;s Hunt</h3>
-              <p><em>Duck Hunt</em> crossover with fire-breathing Barba, Link&apos;s laugh, and custom NES biomes.</p>
-            </div>
-            <button type="button" class="overview-jump" data-jump="sub-duck">Open Barba&apos;s Hunt &rarr;</button>
-          </div>
-          <div class="overview-nav-card">
-            <div>
-              <h3>Barba&apos;s Feud</h3>
-              <p><em>Family Feud</em> crossover pitting Barba&apos;s team against Zelda II&apos;s cast on a custom NES stage.</p>
-            </div>
-            <button type="button" class="overview-jump" data-jump="sub-feud">Open Barba&apos;s Feud &rarr;</button>
-          </div>
-          <div class="overview-nav-card">
-            <div>
-              <h3>Barba&apos;s Wheel</h3>
-              <p><em>Wheel of Fortune</em> crossover featuring custom Wheel of Barba title art, wheel graphics, and puzzles.</p>
-            </div>
-            <button type="button" class="overview-jump" data-jump="sub-wheel">Open Barba&apos;s Wheel &rarr;</button>
-          </div>
-          <div class="overview-nav-card">
-            <div>
-              <h3>Donkey Barba</h3>
-              <p><em>Donkey Kong</em> crossover swapping Barba and Link across classic 25m, 75m, and 100m girders.</p>
-            </div>
-            <button type="button" class="overview-jump" data-jump="sub-dk">Open Donkey Barba &rarr;</button>
-          </div>
-          <div class="overview-nav-card">
-            <div>
-              <h3>All Title Screens</h3>
-              <p>Live 256&times;240 NES title screen comparisons (Vanilla vs. Modded) across Zelda II and every subgame.</p>
-            </div>
-            <button type="button" class="overview-jump" data-jump="titles">Open Title Screens &rarr;</button>
-          </div>
-        </div>
       </section>
     </div>
 
@@ -1059,6 +1351,283 @@
         </div>
       </section>
     </div>
+
+    <div id="view-doublefire" class="hidden">
+      <section class="top-box local-only-card" aria-label="Double Fireball Design Lab Controls">
+        <div class="local-only-banner" role="note">
+          Local Only — Not Published on GitHub Pages
+          <span class="local-sub">Rapidly click any Part A (Front) and Part B (Back) tile below to preview the 2-layer 8x16 combination in real time, tweak offsets/palettes/animation, or paint pixels directly.</span>
+        </div>
+        <div class="row" style="gap:8px;flex-wrap:wrap;">
+          <span style="font-size:0.82rem;color:var(--muted);min-width:54px;">Scene</span>
+          <div id="df-bg-pills" style="display:flex;gap:6px;flex-wrap:wrap;"></div>
+          <label for="df-zoom" style="min-width:38px;margin-left:8px;">Zoom</label>
+          <select id="df-zoom">
+            <option value="4">4x</option>
+            <option value="6">6x</option>
+            <option value="8" selected>8x</option>
+            <option value="10">10x</option>
+            <option value="12">12x</option>
+          </select>
+          <label for="df-speed" style="min-width:42px;">Rate</label>
+          <select id="df-speed">
+            <option value="1">1 fps (slowest)</option>
+            <option value="2">2 fps</option>
+            <option value="4">4 fps</option>
+            <option value="8" selected>8 fps</option>
+            <option value="15">15 fps</option>
+            <option value="30">30 fps (0.5x)</option>
+            <option value="60">60 fps (1x)</option>
+          </select>
+          <button id="df-play" type="button" class="primary">Pause</button>
+          <button id="df-step" type="button">Step +1f</button>
+          <label style="display:inline-flex;align-items:center;gap:6px;min-width:auto;cursor:pointer;">
+            <input id="df-fly" type="checkbox" checked> Flying
+          </label>
+          <label style="display:inline-flex;align-items:center;gap:6px;min-width:auto;cursor:pointer;">
+            <input id="df-stacked" type="checkbox" checked> Double Stack
+          </label>
+          <label style="display:inline-flex;align-items:center;gap:6px;min-width:auto;cursor:pointer;" title="Simulate busy-scanline OAM flicker (Part B alternates on odd frames)">
+            <input id="df-busy-flicker" type="checkbox"> Busy Flicker
+          </label>
+          <label style="display:inline-flex;align-items:center;gap:6px;min-width:auto;cursor:pointer;">
+            <input id="df-grid" type="checkbox"> Grid
+          </label>
+        </div>
+        <div class="toast" id="df-toast" role="status" aria-live="polite"></div>
+      </section>
+
+      <section class="card local-only-card" aria-label="Two-Part Visual Combiner">
+        <div style="width:100%;">
+          <div style="margin-bottom:10px;">
+            <div style="font-size:0.82rem;font-weight:600;color:var(--muted);margin-bottom:6px;">OG Fireball Baseline (Non-Doubled $85, ROM H-Flip + 4f V-Flip)</div>
+            <div style="display:flex;gap:14px;align-items:flex-start;width:100%;">
+              <div style="flex:0 0 auto;">
+                <div style="font-size:0.72rem;color:var(--muted);margin-bottom:3px;">OG In Place</div>
+                <canvas id="df-og-static" style="display:block;border:1px solid var(--border);border-radius:8px;image-rendering:pixelated;"></canvas>
+              </div>
+              <div style="flex:1 1 0;min-width:0;">
+                <div style="font-size:0.72rem;color:var(--muted);margin-bottom:3px;">OG Continuous Stream</div>
+                <canvas id="df-og-preview" style="display:block;border:1px solid var(--border);border-radius:8px;image-rendering:pixelated;"></canvas>
+              </div>
+            </div>
+          </div>
+          <div style="display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:6px;">
+            <span style="font-size:0.82rem;font-weight:600;color:var(--gold);">DOUBLE Live Composite Preview (Stationary + Continuous Stream)</span>
+            <span id="df-active-summary" style="font-size:0.78rem;color:var(--muted);"></span>
+          </div>
+          <div style="display:flex;gap:14px;align-items:flex-start;width:100%;">
+            <div style="flex:0 0 auto;">
+              <div style="font-size:0.72rem;color:var(--muted);margin-bottom:3px;">In Place</div>
+              <canvas id="df-sb-static" style="display:block;border:1px solid var(--border);border-radius:8px;image-rendering:pixelated;"></canvas>
+            </div>
+            <div style="flex:1 1 0;min-width:0;">
+              <div style="font-size:0.72rem;color:var(--muted);margin-bottom:3px;">Continuous Stream</div>
+              <canvas id="df-sb-preview" style="display:block;border:1px solid var(--border);border-radius:8px;image-rendering:pixelated;"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:12px;margin-top:4px;">
+          <div>
+            <div style="font-size:0.82rem;font-weight:600;color:var(--text);margin-bottom:6px;">Part A — Front / Core (click to switch)</div>
+            <div id="df-grid-a" style="display:flex;gap:8px;flex-wrap:wrap;"></div>
+          </div>
+          <div>
+            <div style="font-size:0.82rem;font-weight:600;color:var(--text);margin-bottom:6px;">Part B — Back / Aura / Layer 2 (click to switch)</div>
+            <div id="df-grid-b" style="display:flex;gap:8px;flex-wrap:wrap;"></div>
+          </div>
+        </div>
+
+        <div style="border-top:1px solid var(--border);padding-top:12px;display:flex;flex-direction:column;gap:10px;">
+          <div class="row" style="gap:10px;flex-wrap:wrap;">
+            <span style="font-size:0.82rem;color:var(--muted);min-width:54px;">Pal A</span>
+            <div id="df-pala-pills" style="display:flex;gap:6px;flex-wrap:wrap;"></div>
+            <span style="font-size:0.82rem;color:var(--muted);min-width:44px;margin-left:8px;">Pal B</span>
+            <div id="df-palb-pills" style="display:flex;gap:6px;flex-wrap:wrap;"></div>
+          </div>
+
+          <div class="row" style="gap:10px;flex-wrap:wrap;">
+            <span style="font-size:0.82rem;color:var(--muted);min-width:54px;">Order</span>
+            <div id="df-order-pills" style="display:flex;gap:6px;flex-wrap:wrap;"></div>
+            <button id="df-flip-a" type="button" style="padding:4px 10px;font-size:0.78rem;">Flip A (H)</button>
+            <button id="df-flip-b" type="button" style="padding:4px 10px;font-size:0.78rem;">Flip B (H)</button>
+            <span style="font-size:0.82rem;color:var(--muted);min-width:44px;margin-left:8px;">B dx</span>
+            <div style="display:inline-flex;align-items:center;gap:4px;">
+              <button id="df-dx-dec" type="button" style="padding:4px 9px;">-</button>
+              <span id="df-dx-val" class="mono" style="min-width:26px;text-align:center;">0</span>
+              <button id="df-dx-inc" type="button" style="padding:4px 9px;">+</button>
+            </div>
+            <span style="font-size:0.82rem;color:var(--muted);min-width:34px;margin-left:4px;">B dy</span>
+            <div style="display:inline-flex;align-items:center;gap:4px;">
+              <button id="df-dy-dec" type="button" style="padding:4px 9px;">-</button>
+              <span id="df-dy-val" class="mono" style="min-width:26px;text-align:center;">0</span>
+              <button id="df-dy-inc" type="button" style="padding:4px 9px;">+</button>
+            </div>
+            <button id="df-offset-zero" type="button" style="padding:4px 10px;">0,0</button>
+          </div>
+
+          <div class="row" style="gap:8px;flex-wrap:wrap;">
+            <span style="font-size:0.82rem;color:var(--muted);min-width:54px;">Anim A</span>
+            <div id="df-anima-pills" style="display:flex;gap:6px;flex-wrap:wrap;"></div>
+          </div>
+
+          <div class="row" style="gap:8px;flex-wrap:wrap;">
+            <span style="font-size:0.82rem;color:var(--muted);min-width:54px;">Anim B</span>
+            <div id="df-anim-pills" style="display:flex;gap:6px;flex-wrap:wrap;"></div>
+          </div>
+        </div>
+
+        <div style="border-top:1px solid var(--border);padding-top:12px;display:flex;flex-direction:column;gap:10px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+            <div id="df-sb-palette" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;"></div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button id="df-sb-reset-parts" type="button">Reset Edited Pixels</button>
+              <button id="df-sb-copy-spec" type="button" class="primary">Copy Spec (JSON + ASCII)</button>
+            </div>
+          </div>
+          <div style="display:flex;gap:22px;align-items:flex-start;flex-wrap:wrap;">
+            <div>
+              <div style="font-size:0.78rem;color:var(--muted);margin-bottom:4px;">Edit Part A (8x16) — click/drag</div>
+              <canvas id="df-sb-editor-a" style="cursor:crosshair;border:1px solid var(--border);border-radius:6px;image-rendering:pixelated;"></canvas>
+            </div>
+            <div>
+              <div style="font-size:0.78rem;color:var(--muted);margin-bottom:4px;">Edit Part B (8x16) — click/drag</div>
+              <canvas id="df-sb-editor-b" style="cursor:crosshair;border:1px solid var(--border);border-radius:6px;image-rendering:pixelated;"></canvas>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div id="view-barrel" class="hidden">
+      <section class="top-box local-only-card" aria-label="Barrel Design Lab Controls">
+        <div class="local-only-banner" role="note">
+          Local Only — Not Published on GitHub Pages
+          <span class="local-sub">Iterate on the 16x16 mirrored rolling barrel (Baseline $7E + Wobble $80), test 4-phase V-flip rotation, bounce, and wall-shatter particles, or paint pixels directly.</span>
+        </div>
+        <div class="row" style="gap:8px;flex-wrap:wrap;">
+          <span style="font-size:0.82rem;color:var(--muted);min-width:54px;">Scene</span>
+          <div id="br-bg-pills" style="display:flex;gap:6px;flex-wrap:wrap;"></div>
+          <label for="br-zoom" style="min-width:38px;margin-left:8px;">Zoom</label>
+          <select id="br-zoom">
+            <option value="4">4x</option>
+            <option value="6">6x</option>
+            <option value="8" selected>8x</option>
+            <option value="10">10x</option>
+            <option value="12">12x</option>
+          </select>
+          <label for="br-speed" style="min-width:42px;">Rate</label>
+          <select id="br-speed">
+            <option value="1">1 fps (slowest)</option>
+            <option value="2">2 fps</option>
+            <option value="4">4 fps</option>
+            <option value="8" selected>8 fps</option>
+            <option value="15">15 fps</option>
+            <option value="30">30 fps (0.5x)</option>
+            <option value="60">60 fps (1x)</option>
+          </select>
+          <button id="br-play" type="button" class="primary">Pause</button>
+          <button id="br-step" type="button">Step +1f</button>
+          <button id="br-dir-btn" type="button">Dir: Right &rarr;</button>
+          <label style="display:inline-flex;align-items:center;gap:6px;min-width:auto;cursor:pointer;">
+            <input id="br-roll" type="checkbox" checked> Rolling
+          </label>
+          <label style="display:inline-flex;align-items:center;gap:6px;min-width:auto;cursor:pointer;">
+            <input id="br-bounce" type="checkbox" checked> Bounce (4px)
+          </label>
+          <label style="display:inline-flex;align-items:center;gap:6px;min-width:auto;cursor:pointer;">
+            <input id="br-shatter" type="checkbox" checked> Wall Shatter
+          </label>
+          <label style="display:inline-flex;align-items:center;gap:6px;min-width:auto;cursor:pointer;">
+            <input id="br-grid" type="checkbox"> Grid
+          </label>
+        </div>
+        <div class="toast" id="br-toast" role="status" aria-live="polite"></div>
+      </section>
+
+      <section class="card local-only-card" aria-label="Barrel Visual Combiner">
+        <div style="width:100%;">
+          <div style="margin-bottom:10px;">
+            <div style="font-size:0.82rem;font-weight:600;color:var(--muted);margin-bottom:6px;">Current ROM Barrel ($7E Baseline + $80 Wobble + $88 Shatter)</div>
+            <div style="display:flex;gap:14px;align-items:flex-start;width:100%;">
+              <div style="flex:0 0 auto;">
+                <div style="font-size:0.72rem;color:var(--muted);margin-bottom:3px;">ROM In Place</div>
+                <canvas id="br-og-static" style="display:block;border:1px solid var(--border);border-radius:8px;image-rendering:pixelated;"></canvas>
+              </div>
+              <div style="flex:1 1 0;min-width:0;">
+                <div style="font-size:0.72rem;color:var(--muted);margin-bottom:3px;">ROM Roll &amp; Wall Shatter</div>
+                <canvas id="br-og-preview" style="display:block;border:1px solid var(--border);border-radius:8px;image-rendering:pixelated;"></canvas>
+              </div>
+            </div>
+          </div>
+          <div style="display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:6px;">
+            <span style="font-size:0.82rem;font-weight:600;color:var(--gold);">Barrel Live Preview (In Place + Rolling &amp; Wall Shatter)</span>
+            <span id="br-active-summary" style="font-size:0.78rem;color:var(--muted);"></span>
+          </div>
+          <div style="display:flex;gap:14px;align-items:flex-start;width:100%;">
+            <div style="flex:0 0 auto;">
+              <div style="font-size:0.72rem;color:var(--muted);margin-bottom:3px;">In Place</div>
+              <canvas id="br-sb-static" style="display:block;border:1px solid var(--border);border-radius:8px;image-rendering:pixelated;"></canvas>
+            </div>
+            <div style="flex:1 1 0;min-width:0;">
+              <div style="font-size:0.72rem;color:var(--muted);margin-bottom:3px;">Roll &amp; Wall Shatter</div>
+              <canvas id="br-sb-preview" style="display:block;border:1px solid var(--border);border-radius:8px;image-rendering:pixelated;"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:12px;margin-top:4px;">
+          <div>
+            <div style="font-size:0.82rem;font-weight:600;color:var(--text);margin-bottom:6px;">Baseline Frame (Phases 1 &amp; 3 — click to switch)</div>
+            <div id="br-grid-base" style="display:flex;gap:8px;flex-wrap:wrap;"></div>
+          </div>
+          <div>
+            <div style="font-size:0.82rem;font-weight:600;color:var(--text);margin-bottom:6px;">Wobble Frame (Phases 0 Top / 2 Bottom — click to switch)</div>
+            <div id="br-grid-wobble" style="display:flex;gap:8px;flex-wrap:wrap;"></div>
+          </div>
+        </div>
+
+        <div style="border-top:1px solid var(--border);padding-top:12px;display:flex;flex-direction:column;gap:10px;">
+          <div class="row" style="gap:10px;flex-wrap:wrap;">
+            <span style="font-size:0.82rem;color:var(--muted);min-width:54px;">Palette</span>
+            <div id="br-pal-pills" style="display:flex;gap:6px;flex-wrap:wrap;"></div>
+            <label style="display:inline-flex;align-items:center;gap:6px;min-width:auto;cursor:pointer;margin-left:8px;">
+              <input id="br-pal-shimmer" type="checkbox"> Color Shimmer
+            </label>
+          </div>
+          <div class="row" style="gap:8px;flex-wrap:wrap;">
+            <span style="font-size:0.82rem;color:var(--muted);min-width:54px;">Bounce</span>
+            <div id="br-bounce-pills" style="display:flex;gap:6px;flex-wrap:wrap;"></div>
+            <button id="br-rand-bounce" type="button" style="padding:4px 10px;font-size:0.78rem;">Randomize Hop</button>
+          </div>
+          <div class="row" style="gap:8px;flex-wrap:wrap;">
+            <span style="font-size:0.82rem;color:var(--muted);min-width:54px;">Anim</span>
+            <div id="br-anim-pills" style="display:flex;gap:6px;flex-wrap:wrap;"></div>
+          </div>
+        </div>
+
+        <div style="border-top:1px solid var(--border);padding-top:12px;display:flex;flex-direction:column;gap:10px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+            <div id="br-sb-palette" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;"></div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button id="br-sb-reset-parts" type="button">Reset Edited Pixels</button>
+              <button id="br-sb-copy-spec" type="button" class="primary">Copy Spec (JSON + barrel_rows)</button>
+            </div>
+          </div>
+          <div style="display:flex;gap:22px;align-items:flex-start;flex-wrap:wrap;">
+            <div>
+              <div style="font-size:0.78rem;color:var(--muted);margin-bottom:4px;">Edit Baseline Left Half (8x16, mirrored right) — click/drag</div>
+              <canvas id="br-sb-editor-base" style="cursor:crosshair;border:1px solid var(--border);border-radius:6px;image-rendering:pixelated;"></canvas>
+            </div>
+            <div>
+              <div style="font-size:0.78rem;color:var(--muted);margin-bottom:4px;">Edit Wobble Left Half (8x16, mirrored right) — click/drag</div>
+              <canvas id="br-sb-editor-wobble" style="cursor:crosshair;border:1px solid var(--border);border-radius:6px;image-rendering:pixelated;"></canvas>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
     <!-- DEV_VIEWS_END -->
 
     <div id="view-titles" class="hidden">
@@ -1078,6 +1647,8 @@
     </div>
 
 {{SUBGAME_VIEWS}}
+
+    <div id="view-releases" class="hidden"></div>
   </div>
 
   <script>window.BARBA_DASHBOARD_FLAVOR = "{{FLAVOR}}";</script>
@@ -1086,6 +1657,8 @@
   <script src="title_review_ui.js"></script>
   <script src="{{SUBGAMES_DATA_JS}}"></script>
   <script src="subgames_ui.js"></script>
+  <script src="release_notes_data.js"></script>
+  <script src="release_notes_ui.js"></script>
 {{DEV_SCRIPTS}}
   <script>
 {{LOCAL_STATE_RENDER_JS}}
@@ -1871,8 +2444,13 @@
     applyPreset('barba');
 
     // Tab switching
+    const tabButtons = Array.from(document.querySelectorAll('.tab-btn'));
     const switchTab = tab => {
-      document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+      tabButtons.forEach(b => {
+        const isActive = b.dataset.tab === tab;
+        b.classList.toggle('active', isActive);
+        b.setAttribute('aria-selected', isActive ? 'true' : 'false');
+      });
       document.querySelectorAll('[id^="view-"]').forEach(el => el.classList.toggle('hidden', el.id !== `view-${tab}`));
       if (tab === 'fe') {
         ensureTicking();
@@ -1885,14 +2463,26 @@
       }
       window.dispatchEvent(new CustomEvent('barba:tab', { detail: { tab } }));
     };
-    document.querySelectorAll('.tab-btn').forEach(btn => {
+    tabButtons.forEach((btn, idx) => {
+      btn.setAttribute('role', 'tab');
+      btn.setAttribute('aria-selected', btn.classList.contains('active') ? 'true' : 'false');
       btn.onclick = () => switchTab(btn.dataset.tab);
+      btn.addEventListener('keydown', e => {
+        if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+        e.preventDefault();
+        const next = tabButtons[(idx + (e.key === 'ArrowRight' ? 1 : -1) + tabButtons.length) % tabButtons.length];
+        next.focus();
+        switchTab(next.dataset.tab);
+      });
     });
-    document.querySelectorAll('.overview-jump[data-jump]').forEach(btn => {
-      btn.onclick = () => {
-        const target = btn.dataset.jump;
-        if (document.getElementById(`view-${target}`)) switchTab(target);
-      };
+    document.addEventListener('click', e => {
+      const jumpBtn = e.target.closest('[data-jump-tab]');
+      if (!jumpBtn) return;
+      const targetTab = jumpBtn.dataset.jumpTab;
+      if (document.getElementById(`view-${targetTab}`)) {
+        switchTab(targetTab);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
     });
     const reqTab = new URLSearchParams(location.search).get('tab') || location.hash.replace('#', '');
     if (document.getElementById(`view-${reqTab}`)) switchTab(reqTab);

@@ -18,9 +18,10 @@ WALDO_HAT        = $648B
 WALDO_HAT_MAGIC  = $57
 SUBGAME_REWARDS  = $63B0   ; 16 bytes ($63B0-$63BF): per-slot completion flags
 ARCADE_DLG_BUF   = $63C0   ; 64 bytes ($63C0-$63FF): dynamic booth enter / return dialogue
-ARCADE_SIGN_LO   = $6360   ; 1 byte: arcade door marquee drawn bitmask (slots 0..7)
-ARCADE_SIGN_HI   = $6361   ; 1 byte: arcade door marquee drawn bitmask (slots 8..15)
-ARCADE_SIGN_ROOM = $6362   ; 1 byte: last room ($0561) drawn by UpdateArcadeSigns8
+ARCADE_SIGN_COL_LO = $6360 ; 16 bytes: per-slot drawn bitmask for columns 0..7
+ARCADE_SIGN_COL_HI = $6370 ; 16 bytes: per-slot drawn bitmask for columns 8..9
+ARCADE_SIGN_ROOM   = $6380 ; 1 byte: last room ($0561) drawn by UpdateArcadeSigns8
+ARCADE_SIGN_WORLD  = $6381 ; 1 byte: last world ($0707) drawn by UpdateArcadeSigns8
 
 .macro WaldoLine text, terminator
     .assert .strlen(text) <= 14, error, "Waldo dialogue line is too wide"
@@ -51,8 +52,8 @@ ARCADE_SIGN_ROOM = $6362   ; 1 byte: last room ($0561) drawn by UpdateArcadeSign
 .endmacro
 
 .macro ArcadeSignLine text
-    .assert .strlen(text) = 7, error, "Arcade sign line must be 7 chars"
-    .repeat 7, character
+    .assert .strlen(text) = 8, error, "Arcade sign line must be 8 chars"
+    .repeat 8, character
         .if .strat(text, character) = ' '
             .byte $F4
         .elseif .strat(text, character) = '.'
@@ -97,8 +98,6 @@ BarbaWaldoPortal6:
     lda #$00
     sta WALDO_ENTER_MSG
     sta PORTAL_DEBOUNCE
-    lda #$FF
-    sta ARCADE_SIGN_ROOM
     rts
 
 .segment "PORTAL_BANK"
@@ -293,11 +292,11 @@ DrawWaldoHat6:
     bcc @done
     sta $00
     lda $03
-    cmp #$3B                  ; looking up: head sits 5px lower in $3A/$3C
+    cmp #$3B                  ; looking up: head sits 2px lower in $3A/$3C
     bne @not_up_y
     lda $00
     clc
-    adc #$05
+    adc #$02
     bcs @done
     sta $00
 @not_up_y:
@@ -593,7 +592,7 @@ DrawBelt4:
 @belt_x:
     sta $01
     ldx #$20
-    lda #$7D                  ; Championship Belt ($7C non-town, $FC town)
+    lda #$7D                  ; Championship Belt ($7C non-town, $52 town)
     jmp PlaceGearSprite4
 @done2:
     rts
@@ -621,7 +620,8 @@ PlaceGearSprite4:
     beq :+
     cpy #$03
     bcs :+
-    ora #$80                  ; town bank 6 uses $F8/$FA/$FC
+    sec
+    sbc #$2A                  ; town bank 6 uses $4E/$50/$52 ($4F/$51/$53)
 :
     sta $03
 @find:
@@ -1053,80 +1053,118 @@ PortalTblSignHi: .byte >ArcadeSign00, >ArcadeSign01, >ArcadeSign02, >ArcadeSign0
                  .byte >ArcadeSignDefault, >ArcadeSignDefault, >ArcadeSignDefault, >ArcadeSignDefault
 
 ArcadeSign00:
-    ArcadeSignLine "WHERES "
-    ArcadeSignLine "BARBA? "
+    ArcadeSignLine "THERE'S "
+    ArcadeSignLine " BARBA! "
 ArcadeSign01:
-    ArcadeSignLine "FRIDAY "
-    ArcadeSignLine " 13TH  "
+    ArcadeSignLine "FRIDAY  "
+    ArcadeSignLine " 13TH   "
 ArcadeSign02:
-    ArcadeSignLine "BARBA'S"
-    ArcadeSignLine " BEEF  "
+    ArcadeSignLine "BARBA'S "
+    ArcadeSignLine "  BEEF  "
 ArcadeSign03:
-    ArcadeSignLine " BARBA "
-    ArcadeSignLine " KONG  "
+    ArcadeSignLine " BARBA  "
+    ArcadeSignLine "  KONG  "
 ArcadeSign04:
-    ArcadeSignLine " SUPER "
-    ArcadeSignLine " BARBA "
+    ArcadeSignLine " SUPER  "
+    ArcadeSignLine " BARBA  "
 ArcadeSign05:
-    ArcadeSignLine "MONSTER"
-    ArcadeSignLine " HUNT  "
+    ArcadeSignLine "BARBA'S "
+    ArcadeSignLine "  HUNT  "
 ArcadeSign07:
-    ArcadeSignLine " BARBA "
-    ArcadeSignLine " MAN 2 "
+    ArcadeSignLine " BARBA  "
+    ArcadeSignLine " MAN 2  "
 ArcadeSign08:
-    ArcadeSignLine " WHEEL "
-    ArcadeSignLine " BARBA "
+    ArcadeSignLine "WHEEL OF"
+    ArcadeSignLine " BARBA  "
 ArcadeSign09:
-    ArcadeSignLine "LEGEND "
-    ArcadeSignLine " BARBA "
+    ArcadeSignLine "LEGEND  "
+    ArcadeSignLine " BARBA  "
 ArcadeSign10:
-    ArcadeSignLine " PUNCH "
-    ArcadeSignLine " OUT!! "
+    ArcadeSignLine " PUNCH  "
+    ArcadeSignLine " OUT!!  "
 ArcadeSignDefault:
-    ArcadeSignLine "ARCADE "
-    ArcadeSignLine " BOOTH "
+    ArcadeSignLine "ARCADE  "
+    ArcadeSignLine " BOOTH  "
 
 ArcadeSignOutOfOrder:
-    ArcadeSignLine "OUT OF "
-    ArcadeSignLine " ORDER "
+    ArcadeSignLine " OUT OF "
+    ArcadeSignLine " ORDER! "
 
 ClearSignRow1Tbl:
-    ArcadeSignLine "WHERES "  ; 1: waldo
-    ArcadeSignLine "FRI 13 "  ; 2: f13
-    ArcadeSignLine "BARBA'S"  ; 3: feud
-    ArcadeSignLine "B.KONG "  ; 4: dk
-    ArcadeSignLine "S.BARBA"  ; 5: smb
-    ArcadeSignLine "M.HUNT "  ; 6: duck
-    ArcadeSignLine "B.MAN 2"  ; 7: mm2
-    ArcadeSignLine "WHEEL  "  ; 8: wheel
-    ArcadeSignLine "LEGEND "  ; 9: zelda
-    ArcadeSignLine "PUNCH! "  ; 10: mtpo
+    ArcadeSignLine "THERE'S "  ; 1: waldo
+    ArcadeSignLine "FRI 13  "  ; 2: f13
+    ArcadeSignLine "BARBA'S "  ; 3: feud
+    ArcadeSignLine "B. KONG "  ; 4: dk
+    ArcadeSignLine "S.BARBA "  ; 5: smb
+    ArcadeSignLine "B. HUNT "  ; 6: duck
+    ArcadeSignLine "B.MAN 2 "  ; 7: mm2
+    ArcadeSignLine " WHEEL  "  ; 8: wheel
+    ArcadeSignLine "LEGEND  "  ; 9: zelda
+    ArcadeSignLine "PUNCH!  "  ; 10: mtpo
 ClearSignRow1Lo:
     .repeat 10, idx
-    .byte <(ClearSignRow1Tbl + idx*7)
+    .byte <(ClearSignRow1Tbl + idx*8)
     .endrep
 ClearSignRow1Hi:
     .repeat 10, idx
-    .byte >(ClearSignRow1Tbl + idx*7)
+    .byte >(ClearSignRow1Tbl + idx*8)
     .endrep
 ClearSignRow2Town:
-    ArcadeSignLine " CLEAR!"
+    ArcadeSignLine " CLEAR! "
 ClearSignRow2Ow:
-    ArcadeSignLine " CLEAR "
+    ArcadeSignLine " CLEAR  "
+
+; Frame BG palette (0..2) per game_id (1..10):
+;   0 = Blue/White/Red, 1 = Green/White/Brown, 2 = Red/White/SkyBlue (brick wall is 3)
+SignPalByGameId:
+    .byte 2, 2, 0, 2, 2, 1, 0, 1, 1, 2
+DoorPalByGameId:
+    .byte 2, 2, 0, 0, 2, 1, 0, 0, 1, 2
+RugPalByGameId:
+    .byte 2, 2, 0, 2, 2, 1, 0, 1, 1, 2
+; Full-byte fill for attribute quadrants belonging to the sign (pal * $55)
+SignAttrFull:
+    .byte $00, $55, $AA
+; Left-half sign, right-half brick (pal 3 = %11): bits 0-1 & 4-5 = pal, bits 2-3 & 6-7 = 3
+SignAttrLeftSign:
+    .byte $CC, $DD, $EE
+; Left-half brick (pal 3 = %11), right-half sign: bits 0-1 & 4-5 = 3, bits 2-3 & 6-7 = pal
+SignAttrRightSign:
+    .byte $33, $77, $BB
 
 SignBitMask:
     .byte $01, $02, $04, $08, $10, $20, $40, $80
 
 ; Scratch ZP used locally during UpdateArcadeSigns8:
-; $00/$01 = row1 ptr, $08/$09 = row2 ptr, $0A = sign_col, $0B = page, $0C = xlo, $0D = mode (0=arcade, 1=hyrule)
+; $00/$01 = row1 ptr, $02 = buf_idx, $03 = col_idx (0..9), $04 = nt_base_hi ($22/$26),
+; $05 = attr_hi ($23/$27), $06 = sign_pal, $07 = door_pal, $08/$09 = row2 ptr,
+; $0A = sign_col (even), $0B = page, $0C = rug_pal, $0D = mode (0=arcade, 1=hyrule),
+; $0E = slot_x, $0F = tmp
 UpdateArcadeSigns8:
+    ldx #$0F
+@save_zp:
+    lda $00,x
+    pha
+    dex
+    bpl @save_zp
+    lda $0707
+    cmp ARCADE_SIGN_WORLD
+    bne @reset_room
     lda $0561
     cmp ARCADE_SIGN_ROOM
     beq @same_room
+@reset_room:
+    lda $0707
+    sta ARCADE_SIGN_WORLD
+    lda $0561
     sta ARCADE_SIGN_ROOM
     lda #$00
-    sta ARCADE_SIGN_LO
-    sta ARCADE_SIGN_HI
+    ldx #$0F
+@clr_slots:
+    sta ARCADE_SIGN_COL_LO,x
+    sta ARCADE_SIGN_COL_HI,x
+    dex
+    bpl @clr_slots
 @same_room:
     lda $074C
     ora $0301
@@ -1134,6 +1172,8 @@ UpdateArcadeSigns8:
     ldx PortalCount
     beq @early_done
     dex
+    lda #$00
+    sta $02                 ; buf_idx = 0
     lda $0707
     cmp #$01
     bne @hyrule_mode
@@ -1185,8 +1225,9 @@ UpdateArcadeSigns8:
 @next_hop:
     jmp @next
 @early_done:
-    rts
+    jmp @done
 @have_coords:
+    stx $0E                 ; save slot_x
     lda $0C
     clc
     adc #$08
@@ -1195,131 +1236,43 @@ UpdateArcadeSigns8:
     lsr a
     lsr a
     sec
-    sbc #$03
-    sta $0A                 ; $0A = sign_col
-    lda $0B
-    sta $05
-    lda $0A
-    asl a
-    asl a
-    asl a
-    sta $04                 ; $05:$04 = sign_left
-    clc
-    adc #55
-    sta $06
-    lda $05
-    adc #$00
-    sta $07                 ; $07:$06 = sign_right
-    lda $04
-    cmp $072C
-    lda $05
-    sbc $072A
-    bcs @check_right
-    lda $06
-    cmp $072C
-    lda $07
-    sbc $072A
-    bcs @next_hop
-    jsr @clear_bit
-    jmp @next
-@check_right:
-    lda $06
-    sec
-    sbc $072C
-    lda $07
-    sbc $072A
-    beq @ready
-    lda $072A
-    ora $072C
-    bne @check_far_right
-    lda $0B
-    cmp #$02
-    bcc @ready
-@check_far_right:
-    lda $04
-    sec
-    sbc $072C
-    lda $05
-    sbc $072A
-    beq @next_hop
-    jsr @clear_bit
-    jmp @next
-@ready:
-    txa
-    and #$07
-    tay
-    lda SignBitMask,y
-    cpx #$08
-    bcs @test_hi
-    and ARCADE_SIGN_LO
-    bne @next_hop2
-    lda SignBitMask,y
-    ora ARCADE_SIGN_LO
-    sta ARCADE_SIGN_LO
-    jmp @queue_sign
-@test_hi:
-    and ARCADE_SIGN_HI
-    bne @next_hop2
-    lda SignBitMask,y
-    ora ARCADE_SIGN_HI
-    sta ARCADE_SIGN_HI
-    jmp @queue_sign
-@next_hop2:
-    jmp @next
-@queue_sign:
+    sbc #$04
+    sta $0A                 ; $0A = sign_col (even, 10 tiles wide centered on door)
+
+    ; Nametable high bytes for this page
     lda $0B
     and #$01
     asl a
     asl a
     ora #$22
-    sta $0302
-    sta $030C
-    lda $0A
-    clc
-    adc #$20
-    sta $0303
-    clc
-    adc #$20
-    sta $030D
-    lda #$07
-    sta $0304
-    sta $030E
-    ; Pick 2-row marquee text based on discovery & completion state
+    sta $04                 ; $22 or $26 (rows 16..19)
+    ora #$01
+    sta $05                 ; $23 or $27 (rows 24..27 + attr)
+
+    ; Palette indices for this portal
+    ldy PortalTblGameId,x
+    dey
+    lda SignPalByGameId,y
+    sta $06                 ; sign_pal (0..2)
+    lda DoorPalByGameId,y
+    sta $07                 ; door_pal (0..2)
+    lda RugPalByGameId,y
+    sta $0C                 ; rug_pal (0..2)
+
+    ; Pick 2-row marquee text pointers based on discovery state (always keep game name after clearing)
     lda $0D
-    bne @chk_cleared        ; Hyrule spot itself is always discovered on entry
+    bne @normal_sign        ; Hyrule spot itself is always discovered on entry
     jsr IsSlotDiscovered8
-    bne @chk_cleared
+    bne @normal_sign
     lda #<ArcadeSignOutOfOrder
     sta $00
     lda #>ArcadeSignOutOfOrder
     sta $01
-    lda #<(ArcadeSignOutOfOrder + 7)
+    lda #<(ArcadeSignOutOfOrder + 8)
     sta $08
-    lda #>(ArcadeSignOutOfOrder + 7)
+    lda #>(ArcadeSignOutOfOrder + 8)
     sta $09
-    bne @copy_rows
-@chk_cleared:
-    jsr IsSlotCleared8
-    beq @normal_sign
-    ldy PortalTblGameId,x
-    dey
-    lda ClearSignRow1Lo,y
-    sta $00
-    lda ClearSignRow1Hi,y
-    sta $01
-    lda $0707
-    beq @ow_clear
-    lda #<ClearSignRow2Town
-    sta $08
-    lda #>ClearSignRow2Town
-    sta $09
-    bne @copy_rows
-@ow_clear:
-    lda #<ClearSignRow2Ow
-    sta $08
-    lda #>ClearSignRow2Ow
-    sta $09
-    bne @copy_rows
+    bne @cols_start
 @normal_sign:
     lda PortalTblSignLo,x
     sta $00
@@ -1327,50 +1280,404 @@ UpdateArcadeSigns8:
     sta $01
     clc
     lda $00
-    adc #$07
+    adc #$08
     sta $08
     lda $01
     adc #$00
     sta $09
-@copy_rows:
-    ldy #$06
-@copy_r1:
-    lda ($00),y
-    sta $0305,y
-    dey
-    bpl @copy_r1
-    ldy #$06
-@copy_r2:
-    lda ($08),y
-    sta $030F,y
-    dey
-    bpl @copy_r2
-    lda #$FF
-    sta $0316
-    lda #$14
-    sta $0301
-@done:
-    rts
-@next:
-    dex
-    bmi @done
-    jmp @loop
 
-@clear_bit:
+@cols_start:
+    lda #$00
+    sta $03                 ; col_idx = 0..9
+@col_loop:
+    ; Compute dx = col_x - cam_x
+    lda $0A
+    clc
+    adc $03
+    asl a
+    asl a
+    asl a
+    sec
+    sbc $072C
+    sta $0F                 ; $0F = dx_lo
+    lda $0B
+    sbc $072A               ; A = dx_hi (signed)
+    beq @in_draw_win        ; 0 <= dx <= 255: visible on screen
+    cmp #$01
+    beq @chk_dx_right
+    cmp #$FF
+    beq @chk_dx_left
+    jmp @clear_col          ; far offscreen (<= -257 or >= 512)
+@chk_dx_right:
+    lda $0F
+    cmp #$0C
+    bcc @in_draw_win        ; 256 <= dx <= 267: offscreen right seam (flushes before entering screen)
+    cmp #$14
+    bcs @clear_col_hop      ; dx >= 276: far offscreen right
+    jmp @col_next           ; 268..275: hysteresis
+@chk_dx_left:
+    lda $0F
+    cmp #$F4
+    bcs @in_draw_win        ; -12 <= dx <= -1: offscreen left seam (flushes before entering screen)
+    cmp #$EC
+    bcc @clear_col_hop      ; dx < -20: far offscreen left
+    jmp @col_next           ; -20..-13: hysteresis
+@clear_col_hop:
+    jmp @clear_col
+
+@in_draw_win:
+    ; Skip if this column is already marked drawn
+    ldx $0E
+    ldy $03
+    cpy #$08
+    bcs @chk_col_hi
+    lda SignBitMask,y
+    and ARCADE_SIGN_COL_LO,x
+    beq @need_draw
+    jmp @col_next
+@chk_col_hi:
+    lda SignBitMask - 8,y
+    and ARCADE_SIGN_COL_HI,x
+    beq @need_draw
+    jmp @col_next
+
+@need_draw:
+    ; Flush and stop if buffer 0 is getting full (max 96 payload bytes, 1 col <= 24 bytes)
+    lda $02
+    cmp #$48
+    bcc @do_draw
+    jmp @flush_done
+
+@do_draw:
+    ; 1. Queue 4-tile vertical sign column (rows 16..19)
+    ldy $02
+    lda $04                 ; $22 or $26
+    sta $0302,y
+    iny
+    lda $0A
+    clc
+    adc $03
+    sta $0F                 ; $0F = nt_col (0..31)
+    sta $0302,y
+    iny
+    lda #$84                ; vertical (+32), 4 tiles
+    sta $0302,y
+    iny
+    ldx $03
+    beq @col_border
+    cpx #$09
+    beq @col_border
+    lda #$CB                ; top rail
+    sta $0302,y
+    iny
+    sty $02
     txa
-    and #$07
+    sec
+    sbc #$01
     tay
+    lda ($00),y
+    pha
+    lda ($08),y
+    ldy $02
+    tax                     ; X = row 2 char
+    pla                     ; A = row 1 char
+    sta $0302,y
+    iny
+    txa
+    sta $0302,y
+    iny
+    lda #$CB                ; bottom rail
+    sta $0302,y
+    iny
+    jmp @sign_tiles_done
+@col_border:
+    lda #$CA                ; corner
+    sta $0302,y
+    iny
+    lda #$CC                ; vertical bar
+    sta $0302,y
+    iny
+    sta $0302,y
+    iny
+    lda #$CA                ; corner
+    sta $0302,y
+    iny
+@sign_tiles_done:
+    sty $02
+
+    ; 2. Queue sign attribute byte (attr row 4) if first drawn column in its 32px block
+    lda $0A
+    and #$02
+    beq @sattr_even
+    lda $03
+    clc
+    adc #10
+    tax
+    bne @sattr_chk
+@sattr_even:
+    ldx $03
+@sattr_chk:
+    ldy $0E                 ; Y = slot_x
+    lda SignAttrGroupLoMask,x
+    and ARCADE_SIGN_COL_LO,y
+    bne @sattr_done
+    lda SignAttrGroupHiMask,x
+    and ARCADE_SIGN_COL_HI,y
+    bne @sattr_done
+    ; Compute attr value from SignAttrType,x and sign_pal ($06)
+    lda SignAttrType,x
+    ldy $06
+    cmp #$01
+    beq @sattr_left
+    cmp #$02
+    beq @sattr_right
+    lda SignAttrFull,y
+    jmp @sattr_emit
+@sattr_left:
+    lda SignAttrLeftSign,y
+    jmp @sattr_emit
+@sattr_right:
+    lda SignAttrRightSign,y
+@sattr_emit:
+    pha
+    ldy $02
+    lda $05                 ; $23 or $27
+    sta $0302,y
+    iny
+    lda $0F                 ; nt_col
+    lsr a
+    lsr a
+    clc
+    adc #$E0
+    sta $0302,y
+    iny
+    lda #$01
+    sta $0302,y
+    iny
+    pla
+    sta $0302,y
+    iny
+    sty $02
+@sattr_done:
+
+    ; 3. Rug 2-tile vertical column + door/rug attr (only for col_idx 2..7)
+    lda $03
+    cmp #$02
+    bcc @mark_drawn_hop
+    cmp #$08
+    bcc @do_rug
+@mark_drawn_hop:
+    jmp @mark_drawn
+@do_rug:
+
+    ldy $02
+    lda $05                 ; $23 or $27 (row 26 = $2340/$2740 + nt_col)
+    sta $0302,y
+    iny
+    lda $0F                 ; nt_col
+    clc
+    adc #$40
+    sta $0302,y
+    iny
+    lda #$82                ; vertical (+32), 2 tiles
+    sta $0302,y
+    iny
+    lda #$A5
+    sta $0302,y
+    iny
+    lda #$A6
+    sta $0302,y
+    iny
+    sty $02
+
+    ; Rug & door attr rows 5 & 6
+    lda $03
+    sec
+    sbc #$02                ; 0..5
+    bit $0A                 ; bit 1 of sign_col (0=even, 2=odd)
+    beq @rattr_even
+    clc
+    adc #$06                ; 6..11
+@rattr_even:
+    tax
+    ldy $0E                 ; Y = slot_x
+    lda RugAttrGroupLoMask,x
+    and ARCADE_SIGN_COL_LO,y
+    bne @mark_drawn_hop
+
+    lda RugAttrKind,x
+    beq @rattr_k0
+    cmp #$01
+    beq @rattr_k1
+    cmp #$02
+    beq @rattr_k2
+    ; Kind 3 (odd sign_col, c=6..7): row5=$FF, row6=(rug_pal<<4)|$CF
+    lda #$FF
+    pha
+    lda $0C
+    asl a
+    asl a
+    asl a
+    asl a
+    ora #$CF
+    jmp @rattr_emit
+@rattr_k0:
+    ; Kind 0 (even sign_col, c=2..3): row5=$FF, row6=(rug_pal<<6)|$3F
+    lda #$FF
+    pha
+    lda $0C
+    asl a
+    asl a
+    asl a
+    asl a
+    asl a
+    asl a
+    ora #$3F
+    jmp @rattr_emit
+@rattr_k1:
+    ; Kind 1 (even sign_col, c=4..7): row5=LeftSign[door_pal], row6=door_pal|$0C|(rug_pal<<4)|(rug_pal<<6)
+    ldy $07
+    lda SignAttrLeftSign,y
+    pha
+    lda $0C
+    asl a
+    asl a
+    ora $0C
+    asl a
+    asl a
+    asl a
+    asl a
+    ora #$0C
+    ora $07
+    jmp @rattr_emit
+@rattr_k2:
+    ; Kind 2 (odd sign_col, c=2..5): row5=RightSign[door_pal], row6=$03|(door_pal<<2)|(rug_pal<<4)|(rug_pal<<6)
+    ldy $07
+    lda SignAttrRightSign,y
+    pha
+    lda $0C
+    asl a
+    asl a
+    ora $0C
+    asl a
+    asl a
+    ora $07
+    asl a
+    asl a
+    ora #$03
+@rattr_emit:
+    ; Stack has row5_val; A has row6_val
+    ldy $02
+    tax                     ; X = row6_val
+    lda $05
+    sta $0302,y
+    iny
+    lda $0F                 ; nt_col
+    lsr a
+    lsr a
+    clc
+    adc #$E8                ; attr row 5 lo
+    sta $0302,y
+    iny
+    lda #$01
+    sta $0302,y
+    iny
+    pla                     ; row5_val
+    sta $0302,y
+    iny
+    lda $05
+    sta $0302,y
+    iny
+    lda $0F
+    lsr a
+    lsr a
+    clc
+    adc #$F0                ; attr row 6 lo
+    sta $0302,y
+    iny
+    lda #$01
+    sta $0302,y
+    iny
+    txa                     ; row6_val
+    sta $0302,y
+    iny
+    sty $02
+
+@mark_drawn:
+    ldx $0E
+    ldy $03
+    cpy #$08
+    bcs @mark_hi
+    lda SignBitMask,y
+    ora ARCADE_SIGN_COL_LO,x
+    sta ARCADE_SIGN_COL_LO,x
+    jmp @col_next
+@mark_hi:
+    lda SignBitMask - 8,y
+    ora ARCADE_SIGN_COL_HI,x
+    sta ARCADE_SIGN_COL_HI,x
+    jmp @col_next
+
+@clear_col:
+    ldx $0E
+    ldy $03
+    cpy #$08
+    bcs @clr_col_hi
     lda SignBitMask,y
     eor #$FF
-    cpx #$08
-    bcs @clr_hi
-    and ARCADE_SIGN_LO
-    sta ARCADE_SIGN_LO
+    and ARCADE_SIGN_COL_LO,x
+    sta ARCADE_SIGN_COL_LO,x
+    jmp @col_next
+@clr_col_hi:
+    lda SignBitMask - 8,y
+    eor #$FF
+    and ARCADE_SIGN_COL_HI,x
+    sta ARCADE_SIGN_COL_HI,x
+
+@col_next:
+    inc $03
+    lda $03
+    cmp #$0A
+    bcs @slot_done
+    jmp @col_loop
+@slot_done:
+    ldx $0E
+@next:
+    dex
+    bmi @flush_done
+    jmp @loop
+
+@flush_done:
+    ldy $02
+    beq @done
+    lda #$FF
+    sta $0302,y
+    sty $0301
+@done:
+    ldx #$00
+@rest_sign_zp:
+    pla
+    sta $00,x
+    inx
+    cpx #$10
+    bne @rest_sign_zp
     rts
-@clr_hi:
-    and ARCADE_SIGN_HI
-    sta ARCADE_SIGN_HI
-    rts
+
+SignAttrGroupLoMask:
+    .byte $0F, $0F, $0F, $0F, $F0, $F0, $F0, $F0, $00, $00 ; even sign_col (0..9)
+    .byte $03, $03, $3C, $3C, $3C, $3C, $C0, $C0, $C0, $C0 ; odd sign_col (0..9)
+SignAttrGroupHiMask:
+    .byte $00, $00, $00, $00, $00, $00, $00, $00, $03, $03 ; even sign_col (0..9)
+    .byte $00, $00, $00, $00, $00, $00, $03, $03, $03, $03 ; odd sign_col (0..9)
+SignAttrType:
+    .byte $00, $00, $00, $00, $00, $00, $00, $00, $01, $01 ; even: 0=Full, 1=LeftSign
+    .byte $02, $02, $00, $00, $00, $00, $00, $00, $00, $00 ; odd:  2=RightSign, 0=Full
+RugAttrGroupLoMask:
+    .byte $0C, $0C, $F0, $F0, $F0, $F0 ; even sign_col (c=2..7)
+    .byte $3C, $3C, $3C, $3C, $C0, $C0 ; odd sign_col (c=2..7)
+RugAttrKind:
+    .byte $00, $00, $01, $01, $01, $01 ; even: 0=left($FF), 1=right(LeftSign)
+    .byte $02, $02, $02, $02, $03, $03 ; odd:  2=left(RightSign), 3=right($FF)
 
 ArcadeName00:
     WaldoLine "THERE'S BARBA!", $FD
@@ -1610,8 +1917,6 @@ BarbaWaldoRestore8:
 
     lda #$00
     sta ACTIVE_GAME_ID
-    sta ARCADE_SIGN_LO
-    sta ARCADE_SIGN_HI
     sta $0400               ; Clear slash/breath frame
     sta $0524               ; Dialog routine counter = 0
     sta $0525               ; Dialog routine delay = 0
@@ -2073,7 +2378,7 @@ BarbaArcadeEnemies:
     .byte $75, $1E            ; Page 0, X=$50, Red Young Lad - Walking
     .byte $77, $40 | $1C      ; Page 1, X=$70, Blue Lady - Walking
     .byte $75, $80 | $19      ; Page 2, X=$50, Blue Lumberjack - Walking
-    .byte $76, $C0 | $1B      ; Page 3, X=$60, Red Old Woman - Walking
+    .byte $79, $80 | $1B      ; Page 2, X=$90, Red Old Woman - Walking
 BarbaArcadeEnemiesEnd:
 
 ArcadeNpcTick8:
@@ -2255,15 +2560,15 @@ BaguCabinArea:
 
 .segment "TOWN"
 .export BarbaArcadeArea
-; 4-page interior hall (Rauru room $1C) housing 11 arcade booths across pages 0..3.
+; 4-page interior hall (Rauru room $1C) housing 5 spaced arcade booths across pages 0..3.
 BarbaArcadeArea:
     .byte @end - BarbaArcadeArea, $60, $18, $30
-    ; Page 0: left exit to Rauru ($F0 $00), ceiling ($F1 $3E), brick wall ($50 $8E), booths 0..2
-    .byte $F0, $00, $F1, $3E, $50, $8E, $84, $00, $84, $00, $84, $00
-    ; Page 1: jump page 1 ($E1 $00), ceiling ($F0 $3F), wall ($50 $8F), booths 3..5
-    .byte $E1, $00, $F0, $3F, $50, $8F, $82, $00, $85, $00, $85, $00
-    ; Page 2: jump page 2 ($E2 $00), ceiling ($F0 $3F), wall ($50 $8F), booths 6..8
-    .byte $E2, $00, $F0, $3F, $50, $8F, $82, $00, $85, $00, $85, $00
-    ; Page 3: jump page 3 ($E3 $00), ceiling ($F0 $3F), wall ($50 $8F), booths 9..10, right exit to Rauru
-    .byte $E3, $00, $F0, $3F, $50, $8F, $82, $00, $85, $00, $F6, $01
+    ; Page 0: left exit to Rauru ($F0 $00), ceiling ($F1 $3E), brick wall ($50 $8E), booth 0 ($40)
+    .byte $F0, $00, $F1, $3E, $50, $8E, $83, $00
+    ; Page 1: jump page 1 ($E1 $00), ceiling ($F0 $3F), wall ($50 $8F), booths 1..2 ($10, $C0)
+    .byte $E1, $00, $F0, $3F, $50, $8F, $81, $00, $8B, $00
+    ; Page 2: jump page 2 ($E2 $00), ceiling ($F0 $3F), wall ($50 $8F), booth 3 ($70)
+    .byte $E2, $00, $F0, $3F, $50, $8F, $87, $00
+    ; Page 3: jump page 3 ($E3 $00), ceiling ($F0 $3F), wall ($50 $8F), booth 4 ($20), right exit to Rauru ($D0)
+    .byte $E3, $00, $F0, $3F, $50, $8F, $82, $00, $FB, $01
 @end:

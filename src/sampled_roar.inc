@@ -101,6 +101,7 @@ RoarGameAudio:
     and #$0A           ; keep the raised-head pose and item marker
     ora #$80
     sta ROAR_REQUEST
+    jsr RoarStartShake6
     ldx #ROAR_LENGTH
     bne RoarStart
 @hurt:
@@ -144,19 +145,14 @@ RoarActive:
     ; Keep the attack of the grunt, then descend over its final portion.
     ; The existing start timer counts down from FF once per audio tick.
     ldx #ROAR_RATE
-    lda ROAR_COOLDOWN
-    cmp #$EF
-    bcs @pitch
+    lda #$EE
+@pitch_loop:
+    cmp ROAR_COOLDOWN
+    bcc @pitch
     dex
-    cmp #$EB
-    bcs @pitch
-    dex
-    cmp #$E7
-    bcs @pitch
-    dex
-    cmp #$E3
-    bcs @pitch
-    dex
+    sbc #$04
+    cpx #(ROAR_RATE - 4)
+    bne @pitch_loop
 @pitch:
     stx $4010
 @status:
@@ -179,6 +175,11 @@ RoarActive:
     bne :+
     lda #$00
     sta ITEM_HOLD
+    lda $07DB
+    beq :+
+    sta $EB
+    lda #$00
+    sta $07DB
 :
 RoarKeepPending:
     and #$50           ; keep a queued full voice or completed victory
@@ -241,13 +242,7 @@ RoarReadPads:
 RoarPulse1:
     php
     pha
-    lda ROAR_REQUEST
-    bpl @normal
-    jsr $8E00
-    jmp @store
-@normal:
-    txa
-@store:
+    jsr RoarPulseVal
     sta $4000
     pla
     plp
@@ -255,16 +250,17 @@ RoarPulse1:
 RoarPulse2:
     php
     pha
-    lda ROAR_REQUEST
-    bpl @normal
-    jsr $8E00
-    jmp @store
-@normal:
-    txa
-@store:
+    jsr RoarPulseVal
     sta $4004
     pla
     plp
+    rts
+RoarPulseVal:
+    lda ROAR_REQUEST
+    bpl @normal
+    jmp $8E00
+@normal:
+    txa
     rts
 
 .ifdef WALDO_PORTAL
@@ -472,23 +468,31 @@ RoarItemFanfareStart:
 ; The music sequencer reaches this hook when a track runs out of parts.
 RoarItemFanfareEnd:
     lda ITEM_HOLD
-    cmp #$01
-    bne @resume
+    lsr
+    bcc @resume        ; only ITEM_HOLD == 1 starts the post-fanfare roar
     lda $07FB
     cmp #$10
     bne @resume
-    lda #$00
-    sta ITEM_HOLD
     lda ROAR_REQUEST
     and #$18           ; leave a palace or ending ceremony's state alone
-    bne @resume
+    beq @roar
+    lda #$00
+    sta ITEM_HOLD
+@resume:
+    lda $0707          ; displaced world load for native music restart
+    rts
+@roar:
     lda #$80
     sta ITEM_HOLD
     lda #$4A           ; full voice + raised head + no ceremony completion latch
     sta ROAR_REQUEST
-@resume:
-    lda $0707          ; displaced world load for native music restart
-    rts
+    jmp RoarItemSilence6
+
+.segment "BANK6_CLOUD"
+RoarItemSilence6:
+    pla                ; discard $9B24 JSR return so $07DB stays queued
+    pla
+    jmp $9B3B
 
 .segment "LAUGH_DELAY"
 RoarLaughDelay:
@@ -532,6 +536,14 @@ RoarLaughDelay:
 ; Arm the hold during the actual pickup so even input on the next frame is
 ; locked. Ordinary keys, bags, jars and dolls retain their native behavior.
 .segment "ITEM_ROAR"
+RoarStartShake6:
+    and #$08
+    beq @done
+    lsr
+    sta LAIR_SHAKE_X
+@done:
+    rts
+
 ItemHoldPickupBody:
     lda $AF,x
     and #$7F
@@ -549,6 +561,7 @@ ItemHoldPickupBody:
 @hold:
     lda #$01
     sta ITEM_HOLD
+    sta $17
     lda $29            ; align like the native item hold
     clc
     adc #$08
@@ -557,8 +570,6 @@ ItemHoldPickupBody:
     lda #$00
     sta $049C
     sta $0497
-    lda #$01
-    sta $17
     lda #$02
     sta $9F
     lda #$03           ; normal tall standing pose until the roar begins

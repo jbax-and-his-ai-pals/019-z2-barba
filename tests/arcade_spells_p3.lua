@@ -10,9 +10,10 @@ local function check(ok,msg)
     if not ok then errors=errors+1 end
 end
 
-local decoySpriteSeen,decoyKilled=false,false
+local decoySpriteSeen,decoyAggroLeft,decoyQuietSurvive,decoyCount3,decoyCount2,decoyCount1,decoyPopAnim,decoyKilled=false,false,false,false,false,false,false,false
 local barrelMoved,barrelKilled=false,false
 local lockClearedBarrel=false
+local lockCrosshairSeen=false
 local lockSteered=false
 local lockY0=nil
 
@@ -20,8 +21,8 @@ local function input()
     local b=newGameInput(frame)
     if t0 then
         local dt=frame-t0
-        b.select=(dt>=2 and dt<5) or (dt>=25 and dt<28) or (dt>=50 and dt<53)
-        b.b=(dt>=54 and dt<57)
+        b.select=(dt>=2 and dt<5) or (dt>=85 and dt<88) or (dt>=110 and dt<113)
+        b.b=(dt>=114 and dt<117)
     end
     emu.setInput(b,0)
 end
@@ -51,42 +52,75 @@ local function tick()
         return
     end
     local dt=frame-t0
-    if dt==10 then w(0x4E+1,120) end
-    if dt>=5 and dt<22 then
+    if dt==6 then
+        -- Move Barba right of Bot (X=160, no camera scroll) while Decoy is left of Bot (X=120)
+        w(0x4D,160); w(0x4E+1,140); w(0x60+1,1); w(0xA8+1,4); w(0x051B+1,0)
+    end
+    if dt>=7 and dt<12 then
+        -- Bot (X=140) should face LEFT (2) toward Decoy at 120 rather than RIGHT (1) toward Barba at 160
+        if r(0x60+1)==2 then decoyAggroLeft=true end
+    end
+    if dt==12 then w(0x4E+1,120); w(0x2A+1,176); w(0x71+1,0); w(0x057E+1,0) end
+    if dt==20 then
+        -- Overlapping Bot during initial quiet second does NOT pop Decoy, and digit $02F4 is hidden
+        if (r(0x6680)&0x01)~=0 and r(0x6684)>180 and r(0x2F4)>=0xF0 and r(0xB6+1)==1 then
+            decoyQuietSurvive=true
+        end
+        w(0x6684,182)
+    end
+    if dt==24 then if r(0x2F4)<=140 and r(0x2F5)==0x52 then decoyCount3=true end; w(0x6684,122) end
+    if dt==28 then if r(0x2F4)<=140 and r(0x2F5)==0x50 then decoyCount2=true end; w(0x6684,62) end
+    if dt==32 then if r(0x2F4)<=140 and r(0x2F5)==0x4E then decoyCount1=true end; w(0x6684,2) end
+    if dt==34 then w(0x4E+1,120); w(0x2A+1,176); w(0x71+1,0); w(0x057E+1,0) end
+    if dt>=5 and dt<82 then
         if r(0x2E0)<0xF0 then decoySpriteSeen=true end
+        if r(0x66D4)>0 and r(0x2E1)==0x88 and r(0x2E0)<0xF0 then decoyPopAnim=true end
         if r(0xB6+1)~=1 then decoyKilled=true end
     end
-    if dt==22 then
+    if dt==82 then
         check(decoySpriteSeen,'DECOY draws sprite in OAM $02E0')
-        check(decoyKilled,'DECOY detonates and kills overlapping Bot')
+        check(decoyAggroLeft,'DECOY redirects enemy facing ($DC91) toward Decoy instead of Barba')
+        check(decoyQuietSurvive,'DECOY survives overlap during initial quiet second ($02F4 hidden)')
+        check(decoyCount3 and decoyCount2 and decoyCount1,'DECOY displays 3, 2, 1 countdown in OAM $02F4')
+        check(decoyPopAnim,'DECOY plays animated parting pop burst ($88) on zero')
+        check(decoyKilled,'DECOY parting pop kills overlapping Bot on zero')
         -- 2) BARREL (slot 11)
+        w(0x4D,120); w(0x3B,0); w(0x29,176); w(0x9F,1); w(0x5F,1)
         w(0x749,11); w(0x74A,0)
         w(0xB6+1,1); w(0xA1+1,4); w(0xC2+1,4); w(0x4E+1,136); w(0x3C+1,0); w(0x2A+1,196); w(0x040E+1,0)
     end
-    if dt==28 then w(0x4E+1,136); w(0x2A+1,196) end
-    if dt>=29 and dt<48 then
+    if dt==88 then w(0x4E+1,136); w(0x2A+1,196) end
+    if dt>=89 and dt<108 then
         if r(0x6689)>120 then barrelMoved=true end
         if r(0xB6+1)~=1 then barrelKilled=true end
     end
-    if dt==48 then
+    if dt==108 then
         check(barrelMoved,'BARREL rolls forward across room')
         check(barrelKilled,'BARREL crushes Bot in path')
+        check(r(0x6688)==0x80,'BARREL active flag stays 0x80 while rolling (no timeout)')
         -- 3) LOCK (slot 13): cast while BARREL is still active -> must clear BARREL (single-active exclusivity)
         w(0x749,13); w(0x74A,0)
         w(0xB6+1,1); w(0xA1+1,4); w(0xC2+1,4); w(0x4E+1,190); w(0x3C+1,0); w(0x2A+1,130); w(0x040E+1,0)
     end
-    if dt==54 then
+    if dt==114 then
         lockClearedBarrel=((r(0x6680)&0x08)==0) and r(0x6688)==0 and r(0x2DC)>=0xF0 and ((r(0x6680)&0x20)~=0)
     end
-    if dt>=56 and dt<76 then
+    if dt==128 then w(0x4E+1,190); w(0x2A+1,130) end
+    if dt>=114 and dt<136 then
+        if r(0x2E8)<0xF0 and r(0x2EC)<0xF0 and r(0x2E9)==0x82 and r(0x2ED)==0x82 and (r(0x2EE)&0x40)~=0 then
+            lockCrosshairSeen=true
+        end
+    end
+    if dt>=116 and dt<136 then
         if r(0x8D)==1 then
             if not lockY0 then lockY0=r(0x36) end
             if r(0x36)<lockY0 then lockSteered=true end
         end
     end
-    if dt==78 then
+    if dt==138 then
         check(lockClearedBarrel,'LOCK clears active BARREL on cast (single-active exclusivity)')
         check(r(0x668E)>0,'LOCK acquires active enemy slot')
+        check(lockCrosshairSeen,'LOCK draws 16x16 Duck Hunt crosshair in OAM $02E8/$02EC')
         check(lockSteered,'LOCK steers fireball toward locked enemy Y')
         f:write('RESULT '..(errors==0 and 'PASS' or 'FAIL')..'\n'); f:close()
         emu.stop(errors==0 and 0 or 1)

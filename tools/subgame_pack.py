@@ -43,16 +43,23 @@ def create_pack(
     extra_prefix: str = '',
 ) -> dict:
     if not rom_path.is_file():
+        print(f'      - ROM missing ({rom_path}); building {game}...', flush=True)
         build_fn()
+        print(f'      [PASS] Built {rom_path.name} ({rom_path})', flush=True)
+    else:
+        print(f'      [PASS] Using existing {rom_path.name} ({rom_path})', flush=True)
 
     pack_dir = pack_dir or (ROOT / f'build/{game}-pack')
     digest = hashlib.sha256(rom_path.read_bytes()).hexdigest()
     manifest_path = pack_dir / 'manifest.json'
+    print(f'[2/4] Generating & verifying save states ({len(slots)} checkpoints)...', flush=True)
     if manifest_path.exists() and not force:
         manifest = json.loads(manifest_path.read_text(encoding='utf-8'))
         if manifest.get('rom_sha256') == digest and all((pack_dir / f'{s[0]}.mss').exists() for s in slots):
+            print(f'      [CACHED] {len(slots)}/{len(slots)} states up to date ({pack_dir})', flush=True)
             return manifest
 
+    print(f'      - Preparing generator script ({scenarios_lua.name})...', flush=True)
     pack_dir.mkdir(parents=True, exist_ok=True)
     scenario = ROOT / f'build/generate-{game}-states.lua'
     prefix = f'PACK_DIR = {json.dumps(pack_dir.as_posix())}\n'
@@ -61,9 +68,11 @@ def create_pack(
     if extra_prefix:
         prefix += extra_prefix
     scenario.write_text(prefix + scenarios_lua.read_text(encoding='utf-8'), encoding='utf-8')
+    print(f'      - Running state generation in headless Mesen (timeout {timeout}s)...', flush=True)
     if run(scenario, rom_path, timeout):
         raise SystemExit(f'{game} state generation failed; see build/generate-{game}-states-error.txt')
 
+    print(f'      - Verifying {len(slots)} MSS state headers...', flush=True)
     states = []
     for slot, (sid, name, desc) in enumerate(slots, 1):
         mss = pack_dir / f'{sid}.mss'
@@ -73,6 +82,7 @@ def create_pack(
 
     manifest = {'rom_sha256': digest, 'folder': str(pack_dir), 'rom': str(rom_path), 'states': states}
     manifest_path.write_text(json.dumps(manifest, indent=2) + '\n', encoding='utf-8')
+    print(f'      [PASS] Generated {len(states)}/{len(states)} states ({pack_dir})', flush=True)
     return manifest
 
 
@@ -152,13 +162,16 @@ def prepare_profile(
     include_test_dir: bool = False,
     extra_prefix: str = '',
 ) -> tuple[Path, dict]:
+    print(f'[1/4] Resolving ROM ({game})...', flush=True)
     manifest = create_pack(
         game, rom_path, build_fn, slots, scenarios_lua,
         timeout=timeout, force=force, pack_dir=pack_dir,
         include_test_dir=include_test_dir, extra_prefix=extra_prefix,
     )
     resolved_profile = profile_dir or (ROOT / f'build/mesen-scenarios/{game}')
+    print(f'[3/4] Installing isolated Mesen test profile...', flush=True)
     player = install_pack_profile(resolved_profile, rom_path, manifest)
+    print(f"      [PASS] Profile ready (F1-F{len(manifest['states'])} mapped, {player})", flush=True)
     return player, manifest
 
 
@@ -176,18 +189,32 @@ def run_cli(
     include_test_dir: bool = False,
     extra_prefix: str = '',
 ) -> None:
-    player, manifest = prepare_profile(
-        game, rom_path, build_fn, slots, scenarios_lua,
-        timeout=timeout, force=force, pack_dir=pack_dir,
-        profile_dir=profile_dir, include_test_dir=include_test_dir,
-        extra_prefix=extra_prefix,
-    )
-    for entry in manifest['states']:
-        print(f"F{entry['slot']:<2} {entry['name']} - {entry['instructions']}")
-    if prepare_only:
-        print(f'Prepared profile: {player.parent}')
-        return
-    subprocess.Popen([str(player), str(rom_path)], cwd=player.parent)
+    print(f'=== Subgame Test Pack: {game} ===', flush=True)
+    try:
+        player, manifest = prepare_profile(
+            game, rom_path, build_fn, slots, scenarios_lua,
+            timeout=timeout, force=force, pack_dir=pack_dir,
+            profile_dir=profile_dir, include_test_dir=include_test_dir,
+            extra_prefix=extra_prefix,
+        )
+        print('[4/4] Launching Mesen...', flush=True)
+        if prepare_only:
+            print(f'      [SKIP] --prepare-only set; profile ready at {player.parent}', flush=True)
+        else:
+            subprocess.Popen([str(player), str(rom_path)], cwd=player.parent)
+            print(f'      [PASS] Opened {rom_path.name} in Mesen', flush=True)
+        print('RESULT: PASS', flush=True)
+        print(f'Checkpoints ({game}):', flush=True)
+        for entry in manifest['states']:
+            print(f"  F{entry['slot']:<2}: {entry['name']} - {entry['instructions']}", flush=True)
+    except SystemExit as exc:
+        print(f'      [FAIL] {exc}', flush=True)
+        print('RESULT: FAIL', flush=True)
+        raise SystemExit(1) from exc
+    except Exception as exc:
+        print(f'      [FAIL] {exc}', flush=True)
+        print('RESULT: FAIL', flush=True)
+        raise
 
 
 def _nes2_ram_shift(size_kb: int) -> int:

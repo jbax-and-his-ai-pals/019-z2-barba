@@ -656,6 +656,30 @@ window.BARBA_FE_CATALOG = {
       }
     },
     {
+      "id": "boss_vanquished",
+      "code": "Wb",
+      "category": "world_presentation",
+      "label": "Boss Defeated Banner (<BOSS> VANQUISHED)",
+      "type": "bool",
+      "status": "built",
+      "vanilla": false,
+      "barba": true,
+      "requires": [],
+      "description": "Displays a centered 1-line Zelda II villager message box (<BOSS> VANQUISHED / FELLED / SLAIN / etc., or LINK EVICTED in Palace 6) with blue borders, zero-judder curtain expand/collapse, low-HP beep mute, and key-drop/XP hold until completion.",
+      "preview": {
+        "off": "previews/cap_vanilla_boss_vanquished.png",
+        "off_w": 256,
+        "off_h": 208,
+        "off_label": "Vanilla (Immediate Key Drop)",
+        "on": "previews/cap_barba_boss_vanquished.png",
+        "on_w": 256,
+        "on_h": 208,
+        "on_label": "Boss Defeated Banner",
+        "frames": 120,
+        "fps": 20
+      }
+    },
+    {
       "id": "crossover_portals",
       "code": "Tp",
       "category": "world_presentation",
@@ -913,6 +937,7 @@ window.BARBA_FE_CATALOG = {
         "enemy_polish": false,
         "saria_foul_water": false,
         "boss_meters": "vanilla",
+        "boss_vanquished": false,
         "crossover_portals": false,
         "arcade_spells_and_gear": false,
         "sampled_roar": false,
@@ -957,6 +982,7 @@ window.BARBA_FE_CATALOG = {
         "enemy_polish": true,
         "saria_foul_water": true,
         "boss_meters": "souls",
+        "boss_vanquished": true,
         "crossover_portals": true,
         "arcade_spells_and_gear": true,
         "sampled_roar": true,
@@ -970,7 +996,7 @@ window.BARBA_FE_CATALOG = {
         "open_great_palace": 6,
         "palette_shuffle": false
       },
-      "flagstring": "BFE1|Bb S1 S2 S3 S4 Wu Wd Ir Gb Lw Wp Wr Wt Wx Wo Wl Wc Vc5 Tc We Wn Nm Wv Ws Wg Wf Wm1 Tp Ta Ar Ap Ag Ri0 Rx0 Ro6#BARBA2026"
+      "flagstring": "BFE1|Bb S1 S2 S3 S4 Wu Wd Ir Gb Lw Wp Wr Wt Wx Wo Wl Wc Vc5 Tc We Wn Nm Wv Ws Wg Wf Wm1 Wb Tp Ta Ar Ap Ag Ri0 Rx0 Ro6#BARBA2026"
     },
     "barba_lite": {
       "values": {
@@ -1001,6 +1027,7 @@ window.BARBA_FE_CATALOG = {
         "enemy_polish": true,
         "saria_foul_water": true,
         "boss_meters": "souls",
+        "boss_vanquished": true,
         "crossover_portals": false,
         "arcade_spells_and_gear": false,
         "sampled_roar": true,
@@ -1014,7 +1041,7 @@ window.BARBA_FE_CATALOG = {
         "open_great_palace": 6,
         "palette_shuffle": false
       },
-      "flagstring": "BFE1|Bb S1 S2 S3 S4 Wu Wd Ir Gb Lw Wp Wr Wt Wx Wo Wl Wc Vc5 Wn Nm Wv Ws Wg Wf Wm1 Ar Ap Ag Ri0 Rx0 Ro6#BARBA2026"
+      "flagstring": "BFE1|Bb S1 S2 S3 S4 Wu Wd Ir Gb Lw Wp Wr Wt Wx Wo Wl Wc Vc5 Wn Nm Wv Ws Wg Wf Wm1 Wb Ar Ap Ag Ri0 Rx0 Ro6#BARBA2026"
     },
     "chaos": {
       "values": {
@@ -1045,6 +1072,7 @@ window.BARBA_FE_CATALOG = {
         "enemy_polish": true,
         "saria_foul_water": true,
         "boss_meters": "souls",
+        "boss_vanquished": true,
         "crossover_portals": true,
         "arcade_spells_and_gear": true,
         "sampled_roar": true,
@@ -1058,7 +1086,7 @@ window.BARBA_FE_CATALOG = {
         "open_great_palace": 4,
         "palette_shuffle": true
       },
-      "flagstring": "BFE1|Bb S1 S2 S3 S4 Wu Wd Ir Gb Lw Wp Wr Wt Wx Wo Wl Wc Vc5 Tc We Wn Nm Wv Ws Wg Wf Wm1 Tp Ta Ar Ap Ag Ri2 Rs Rb Rp Rx1 Ro4 Rc#BARBA2026"
+      "flagstring": "BFE1|Bb S1 S2 S3 S4 Wu Wd Ir Gb Lw Wp Wr Wt Wx Wo Wl Wc Vc5 Tc We Wn Nm Wv Ws Wg Wf Wm1 Wb Tp Ta Ar Ap Ag Ri2 Rs Rb Rp Rx1 Ro4 Rc#BARBA2026"
     }
   }
 };

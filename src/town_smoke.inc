@@ -17,15 +17,6 @@ SMOKE_IDX   = $08           ; ZP scratch (safe during FinishSceneOam6)
 SMOKE_PUFF  = $09
 SMOKE_LOAD  = $0A           ; nonzero once SMOKE_BANDS is built this frame
 
-.segment "BANK3_PAD"
-HopTownSmoke2:
-    lda #>(DrawTownSmoke2-1)
-    pha
-    lda #<(DrawTownSmoke2-1)
-    pha
-    lda #$02
-    jmp $FFCC
-
 .segment "BANK2_SMOKE"
 
 DrawTownSmoke2:

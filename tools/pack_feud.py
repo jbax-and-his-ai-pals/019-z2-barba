@@ -837,19 +837,22 @@ def build_standalone(
     build_number: int | None = None,
 ) -> Path:
     """Build a standalone Family Feud: Barba Edition ROM (Mapper 176 or pure CHR-ROM MMC3)."""
-    from build_history import HISTORY_FILE, next_subgame_build_number, record_subgame_build
-    import hashlib
-    record_this = build_number is None
     if build_number is None:
-        build_number = next_subgame_build_number(HISTORY_FILE, 'feud')
+        from build_history import HISTORY_FILE, build_subgame_if_changed
+        build_subgame_if_changed(
+            HISTORY_FILE, 'feud', mapper,
+            lambda bnum: build_standalone(
+                out_path, src_rom, z2_rom_path, barba_json, mapper=mapper, build_number=bnum,
+            ).read_bytes(),
+            out_path,
+            compat=(mapper == 'mmc3'),
+        )
+        return out_path
     raw = src_rom.read_bytes()
     assert raw[:4] == b'NES\x1a'
     z2_bytes = z2_rom_path.read_bytes() if z2_rom_path and z2_rom_path.exists() else None
     if mapper == 'mmc3':
-        res = _build_standalone_mmc3(out_path, raw, z2_bytes, barba_json, build_number=build_number)
-        if record_this:
-            record_subgame_build(HISTORY_FILE, 'feud', build_number, mapper, res, hashlib.sha256(res.read_bytes()).hexdigest())
-        return res
+        return _build_standalone_mmc3(out_path, raw, z2_bytes, barba_json, build_number=build_number)
     dyn = None
     roar_dmc = None
     roar_soft_dmc = None
@@ -989,8 +992,6 @@ def build_standalone(
     out_bytes = bytes(hdr) + bytes(prg512) + bytes(chr256)
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_bytes(out_bytes)
-    if record_this:
-        record_subgame_build(HISTORY_FILE, 'feud', build_number, mapper, out_path, hashlib.sha256(out_bytes).hexdigest())
     return out_path
 
 

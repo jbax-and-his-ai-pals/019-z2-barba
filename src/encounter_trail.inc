@@ -1,35 +1,67 @@
-; Bank 0 sprite trail behind tall encountered Barba.
-; EncounterDarkCheck3 -> DrawPlayerTrailReturn6 -> DrawEncounterTorso;
-; FinishSceneOam6 (Bank 6) draws behind-BG clouds first, then hops here via
-; EncounterTorsoHop6. Both ResetEncounterTrail and DrawEncounterTrailSprites
-; exit via SwapToBank6 so Bank 6 callers and tall_geometry.lua return in PRG 6.
+; Sprite trail behind tall encountered Barba (Bank 2, BANK2_SMOKE).
+; DrawEncounterTorso (7-byte Bank 0 stub) hops to DrawEncounterTorso2 for
+; tall_geometry.lua and EncounterTorsoFrom6; FinishSceneOam6 hops directly
+; to DrawSceneSprites2 (trail + downstab tail + town smoke in 1 round-trip).
 .segment "BANK0"
 .export DrawEncounterTorso
-ResetEncounterTrail:
-    lda #$00
-    sta TRAIL_INDEX
-    jmp SwapToBank6
-
 DrawEncounterTorso:
-    lda $13                   ; skip the native fairy/transform draw paths
-    ora $048D
-    bne ResetEncounterTrail
-    lda $80
-    cmp #$0C
-    bcs ResetEncounterTrail
+    lda #>(DrawEncounterTorso2-1)
+    pha
+    lda #<(DrawEncounterTorso2-1)
+    pha
+    lda #$02
+    jmp $FFCC
+
+.segment "BANK2_SMOKE"
+; Fast side-view entry from FinishSceneOam6: trail + downstab tail + town smoke.
+DrawSceneSprites2:
+    jsr DrawEncounterTorsoBody2
     lda DRAW_FRAME
     cmp #$51
-    beq ResetEncounterTrail
+    bne :+
+    jsr DrawDownstabTail2
+:
+    lda $0707
+    beq @ret6
+    cmp #$03
+    bcs @ret6
+    lda SMOKE_COUNT
+    beq @ret6
+    jmp DrawTownSmoke2
+@ret6:
+    lda #$06
+    jmp $FFCC
+
+DrawEncounterTorso2:
+    jsr DrawEncounterTorsoBody2
+    lda #$06
+    jmp $FFCC
+
+ResetEncounterTrail2:
+    lda #$00
+    sta TRAIL_INDEX
+    rts
+
+DrawEncounterTorsoBody2:
+    lda $13                   ; skip the native fairy/transform draw paths
+    ora $048D
+    bne ResetEncounterTrail2
+    lda $80
+    cmp #$0C
+    bcs ResetEncounterTrail2
+    lda DRAW_FRAME
+    cmp #$51
+    beq ResetEncounterTrail2
     lda LAVA_CONTACT
     ora $0752
     beq @not_submerged
     ldy $0479
-    beq ResetEncounterTrail
+    beq ResetEncounterTrail2
 @not_submerged:
     ldy $6518                 ; center of the lower row; hidden when submerged
     cpy #$F0
-    bcs ResetEncounterTrail
-    jsr SampleWigglingTrail  ; $00 = torso Y, $03 = tip Y
+    bcs ResetEncounterTrail2
+    jsr SampleWigglingTrail2  ; $00 = torso Y, $03 = tip Y
     lda $00
     cmp #$20
     bcc @reject
@@ -45,7 +77,7 @@ DrawEncounterTorso:
     adc #$10                  ; 24px after the left edge of the body
     bcc @place
 @reject:
-    jmp SwapToBank6
+    rts
 @facing_right:
     sec
     sbc #$18                  ; 16px before the left edge of the body
@@ -67,12 +99,12 @@ DrawEncounterTorso:
     sta $07
     lda $03
     cmp #$20
-    bcs DrawEncounterTrailSprites
+    bcs DrawEncounterTrailSprites2
 @disable_tip:
     lda #$F8
     sta $03
 
-DrawEncounterTrailSprites:
+DrawEncounterTrailSprites2:
     ; Four pieces in priority order: near torso, outer torso, near tip, far
     ; tip. X in $08-$0B, Y in $0C-$0F (Y >= $F0 skips the piece).
     lda $00
@@ -115,7 +147,7 @@ DrawEncounterTrailSprites:
     cmp #10*9                 ; hurt pose keeps full-height torso
     beq @bend
     cmp #12*9                 ; full-height jump
-    bne @far_call
+    bne @place_trail
 @bend:
     lda #TRAIL_BEND_CENTER
     sta $6519
@@ -143,25 +175,10 @@ DrawEncounterTrailSprites:
     tax
     lda #$F8
     sta $6500,x
-@far_call:
-    lda #>(DrawEncounterTrailSprites6-1)
-    pha
-    lda #<(DrawEncounterTrailSprites6-1)
-    pha
-    jmp SwapToBank6
-
-.segment "BANK6"
-; Sprite priority on a crowded scanline: Barba, his fireballs, projectiles,
-; enemies and the HUD markers first, then the trail, and finally behind-BG
-; clouds (which already wrote down from $FC and updated CLOUD_OAM_START).
-; Entries below TRAIL_FLOOR (Barba, fireballs, projectiles) are never used.
-; When 3+ hostile foreground actors/fireballs crowd the tip scanline band,
-; trim only the two outer tips ($0E/$0F) so torso pieces stay solid.
-TRAIL_FLOOR = $50
-TRAIL_SLOTS = $02             ; $02-$05: free entries found, highest first
-TRAIL_FREE = $06              ; visible pieces / upper bound in TRAIL_SLOTS
-TRAIL_POS = $07               ; next slot index in TRAIL_SLOTS
-DrawEncounterTrailSprites6:
+@place_trail:
+    lda $12                   ; on odd frames, place directly at $6550-$655C
+    lsr
+    bcs @odd_frame
     lda $0707                 ; keep all 4 body columns in towns ($0707 = 1, 2)
     beq @trim_chk
     cmp #$03
@@ -170,22 +187,28 @@ DrawEncounterTrailSprites6:
     lda $0E
     cmp #$F0
     bcs @no_trim
-    ; Trim outer tips ($0E/$0F) when Barba's lower row + live fireballs +
-    ; Y-overlapping enemies reach >= 6 foreground sprites on tipY.
+    ; Trim outer tips ($0E/$0F) when Barba's lower row + Y-overlapping
+    ; fireballs + Y-overlapping enemies reach >= 6 foreground sprites on tipY.
     ldy #$03
-    ldx $8D
-    beq :+
-    dey
-:
-    ldx $8E
-    beq :+
-    dey
-:
-    ldx EXTRA_LIVE
-    beq :+
+    ldx #$10                  ; 5 fireball OAM slots: $38, $3C, $40, $44, $48
+@fb_loop:
+    lda $6538,x
+    cmp #$F0
+    bcs @fb_next
+    sec
+    sbc $0E
+    clc
+    adc #$10
+    cmp #$21
+    bcs @fb_next
     dey
     beq @do_trim
-:
+@fb_next:
+    dex
+    dex
+    dex
+    dex
+    bpl @fb_loop
     ldx #$05
 @crowd_loop:
     lda $B6,x
@@ -212,15 +235,16 @@ DrawEncounterTrailSprites6:
     sta $0E
     sta $0F
 @no_trim:
-    jmp DrawTrailFast6
-DrawTrailFast4Go6:
-    lda #$EC
-    sta HALO_OAM_START
-    ldy #$03
-    jmp DrawTrailFastLoop6
+    jmp DrawTrailFast2
+@odd_frame:
+    jmp TrailOddPlace2
 
-.segment "BANK6_EXTRA"
-DrawTrailFast6:
+TRAIL_FLOOR = $50
+TRAIL_SLOTS = $02             ; $02-$05: free entries found, highest first
+TRAIL_FREE = $06              ; visible pieces / free-slot cursor
+TRAIL_POS = $07               ; next slot index in TRAIL_SLOTS
+
+DrawTrailFast2:
     lda CLOUD_OAM_START
     cmp #$FC
     bne @slow
@@ -231,29 +255,32 @@ DrawTrailFast6:
     and $65FC
     cmp #$F0
     bcc @slow
-    jmp DrawTrailFastSplit6
-@slow:
-    jmp DrawTrailPlace6
-
-.segment "PALACE_SHAKE"
-DrawTrailFastSplit6:
     lda $0E
     cmp #$F0
     bcc @chk4
     lda #$F4
     sta HALO_OAM_START
     ldy #$01
-    bne DrawTrailFastLoop6
+    bne @fast_loop
 @chk4:
-    jmp CheckTrailFast4_6
-DrawTrailFastLoop6:
+    lda $0F
+    cmp #$F0
+    bcs @slow
+    lda $65F0
+    and $65F4
+    cmp #$F0
+    bcc @slow
+    lda #$EC
+    sta HALO_OAM_START
+    ldy #$03
+@fast_loop:
     ldx #$0C
 @loop:
     lda $000C,y
     sta $65F0,x
     lda $0008,y
     sta $65F3,x
-    lda TrailPieceTiles,y
+    lda TrailPieceTiles2,y
     sta $65F1,x
     lda $01
     sta $65F2,x
@@ -264,18 +291,10 @@ DrawTrailFastLoop6:
     dey
     bpl @loop
     rts
+@slow:
+    jmp DrawTrailPlace2
 
-.segment "BANK6_CLOUD"
-CheckTrailFast4_6:
-    lda $0F
-    cmp #$F0
-    bcs DrawTrailPlace6
-    lda $65F0
-    and $65F4
-    cmp #$F0
-    bcc DrawTrailPlace6
-    jmp DrawTrailFast4Go6
-DrawTrailPlace6:
+DrawTrailPlace2:
     ldy #$03
     lda #$00
     sta TRAIL_FREE
@@ -292,7 +311,6 @@ DrawTrailPlace6:
     ldx CLOUD_OAM_START
     cpx #TRAIL_FLOOR
     bcc @done
-@found_check:
 @scan:
     lda $6500,x
     cmp #$F0
@@ -335,7 +353,7 @@ DrawTrailPlace6:
     sta $6500,x
     lda $0008,y
     sta $6503,x
-    lda TrailPieceTiles,y
+    lda TrailPieceTiles2,y
     sta $6501,x
     lda $01
     sta $6502,x
@@ -345,11 +363,76 @@ DrawTrailPlace6:
     bne @piece
 @done:
     rts
-TrailPieceTiles:
+TrailPieceTiles2:
     .byte TRAIL_TORSO_LEFT, TRAIL_TORSO_RIGHT, TRAIL_TIP, TRAIL_TIP_FAR
 
-.segment "BANK0"
-EncounterTrailRefill:
+; On odd frames, place visible trail pieces directly into $6550-$655C
+; (ahead of enemies in $6560-$65EF, behind Barba/fireballs in $6500-$654F),
+; displacing only actually occupied slots to free slots from CLOUD_OAM_START down.
+TrailOddPlace2:
+    ldx CLOUD_OAM_START
+    stx TRAIL_FREE
+    ldx #$50
+    ldy #$00
+@piece:
+    lda $000C,y
+    cmp #$F0
+    bcs @next_piece
+    lda $6500,x
+    cmp #$F0
+    bcs @write_piece
+    sty TRAIL_POS
+    ldy TRAIL_FREE
+@find_free:
+    cpy #$60
+    bcc @no_free
+    lda $6500,y
+    cmp #$F0
+    bcs @got_free
+    tya
+    sbc #$03                  ; C=0 -> Y -= 4
+    tay
+    bcs @find_free
+@no_free:
+    ldy TRAIL_POS
+    jmp @done
+@got_free:
+    lda $6500,x
+    sta $6500,y
+    lda $6501,x
+    sta $6501,y
+    lda $6502,x
+    sta $6502,y
+    lda $6503,x
+    sta $6503,y
+    tya
+    sec
+    sbc #$04
+    sta TRAIL_FREE
+    ldy TRAIL_POS
+@write_piece:
+    lda $000C,y
+    sta $6500,x
+    lda TrailPieceTiles2,y
+    sta $6501,x
+    lda $01
+    sta $6502,x
+    lda $0008,y
+    sta $6503,x
+    inx
+    inx
+    inx
+    inx
+@next_piece:
+    iny
+    cpy #$04
+    bne @piece
+@done:
+    lda TRAIL_FREE
+    sta HALO_OAM_START
+    rts
+
+EncounterTrailRefill2:
     tya
     sta $00
     sta $03
@@ -361,10 +444,10 @@ EncounterTrailRefill:
     inx
     stx TRAIL_INDEX
     rts
-TrailHalfCycle:
+TrailHalfCycle2:
     .byte 4, 5, 6, 1, 2, 3
 
-SampleEncounterTrail:
+SampleEncounterTrail2:
     ldx TRAIL_INDEX
     beq @refill
     cpx #$07
@@ -380,7 +463,7 @@ SampleEncounterTrail:
     sta $03
     tya
     sta TRAIL_HISTORY-1,x
-    lda TrailHalfCycle-1,x
+    lda TrailHalfCycle2-1,x
     tay
     lda TRAIL_HISTORY-1,y
     sta $00
@@ -392,15 +475,15 @@ SampleEncounterTrail:
     stx TRAIL_INDEX
     rts
 @refill:
-    jmp EncounterTrailRefill
+    jmp EncounterTrailRefill2
 
 ; The rotated trail sways vertically across the same three poses as the
 ; upright torso. Sample the sway so the second joint gets it later too.
-SampleWigglingTrail:
+SampleWigglingTrail2:
     lda $6519
 .ifdef SAMPLED_ROAR
     cmp #TRAIL_BEND_CENTER
-    beq EncounterTrailRefill ; the raised-head roar draws its own floor-level bend
+    beq EncounterTrailRefill2 ; the raised-head roar draws its own floor-level bend
 .endif
     cmp #TRAIL_CORRIDOR_BEND
     bne @walk
@@ -411,20 +494,20 @@ SampleWigglingTrail:
     sec
     sbc #$09
     tay
-    jmp EncounterTrailRefill
+    jmp EncounterTrailRefill2
 @walk:
     lda $80
     cmp #$01
     beq @up
     cmp #$02
-    bne SampleEncounterTrail
+    bne SampleEncounterTrail2
     iny
     iny
-    bne SampleEncounterTrail
+    bne SampleEncounterTrail2
 @up:
     dey
     dey
-    jmp SampleEncounterTrail
+    jmp SampleEncounterTrail2
 
 .segment "PALACE_ROAR"
 ; Dark Barba has its own lower row and palette. Fill free shadow entries

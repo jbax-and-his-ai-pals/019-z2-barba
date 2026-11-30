@@ -11,7 +11,7 @@ import prepare_test_player as player
 
 class CheckpointSets(unittest.TestCase):
     def test_set_sizes_and_unique_ids(self):
-        self.assertEqual(pack.SETS,['core','saria','items','palaces','endgame','bosses','world','gem','busy','movement','spells','fireballs','ngplus','edges'])
+        self.assertEqual(pack.SETS,['core','saria','items','palaces','endgame','bosses','world','gem','busy','movement','spells','fireballs','ngplus','overworld','town_npcs','gear','arcade_hub','false_walls','edges'])
         for scenes in pack.RECIPES['sets'].values():
             self.assertTrue(1<=len(scenes)<=10)
             self.assertEqual(len({s['id'] for s in scenes}),len(scenes))
@@ -22,9 +22,9 @@ class CheckpointSets(unittest.TestCase):
         end={s['id']:s for s in sets['endgame']}
         movement={s['id']:s for s in sets['movement']}
         self.assertEqual(end['dark-link']['room'],54)
-        self.assertNotEqual(end['gp-tunnel']['room'],54)
+        self.assertNotEqual(movement['gp-tunnel']['room'],54)
         self.assertEqual((movement['p1-low-ceiling']['world'],movement['p1-low-ceiling']['room']),(3,3))
-        for scene in [end['gp-elevator'],movement['p1-shaft']]:
+        for scene in [movement['gp-elevator'],movement['p1-shaft']]:
             self.assertEqual(scene['feature'],'elevator')
             self.assertEqual(scene['page'],0)
             self.assertEqual(scene['position'],{'x':112,'y':160})

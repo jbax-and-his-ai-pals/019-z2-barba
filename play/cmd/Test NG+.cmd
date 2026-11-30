@@ -1,3 +1,0 @@
-@echo off
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0..\..\tools\launch.ps1" -TestPack -CheckpointSet ngplus
-if errorlevel 1 pause

@@ -70,9 +70,13 @@ def looking_up(rom: bytes, width: int, neck: list[str], neck_width: int) -> list
     """Open-jaw head tilted up-and-forward; snout tip at canvas top-left.
 
     Upward shots spawn 12 px above the standing muzzle (canvas row 11), i.e.
-    right at this snout tip. The neck starts lower, the feet stay at row 47.
+    right at this snout tip. Trimming leading blank rows keeps the lower jaw
+    inside the top-left 8x16 tile instead of spilling into the hidden seam
+    slot. The neck starts lower, the feet stay at row 47.
     """
     head = shear_up(resize_x(source_head(rom, 'open'), width))
+    while head and set(head[0]) == {'0'}:
+        head = head[1:]
     canvas = [['0']*width for _ in range(48)]
     top = len(head) - 4
     for y in range(top, 48):

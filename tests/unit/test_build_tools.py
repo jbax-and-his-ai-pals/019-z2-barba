@@ -15,7 +15,9 @@ from build import Overlay
 from build_history import (
     HISTORICAL_BASELINE,
     SUBGAME_BASELINES,
+    build_subgame_if_changed,
     get_subgame_build_number,
+    latest_build_info,
     next_subgame_build_number,
     record_build,
     record_subgame_build,
@@ -43,6 +45,7 @@ class BuildHistoryTests(unittest.TestCase):
                          {**metadata, 'output_dir': 'alternate', 'release': 'example'})
 
             first = HISTORICAL_BASELINE + 1
+            self.assertEqual(latest_build_info(history)['build_number'], first + 1)
             with closing(sqlite3.connect(history)) as connection:
                 rows = connection.execute(
                     'SELECT build_number, output_sha256, release FROM builds ORDER BY build_number'
@@ -50,6 +53,37 @@ class BuildHistoryTests(unittest.TestCase):
             self.assertEqual(rows, [(first, 'same-rom', None), (first + 1, 'same-rom', 'example')])
             self.assertEqual(json.loads((alternate / 'build-report.json').read_text())['build_number'],
                              first + 1)
+
+    def test_build_subgame_if_changed_skips_identical_rebuilds(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            history = root / 'history.sqlite3'
+            out_path = root / 'dk.nes'
+
+            # First build always allocates next_subgame_build_number
+            b1, rom1, changed1 = build_subgame_if_changed(
+                history, 'dk', '176', lambda n: f'dk-v1-b{n}'.encode(), out_path,
+            )
+            self.assertTrue(changed1)
+            self.assertEqual(b1, SUBGAME_BASELINES['dk'] + 1)
+            self.assertEqual(rom1, f'dk-v1-b{b1}'.encode())
+
+            # Identical rebuild reuses the same build number without bumping
+            b2, rom2, changed2 = build_subgame_if_changed(
+                history, 'dk', '176', lambda n: f'dk-v1-b{n}'.encode(), out_path,
+            )
+            self.assertFalse(changed2)
+            self.assertEqual(b2, b1)
+            self.assertEqual(rom2, rom1)
+            self.assertEqual(get_subgame_build_number(history, 'dk'), b1)
+
+            # Changed ROM bytes allocate the next build number
+            b3, rom3, changed3 = build_subgame_if_changed(
+                history, 'dk', '176', lambda n: f'dk-v2-b{n}'.encode(), out_path,
+            )
+            self.assertTrue(changed3)
+            self.assertEqual(b3, b1 + 1)
+            self.assertEqual(rom3, f'dk-v2-b{b3}'.encode())
 
     def test_subgame_builds_track_independently_from_z2(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -254,6 +288,58 @@ class StampPlayArtifactsTests(unittest.TestCase):
             self.assertFalse((play / 'barba-b100.nes').exists())
             self.assertEqual((play / 'barba-b101.nes').read_bytes(), b'b100')
 
+    def test_stamp_separates_compat_and_prefers_sha256_match(self) -> None:
+        import hashlib
+        from build_history import (
+            get_all_subgame_variant_build_numbers,
+            get_subgame_sha256_builds,
+            record_subgame_build,
+        )
+        from package_bps import stamp_play_artifacts
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            history = root / 'history.sqlite3'
+            feud_176 = b'feud-176-b80'
+            feud_mmc3 = b'feud-mmc3-b82'
+            waldo_main = b'waldo-main-b63'
+            waldo_compat = b'waldo-compat-b52'
+            record_subgame_build(history, 'feud', 80, '176', root / 'build/subgames/feud.nes', hashlib.sha256(feud_176).hexdigest())
+            record_subgame_build(history, 'feud', 82, 'mmc3', root / 'play/compat/nes/feud-compat.nes', hashlib.sha256(feud_mmc3).hexdigest())
+            record_subgame_build(history, 'waldo', 52, 'mmc3', root / 'play/compat/nes/waldo-compat.nes', hashlib.sha256(waldo_compat).hexdigest())
+            record_subgame_build(history, 'waldo', 63, 'mmc3', root / 'play/nes/waldo-b63.nes', hashlib.sha256(waldo_main).hexdigest())
+
+            play = root / 'play'
+            (play / 'nes').mkdir(parents=True)
+            (play / 'bps').mkdir(parents=True)
+            (play / 'compat' / 'nes').mkdir(parents=True)
+            (play / 'compat' / 'bps').mkdir(parents=True)
+            (play / 'nes' / 'feud-b82.nes').write_bytes(feud_176)
+            (play / 'bps' / 'feud-b82.bps').write_bytes(b'feud-176-bps')
+            (play / 'compat' / 'nes' / 'feud-compat-b82.nes').write_bytes(feud_mmc3)
+            (play / 'compat' / 'bps' / 'feud-compat-b82.bps').write_bytes(b'feud-mmc3-bps')
+            (play / 'nes' / 'waldo-b63.nes').write_bytes(waldo_main)
+            (play / 'bps' / 'waldo-b63.bps').write_bytes(b'waldo-main-bps')
+            (play / 'compat' / 'nes' / 'waldo-compat-b53.nes').write_bytes(waldo_compat)
+            (play / 'compat' / 'bps' / 'waldo-compat-b53.bps').write_bytes(b'waldo-compat-bps')
+
+            stamp_play_artifacts(
+                root,
+                834,
+                get_all_subgame_variant_build_numbers(history),
+                sha256_builds=get_subgame_sha256_builds(history),
+            )
+
+            self.assertTrue((play / 'nes' / 'feud-b80.nes').exists())
+            self.assertTrue((play / 'bps' / 'feud-b80.bps').exists())
+            self.assertFalse((play / 'nes' / 'feud-b82.nes').exists())
+            self.assertTrue((play / 'compat' / 'nes' / 'feud-compat-b82.nes').exists())
+            self.assertTrue((play / 'compat' / 'bps' / 'feud-compat-b82.bps').exists())
+            self.assertTrue((play / 'nes' / 'waldo-b63.nes').exists())
+            self.assertTrue((play / 'bps' / 'waldo-b63.bps').exists())
+            self.assertTrue((play / 'compat' / 'nes' / 'waldo-compat-b52.nes').exists())
+            self.assertTrue((play / 'compat' / 'bps' / 'waldo-compat-b52.bps').exists())
+            self.assertFalse((play / 'compat' / 'nes' / 'waldo-compat-b53.nes').exists())
+
     def test_stage_release_assets_creates_individual_bps_and_collection_zips(self) -> None:
         import zipfile
         from package_bps import stage_release_assets
@@ -262,8 +348,9 @@ class StampPlayArtifactsTests(unittest.TestCase):
             play = root / 'play'
             (play / 'bps').mkdir(parents=True)
             (play / 'compat' / 'bps').mkdir(parents=True)
-            (play / 'barba-b825.bps').write_bytes(b'barba')
+            (play / 'barba-b825.bps').write_bytes(b'combined-secret')
             (play / 'bps' / 'dk-b27.bps').write_bytes(b'dk')
+            (play / 'compat' / 'bps' / 'barba-z2-mmc3-b825.bps').write_bytes(b'z2-mmc3')
             (play / 'compat' / 'bps' / 'dk-compat-b27.bps').write_bytes(b'dkc')
 
             out_dir, manifest = stage_release_assets(
@@ -280,18 +367,40 @@ class StampPlayArtifactsTests(unittest.TestCase):
                 'barba-compat-bps-v2.0.0-b825.zip',
             ])
             self.assertEqual([p['filename'] for p in manifest['patches']], [
-                'barba-b825.bps',
                 'dk-b27.bps',
+                'barba-z2-mmc3-b825.bps',
                 'dk-compat-b27.bps',
             ])
-            for name in ('barba-b825.bps', 'dk-b27.bps', 'dk-compat-b27.bps'):
+            self.assertFalse((out_dir / 'barba-b825.bps').exists())
+            for name in ('dk-b27.bps', 'barba-z2-mmc3-b825.bps', 'dk-compat-b27.bps'):
                 self.assertTrue((out_dir / name).is_file())
             with zipfile.ZipFile(out_dir / 'barba-bps-v2.0.0-b825.zip') as zf:
-                self.assertEqual(sorted(zf.namelist()), ['barba-b825.bps', 'dk-b27.bps', 'dk-compat-b27.bps'])
+                self.assertEqual(sorted(zf.namelist()), ['barba-z2-mmc3-b825.bps', 'dk-b27.bps', 'dk-compat-b27.bps'])
             with zipfile.ZipFile(out_dir / 'barba-subgames-bps-v2.0.0-b825.zip') as zf:
                 self.assertEqual(zf.namelist(), ['dk-b27.bps'])
             with zipfile.ZipFile(out_dir / 'barba-compat-bps-v2.0.0-b825.zip') as zf:
-                self.assertEqual(zf.namelist(), ['dk-compat-b27.bps'])
+                self.assertEqual(sorted(zf.namelist()), ['barba-z2-mmc3-b825.bps', 'dk-compat-b27.bps'])
+
+    def test_audit_bps_catches_third_party_rom_literals(self) -> None:
+        from bps import encode
+        from package_bps import audit_bps_no_third_party_literals
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            roms_dir = root / 'roms'
+            roms_dir.mkdir()
+            z2 = bytes((i * 37) & 0xFF for i in range(16 + 1024))
+            waldo = bytes(((i * 97) ^ 0x5A) & 0xFF for i in range(16 + 1024))
+            (roms_dir / 'z2.nes').write_bytes(z2)
+            (roms_dir / 'waldo.nes').write_bytes(waldo)
+
+            clean_bps = root / 'barba-z2-mmc3.bps'
+            clean_bps.write_bytes(encode(z2, z2[:100] + b'\xEA' * 32 + z2[132:]))
+            audit_bps_no_third_party_literals([clean_bps], roms_dir)
+
+            leaky_bps = root / 'barba.bps'
+            leaky_bps.write_bytes(encode(z2, z2 + waldo[16:528]))
+            with self.assertRaises(ValueError):
+                audit_bps_no_third_party_literals([leaky_bps], roms_dir)
 
 
 class PlayCmdLaunchersTests(unittest.TestCase):

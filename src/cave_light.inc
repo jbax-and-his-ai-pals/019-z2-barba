@@ -24,14 +24,6 @@ CaveFireLightHop6:
     lda $0736
     cmp #$0B
     bne @not_dark
-    lda $0707
-    ora $0785
-    ora $0726
-    bne @not_dark
-    lda $07AF
-    and #$38
-    cmp #$08
-    bne @not_dark
     lda $074C
     ora $0524
     bne @done
@@ -41,12 +33,18 @@ CaveFireLightHop6:
     ora CAVE_GLOW_ON
     ora CAVE_PAL_PEND
     beq @done
-    lda #>(CaveFireLight1 - 1)
-    pha
-    lda #<(CaveFireLight1 - 1)
-    pha
-    lda #$01
-    jmp $FFCC
+    lda $0707
+    ora $0785
+    ora $0726
+    bne @chk_double
+    lda $07AF
+    and #$38
+    cmp #$08
+    beq @hop1
+@chk_double:
+    lda ARCADE_ACTIVE_LO
+    and #$04
+    bne @hop1
 @not_dark:
     lda #$00
     sta CAVE_GLOW_ON
@@ -54,6 +52,23 @@ CaveFireLightHop6:
     sta CAVE_LIGHT_DISP
 @done:
     rts
+@hop1:
+    jmp CaveFireLightHop1_6
+
+.segment "PALACE_SHAKE"
+CaveFireLightHop1_6:
+    lda #>(CaveFireLight1 - 1)
+    pha
+    lda #<(CaveFireLight1 - 1)
+    jmp Bank1Hop6_Cave
+
+.segment "BANK6"
+Bank1Hop6_Cave:
+    pha
+    lda #$08
+    jmp $FFCC
+
+.segment "BANK6_HAZE"
 
 CaveEmph6:
     lda CAVE_LIGHT_DISP
@@ -84,12 +99,19 @@ CaveApplyPalHop6:
     lda #$02
     jmp $FFCC
 
-.segment "BANK1_SOULS"
+.segment "PORTAL_BANK"
 
 CaveFireLight1:
     lda $12
     lsr
+    tay
+    lda ARCADE_ACTIVE_LO
+    and #$04
+    bne :+
+    tya
     lsr
+    tay
+:   tya
     and #$03
     tay
     lda CaveHaloDx,y
@@ -129,6 +151,21 @@ CaveFireLight1:
     ldy #$48
     jsr CaveTryHalo1
 @after_halos:
+    lda $0707
+    ora $0785
+    ora $0726
+    bne @clear_cave
+    lda $07AF
+    and #$38
+    cmp #$08
+    beq @in_dark
+@clear_cave:
+    lda #$00
+    sta CAVE_GLOW_ON
+    sta CAVE_PAL_PEND
+    sta CAVE_LIGHT_DISP
+    jmp @done
+@in_dark:
     ldx $02                     ; live fireball count (0..5)
     lda INFERNO_TIMER
     beq :+
@@ -283,11 +320,45 @@ CaveTryHalo1:
 @done:
     rts
 
-.segment "BANK1_GEAR2"
 CavePlaceHalo1:
+    lda ARCADE_ACTIVE_LO
+    and #$04
+    beq @dark_cave
+    ; DOUBLE active: place fireball ($85) behind in $6500,x with 4f H / 8f V rotate (Pal 0),
+    ; and place corner sparks ($87) in front at $6500,y with 1px orbit, 2f H/V rotate, Pal 0/1.
+    lda $6500,y
+    sta $6500,x
+    lda #$85
+    sta $6501,x
+    lda $12
+    and #$0C
+    asl
+    asl
+    asl
+    asl
+    sta $6502,x
+    lda $6503,y
+    sta $6503,x
+    dex
+    dex
+    dex
+    dex
+    lda $03
+    sta $6500,y
+    lda #$87
+    sta $6501,y
+    lda $12
+    lsr
+    and #$01
+    eor $05
+    sta $6502,y
+    lda $04
+    sta $6503,y
+    rts
+@dark_cave:
     lda $03
     sta $6500,x
-    lda #$87                    ; rounded dithered glow tile ($86/$87 in CHR 00)
+    lda #$87                    ; corner sparks / halo tile ($86/$87 in side-view banks)
     sta $6501,x
     lda #$22                    ; behind BG ($20) + Sprite Palette 2 ($02)
     eor $05                     ; rotating H/V-flip
@@ -382,13 +453,11 @@ CaveApplyPal2:
     bne :-
     rts
 
-.segment "BANK1_GEAR"
+.segment "PORTAL_BANK"
 CaveHaloDx:
     .byte $FF, $01, $00, $00
 CaveHaloDy:
     .byte $00, $00, $FF, $01
-
-.segment "BANK1_GEAR2"
 CaveHaloFlip:
     .byte $00, $40, $C0, $80
 CaveCountToTarget:

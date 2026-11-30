@@ -382,12 +382,13 @@ full-health attacks with XP display updates. This addresses HUD scroll jitter;
 the NES eight-sprites-per-line limit can still cause sprite flicker.
 
 Gooma in Palace 5 draws the ball and chain into four room-specific OAM entries
-at `$02A0-$02AF`, freeing his old ball entries for fireballs. While the fight
-locks the camera and the ball is on screen, Bank 6 moves those four weapon
-sprites ahead of the projectiles and Gooma's body in the DMA shadow. The
-eight-sprite limit still applies to other sprites on crowded scanlines.
-`tests/gooma.lua` checks the DMA order under load, then finishes the fight with
-fireballs and checks the key and exit.
+at `$02A0-$02AF`, freeing his old ball entries for fireballs, and sets
+`$91,x = #$90` at `$B728` so `$E5F3` reads `$02A0/$02A3` for the vanilla mace
+hitbox and behavior. While the fight locks the camera and the ball is on
+screen, Bank 6 moves those four weapon sprites ahead of the projectiles and
+Gooma's body in the DMA shadow. The eight-sprite limit still applies to other
+sprites on crowded scanlines. `tests/gooma.lua` checks the DMA order under
+load, then finishes the fight with fireballs and checks the key and exit.
 
 Existing movement, collisions, graphics, lifetime and sound use native handlers.
 The volley borrows the boss's timed-fire idea while respecting the player's

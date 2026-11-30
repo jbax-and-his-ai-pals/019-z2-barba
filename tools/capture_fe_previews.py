@@ -40,6 +40,7 @@ SCENES = [
     ("ironknuckle_rebound", 256, 176, 96, 20),
     ("palace_roar", 256, 176, 180, 20),
     ("boss_meter", 256, 208, 80, 20),
+    ("boss_vanquished", 256, 208, 120, 20),
     ("game_over", 256, 176, 64, 15),
 ]
 
@@ -73,7 +74,7 @@ local SCENE_ORDER = {
     'burned_sign', 'ngplus_melt', 'ow_scenery', 'palace_clouds',
     'spell_scales', 'spell_wyrmling', 'spell_meteor', 'spell_inferno',
     'saria_town', 'town_chaos', 'crossover_portals', 'ironknuckle_rebound',
-    'palace_roar', 'boss_meter', 'game_over', 'ending',
+    'palace_roar', 'boss_meter', 'boss_vanquished', 'game_over', 'ending',
 }
 local sceneCursor = 0
 
@@ -366,6 +367,12 @@ local function nextScene()
                     enterPalaceRoom(0x0D, 0)
                     w(0x777, 4)
                 end)
+            elseif name == 'boss_vanquished' then
+                bvFightDt = nil; bvSlotIdx = nil; bvKillSet = false; bvCapStart = nil
+                scheduleScene('boss_vanquished_wait', function()
+                    enterPalaceRoom(0x0D, 0)
+                    w(0x777, 4)
+                end)
             elseif name == 'game_over' then
                 sawGameOver = false; goCapStart = nil
                 scheduleScene('gameover_wait', enterGameOverCombat)
@@ -619,6 +626,20 @@ emu.addEventCallback(function()
             local lo = (TAG == 'vanilla') and 406 or 384
             local hi = (TAG == 'vanilla') and 418 or 406
             emu.setInput({right = (px < lo), left = (px > hi), a = jump, b = fire}, 0)
+        end
+    elseif phase == 'boss_vanquished' then
+        local px = pxWorld()
+        if not bvFightDt then
+            emu.setInput({right = (px < 388)}, 0)
+        elseif not bvCapStart then
+            local fdt = dt - bvFightDt
+            local jump = (TAG == 'vanilla') and (fdt % 32 < 12) or (fdt % 34 < 16)
+            local fire = (TAG == 'vanilla') and (fdt % 32 >= 6 and fdt % 32 < 12) or (fdt % 10 < 4)
+            local lo = (TAG == 'vanilla') and 406 or 384
+            local hi = (TAG == 'vanilla') and 418 or 406
+            emu.setInput({right = (px < lo), left = (px > hi), a = jump, b = fire}, 0)
+        else
+            emu.setInput({}, 0)
         end
     else
         emu.setInput({}, 0)
@@ -1265,6 +1286,45 @@ emu.addEventCallback(function()
             if captured >= 80 then
                 logReport(string.format('boss_meter frames=%d px=%d lock=%d slot=%s hp=%s->%s',
                     captured, px, r(0x728), tostring(bossSlotIdx), tostring(bossStartHp), tostring(bossMinHp)))
+                nextScene()
+            end
+        end
+    elseif phase == 'boss_vanquished_wait' then
+        if waitReady('boss_vanquished') then
+            bvFightDt = nil; bvSlotIdx = nil; bvKillSet = false; bvCapStart = nil
+        end
+    elseif phase == 'boss_vanquished' then
+        local dt = frame - phaseStart
+        local px = pxWorld()
+        w(0x774, 255); w(0x770, 0xFF); w(0x771, 0xFF); w(0x777, 4)
+        for s = 0, 5 do
+            if r(0xB6 + s) == 1 and r(0xA1 + s) == 0x20 then
+                bvSlotIdx = s
+                if bvFightDt and not bvKillSet and dt >= bvFightDt + 12 then
+                    local hp = r(0xC2 + s)
+                    if hp > 1 and hp < 0xF0 then
+                        w(0xC2 + s, 1)
+                        bvKillSet = true
+                    end
+                end
+            end
+        end
+        if not bvFightDt and ((px >= 380 and r(0x728) ~= 0 and bvSlotIdx ~= nil) or dt >= 320) then
+            bvFightDt = dt
+        end
+        if bvKillSet and not bvCapStart then
+            local hp = bvSlotIdx and r(0xC2 + bvSlotIdx) or 0
+            local st = bvSlotIdx and r(0xB6 + bvSlotIdx) or 0
+            if st == 0 or hp == 0 or dt >= bvFightDt + 120 then
+                bvCapStart = dt
+            end
+        end
+        if bvCapStart and dt >= bvCapStart and (dt - bvCapStart) % 3 == 0 and captured < 120 then
+            dumpCrop('boss_vanquished', 0, 32, 256, 208, (TAG == 'vanilla') and 224 or nil)
+            captured = captured + 1
+            if captured >= 120 then
+                logReport(string.format('boss_vanquished frames=%d px=%d killSet=%s',
+                    captured, px, tostring(bvKillSet)))
                 nextScene()
             end
         end

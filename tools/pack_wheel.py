@@ -43,6 +43,9 @@ WHEEL_PRIZE_BANK     = 0x02    # Unused 8KB MMC3 bank 2 inside Block 0
 WHEEL_BANK0_R6       = 0x1C    # Wheel Bank 0 $8000-$9FFF MMC3 bank index
 
 # Guest WRAM state bytes (in guest WRAM bank)
+WHEEL_NMI_SAVE_A     = 0x7FF1  # MMC3 standalone: temp A save in NMI restore
+WHEEL_CUR_R6         = 0x7FF2  # MMC3 standalone: active R6 bank shadow
+WHEEL_CUR_R7         = 0x7FF3  # MMC3 standalone: active R7 bank shadow
 WHEEL_MARQUEE_TOP    = 0x7FF4  # Scratch byte for Screen 2 marquee top tile mirrored to NT1
 WHEEL_TR_FRAME       = 0x7FF5
 WHEEL_TR_CUT         = 0x7FF6
@@ -141,6 +144,7 @@ def make_wheel_wram_code(
     build_number: int | None = None,
     enable_transitions: bool = False,
     game_id: int | None = None,
+    mmc3_standalone: bool = False,
 ) -> bytes:
     """Assemble the 1024-byte ($7800-$7BFF) WRAM helper for Wheel of Fortune."""
     out = bytearray(b'\xFF' * 0x400)
@@ -172,10 +176,18 @@ def make_wheel_wram_code(
     a.emit(0x68, 0x48)                                          # PLA; PHA
     a.emit(0x8D, WHEEL_AX_SHADOW & 0xFF, WHEEL_AX_SHADOW >> 8)  # STA $7FFD
     a.emit(0x29, 0x03)                                          # AND #$03
-    a.emit(0x0A, 0x0A, 0x0A, 0x0A)                              # ASL A x4 (bank * $10)
-    if base_5ff1:
-        a.emit(0x18, 0x69, base_5ff1)                           # CLC; ADC #base_5ff1
-    a.emit(0x20, WHEEL_ROM_5FF1 & 0xFF, WHEEL_ROM_5FF1 >> 8)    # JSR $FE14
+    if mmc3_standalone:
+        a.emit(0x0A, 0x0A)                                      # ASL A; ASL A (bank * 4)
+        a.emit(0x8D, WHEEL_CUR_R6 & 0xFF, WHEEL_CUR_R6 >> 8)    # STA $7FF2
+        a.emit(0xA2, 0x06, 0x8E, 0x00, 0x80, 0x8D, 0x01, 0x80)  # R6 = b*4
+        a.emit(0x18, 0x69, 0x01)                                # CLC; ADC #$01
+        a.emit(0x8D, WHEEL_CUR_R7 & 0xFF, WHEEL_CUR_R7 >> 8)    # STA $7FF3
+        a.emit(0xA2, 0x07, 0x8E, 0x00, 0x80, 0x8D, 0x01, 0x80)  # R7 = b*4+1
+    else:
+        a.emit(0x0A, 0x0A, 0x0A, 0x0A)                          # ASL A x4 (bank * $10)
+        if base_5ff1:
+            a.emit(0x18, 0x69, base_5ff1)                       # CLC; ADC #base_5ff1
+        a.emit(0x20, WHEEL_ROM_5FF1 & 0xFF, WHEEL_ROM_5FF1 >> 8)  # JSR $FE14
     a.emit(0x68, 0x48)                                          # PLA; PHA
     a.abs_ref(0x4C, 'update_nt')                                # JMP update_nt
     a.label('nt_only')
@@ -260,17 +272,20 @@ def make_wheel_wram_code(
     a.emit(0xAD, WHEEL_AX_SHADOW & 0xFF, WHEEL_AX_SHADOW >> 8)  # LDA $7FFD
     a.emit(0x29, 0x03)                                          # AND #$03
     a.branch(0xF0, 'nmi_b0')                                    # BEQ nmi_b0
-    a.emit(0xC9, 0x01)
-    a.branch(0xF0, 'nmi_b1')                                    # BEQ nmi_b1
-    a.emit(0xC9, 0x02)
-    a.branch(0xF0, 'nmi_b2')                                    # BEQ nmi_b2
-    a.emit(0x68, 0x4C, WHEEL_ORIG_NMIS[3] & 0xFF, WHEEL_ORIG_NMIS[3] >> 8)
+    if mmc3_standalone:
+        a.emit(0x4C, WHEEL_TRANS_CORE & 0xFF, WHEEL_TRANS_CORE >> 8)  # JMP nmi_mmc3_tramp ($79D8)
+    else:
+        a.emit(0xC9, 0x01)
+        a.branch(0xF0, 'nmi_b1')                                # BEQ nmi_b1
+        a.emit(0xC9, 0x02)
+        a.branch(0xF0, 'nmi_b2')                                # BEQ nmi_b2
+        a.emit(0x68, 0x4C, WHEEL_ORIG_NMIS[3] & 0xFF, WHEEL_ORIG_NMIS[3] >> 8)
+        a.label('nmi_b1')
+        a.emit(0x68, 0x4C, WHEEL_ORIG_NMIS[1] & 0xFF, WHEEL_ORIG_NMIS[1] >> 8)
+        a.label('nmi_b2')
+        a.emit(0x68, 0x4C, WHEEL_ORIG_NMIS[2] & 0xFF, WHEEL_ORIG_NMIS[2] >> 8)
     a.label('nmi_b0')
     a.emit(0x68, 0x4C, WHEEL_ORIG_NMIS[0] & 0xFF, WHEEL_ORIG_NMIS[0] >> 8)
-    a.label('nmi_b1')
-    a.emit(0x68, 0x4C, WHEEL_ORIG_NMIS[1] & 0xFF, WHEEL_ORIG_NMIS[1] >> 8)
-    a.label('nmi_b2')
-    a.emit(0x68, 0x4C, WHEEL_ORIG_NMIS[2] & 0xFF, WHEEL_ORIG_NMIS[2] >> 8)
     a.label('do_return')
     a.emit(0x68)                                                # PLA
     a.emit(0xA9, 0x00, 0x8D, WHEEL_WIN_FLAG & 0xFF, WHEEL_WIN_FLAG >> 8)
@@ -303,7 +318,21 @@ def make_wheel_wram_code(
         a.emit(0x8D, 0x15, 0x40)                                # STA $4015 (mute APU)
         a.emit(0x8D, 0x00, 0xE0)                                # STA $E000 (disable MMC3 IRQ)
     a.emit(0xAE, WHEEL_WIN_FLAG & 0xFF, WHEEL_WIN_FLAG >> 8)    # LDX $7FFE (preserve win flag across $A001 switch)
-    if enable_transitions:
+    if mmc3_standalone:
+        tramp = (
+            bytes.fromhex(
+                '8a f0 03 '                                     # TXA; BEQ +3
+                '8d'
+            )
+            + reward_addr.to_bytes(2, 'little')                 # STA reward_addr
+            + bytes([
+                0xA9, 0x06, 0x8D, 0x00, 0x80, 0xA9, restore_r6, 0x8D, 0x01, 0x80,
+                0xA9, 0x07, 0x8D, 0x00, 0x80, 0xA9, restore_r7, 0x8D, 0x01, 0x80,
+                0x4C,
+            ])
+            + restore_addr.to_bytes(2, 'little')
+        )
+    elif enable_transitions:
         tramp = build_return_helper(
             restore_addr,
             reward_addr,
@@ -339,7 +368,32 @@ def make_wheel_wram_code(
     a.emit(0x4C, 0x00, 0x03)                                    # JMP $0300
     a.label('tramp_data')
     a.emit(*tramp)
-    place(WHEEL_RETURN, a.finish(), WHEEL_TRANS_CORE if enable_transitions else WHEEL_BOOT)
+    place(WHEEL_RETURN, a.finish(), WHEEL_TRANS_CORE if (enable_transitions or mmc3_standalone) else WHEEL_BOOT)
+
+    if mmc3_standalone:
+        an = Asm6502(WHEEL_TRANS_CORE)
+        an.emit(0x68, 0x8D, WHEEL_NMI_SAVE_A & 0xFF, WHEEL_NMI_SAVE_A >> 8)  # PLA; STA $7FF1 (save original A)
+        an.emit(0xAD, WHEEL_AX_SHADOW & 0xFF, WHEEL_AX_SHADOW >> 8, 0x48)
+        an.emit(0xAD, WHEEL_CUR_R6 & 0xFF, WHEEL_CUR_R6 >> 8, 0x48)
+        an.emit(0xAD, WHEEL_CUR_R7 & 0xFF, WHEEL_CUR_R7 >> 8, 0x48)
+        an.lda_hi('nmi_restore')
+        an.emit(0x48)
+        an.lda_lo('nmi_restore')
+        an.emit(0x48, 0x08)                                     # PHP
+        an.emit(0xA9, 0x06, 0x8D, 0x00, 0x80, 0xA9, 0x00, 0x8D, 0x01, 0x80)
+        an.emit(0xA9, 0x07, 0x8D, 0x00, 0x80, 0xA9, 0x01, 0x8D, 0x01, 0x80)
+        an.emit(0xAD, WHEEL_NMI_SAVE_A & 0xFF, WHEEL_NMI_SAVE_A >> 8)        # restore original A for $8B3A
+        an.emit(0x4C, WHEEL_ORIG_NMIS[0] & 0xFF, WHEEL_ORIG_NMIS[0] >> 8)
+        an.label('nmi_restore')
+        an.emit(0x8D, WHEEL_NMI_SAVE_A & 0xFF, WHEEL_NMI_SAVE_A >> 8)
+        an.emit(0x68, 0x8D, WHEEL_CUR_R7 & 0xFF, WHEEL_CUR_R7 >> 8)
+        an.emit(0xA9, 0x07, 0x8D, 0x00, 0x80, 0xAD, WHEEL_CUR_R7 & 0xFF, WHEEL_CUR_R7 >> 8, 0x8D, 0x01, 0x80)
+        an.emit(0x68, 0x8D, WHEEL_CUR_R6 & 0xFF, WHEEL_CUR_R6 >> 8)
+        an.emit(0xA9, 0x06, 0x8D, 0x00, 0x80, 0xAD, WHEEL_CUR_R6 & 0xFF, WHEEL_CUR_R6 >> 8, 0x8D, 0x01, 0x80)
+        an.emit(0x68, 0x8D, WHEEL_AX_SHADOW & 0xFF, WHEEL_AX_SHADOW >> 8)
+        an.emit(0xAD, WHEEL_NMI_SAVE_A & 0xFF, WHEEL_NMI_SAVE_A >> 8)
+        an.emit(0x40)                                           # RTI
+        place(WHEEL_TRANS_CORE, an.finish(), WHEEL_BOOT)
 
     if enable_transitions:
         at = TransitionAsm(WHEEL_TRANS_CORE)
@@ -370,20 +424,38 @@ def make_wheel_wram_code(
     ])
     a = Asm6502(WHEEL_BOOT)
     a.emit(0x78, 0xD8)                                          # SEI; CLD
-    a.emit(0xA2, len(ram_fk23c) - 1)
-    a.label('cp_ram5')
-    a.abs_ref(0xBD, 'ram5_data')
-    a.emit(0x9D, 0x20, 0x03, 0xCA)
-    a.branch(0x10, 'cp_ram5')
-    a.emit(0x20, 0x20, 0x03)                                    # JSR $0320
     a.emit(0xA9, 0x00)
-    a.emit(0x8D, 0x00, 0x20)                                    # STA $2000
+    a.emit(0x8D, 0x00, 0x20)                                    # STA $2000 (disable NMI before WRAM copy)
     a.emit(0x8D, 0x01, 0x20)                                    # STA $2001
+    if mmc3_standalone:
+        # Copy 17 pages ($8000-$90FF from bank 29 -> $6000-$70FF WRAM)
+        a.emit(0xA9, 0x06, 0x8D, 0x00, 0x80, 0xA9, 29, 0x8D, 0x01, 0x80)
+        a.emit(0xA9, 0x00, 0x85, 0x00, 0x85, 0x02)
+        a.emit(0xA9, 0x80, 0x85, 0x01, 0xA9, 0x60, 0x85, 0x03)
+        a.emit(0xA2, 0x11, 0xA0, 0x00)
+        a.label('cp_wram_assets')
+        a.emit(0xB1, 0x00, 0x91, 0x02, 0xC8)
+        a.branch(0xD0, 'cp_wram_assets')
+        a.emit(0xE6, 0x01, 0xE6, 0x03, 0xCA)
+        a.branch(0xD0, 'cp_wram_assets')
+    else:
+        a.emit(0xA2, len(ram_fk23c) - 1)
+        a.label('cp_ram5')
+        a.abs_ref(0xBD, 'ram5_data')
+        a.emit(0x9D, 0x20, 0x03, 0xCA)
+        a.branch(0x10, 'cp_ram5')
+        a.emit(0x20, 0x20, 0x03)                                # JSR $0320
+    a.emit(0xA9, 0x00)
     a.emit(0x8D, 0x15, 0x40)                                    # STA $4015
     a.emit(0x8D, 0x00, 0xE0)                                    # STA $E000 (ack/disable MMC3 IRQ)
     a.emit(0xA9, 0x00, 0x8D, 0x00, 0xA0)                        # LDA #$00; STA $A000 (Vertical mirroring)
-    a.emit(0xA9, 0x06, 0x8D, 0x00, 0x80, 0xA9, 0x1C, 0x8D, 0x01, 0x80)  # R6 = $1C
-    a.emit(0xA9, 0x07, 0x8D, 0x00, 0x80, 0xA9, 0x1D, 0x8D, 0x01, 0x80)  # R7 = $1D
+    bank0_r6 = 0x00 if mmc3_standalone else 0x1C
+    bank0_r7 = 0x01 if mmc3_standalone else 0x1D
+    a.emit(0xA9, 0x06, 0x8D, 0x00, 0x80, 0xA9, bank0_r6, 0x8D, 0x01, 0x80)
+    a.emit(0xA9, 0x07, 0x8D, 0x00, 0x80, 0xA9, bank0_r7, 0x8D, 0x01, 0x80)
+    if mmc3_standalone:
+        a.emit(0xA9, 0x00, 0x8D, WHEEL_CUR_R6 & 0xFF, WHEEL_CUR_R6 >> 8)
+        a.emit(0xA9, 0x01, 0x8D, WHEEL_CUR_R7 & 0xFF, WHEEL_CUR_R7 >> 8)
     a.emit(0xA9, 0x00)
     a.emit(0x8D, WHEEL_NT_BIT & 0xFF, WHEEL_NT_BIT >> 8)
     a.emit(0x8D, WHEEL_NT_XOR & 0xFF, WHEEL_NT_XOR >> 8)
@@ -394,8 +466,9 @@ def make_wheel_wram_code(
     if enable_transitions:
         a.emit(0x8D, WHEEL_WIPE_DONE & 0xFF, WHEEL_WIPE_DONE >> 8)
     a.emit(0x4C, WHEEL_RESET_TARGET & 0xFF, WHEEL_RESET_TARGET >> 8)  # JMP $8030
-    a.label('ram5_data')
-    a.emit(*ram_fk23c)
+    if not mmc3_standalone:
+        a.label('ram5_data')
+        a.emit(*ram_fk23c)
     place(WHEEL_BOOT, a.finish(), WHEEL_WIPE_CHECK if enable_transitions else 0x7C00)
 
     if enable_transitions:
@@ -451,13 +524,14 @@ def make_wheel_boot_bank0(
     build_number: int | None = None,
     enable_transitions: bool = False,
     game_id: int | None = None,
+    mmc3_standalone: bool = False,
 ) -> bytes:
     """Build 8KB loader bank 0 ($8000-$9FFF): copies $8100-$84FF -> $7800-$7BFF and jumps to WHEEL_BOOT."""
     bank0 = bytearray(b'\xFF' * 8192)
     a = Asm6502(0x8000)
     if standalone_stub:
         a.emit(0x78, 0xD8)                                      # SEI; CLD
-    a.emit(0xA9, wram_bank, 0x8D, 0x01, 0xA0)                   # WRAM bank 3 enabled, $5FF0-$5FF3 UNLOCKED ($83)
+    a.emit(0xA9, 0x80 if mmc3_standalone else wram_bank, 0x8D, 0x01, 0xA0)
     a.emit(0xA9, 0x00, 0x85, 0x00, 0x85, 0x02)                  # $00=0, $02=0
     a.emit(0xA9, 0x81, 0x85, 0x01)                              # $01=$81
     a.emit(0xA9, 0x78, 0x85, 0x03)                              # $03=$78
@@ -487,6 +561,7 @@ def make_wheel_boot_bank0(
         build_number=build_number,
         enable_transitions=enable_transitions,
         game_id=game_id,
+        mmc3_standalone=mmc3_standalone,
     )
     return bytes(bank0)
 
@@ -512,6 +587,8 @@ def patch_wheel(
     base_5ff1: int = 0x00,
     z2_bytes: bytes | None = None,
     build_number: int | None = None,
+    mmc3_standalone: bool = False,
+    wram_assets_out: bytearray | None = None,
 ) -> list[bytes]:
     """Verify and patch Wheel of Fortune -> Wheel of Barba (AxROM, 4x32KB PRG) -> [bank0..bank3]."""
     assert wheel_bytes[:4] == b'NES\x1a', 'Not an iNES ROM'
@@ -572,15 +649,16 @@ def patch_wheel(
                 bytes([op, 0x00, 0x20]),
             )
 
-        # 4. Common 16B $5FF1 switcher at $FE14 in all 4 banks
-        rom_5ff1 = bytes([
-            0x48,                                               # PHA
-            0xA9, 0x80, 0x8D, 0x01, 0xA0,                       # LDA #$80; STA $A001 (unlock $5FFx)
-            0x68, 0x8D, 0xF1, 0x5F,                             # PLA; STA $5FF1
-            0xA9, 0xA3, 0x8D, 0x01, 0xA0,                       # LDA #$A3; STA $A001 (WRAM bank 3)
-            0x60,                                               # RTS
-        ])
-        patch(WHEEL_ROM_5FF1, rom_5ff1, b'\xFF' * 16)
+        # 4. Common 16B bank switcher at $FE14 (FK23C $5FF1 in all banks, or MMC3 R6/R7 in Bank 0)
+        if not mmc3_standalone:
+            rom_5ff1 = bytes([
+                0x48,                                               # PHA
+                0xA9, 0x80, 0x8D, 0x01, 0xA0,                       # LDA #$80; STA $A001 (unlock $5FFx)
+                0x68, 0x8D, 0xF1, 0x5F,                             # PLA; STA $5FF1
+                0xA9, 0xA3, 0x8D, 0x01, 0xA0,                       # LDA #$A3; STA $A001 (WRAM bank 3)
+                0x60,                                               # RTS
+            ])
+            patch(WHEEL_ROM_5FF1, rom_5ff1, b'\xFF' * 16)
 
         # 5. Bonus Round win hook in Bank 0 ($C988) -> JMP WHEEL_WIN_HOOK ($78A0)
         if b == 0:
@@ -590,12 +668,11 @@ def patch_wheel(
                 bytes.fromhex('a2 3e a0'),
             )
             # 5b. Per-screen Vertical-mirroring scroll fix: $B774/$926B use X=$F8 wrapping onto NT1/NT0.
-            for addr in (0x926D, 0xB776):
-                patch(
-                    addr,
-                    bytes([0x20, WHEEL_PPUSCROLL_NT1 & 0xFF, WHEEL_PPUSCROLL_NT1 >> 8]),
-                    bytes([0x8D, 0x05, 0x20]),
-                )
+            patch(
+                0xB776,
+                bytes([0x20, WHEEL_PPUSCROLL_NT1 & 0xFF, WHEEL_PPUSCROLL_NT1 >> 8]),
+                bytes([0x8D, 0x05, 0x20]),
+            )
             for addr in (0x8DA3, 0xA4C1, 0xC335, 0xC4E5, 0xC9B4):
                 patch(
                     addr,
@@ -607,6 +684,31 @@ def patch_wheel(
             #      centered in SL=137 HBlank (dot ~272..292) instead of SL=138 visible pixels.
             for addr in (0x93A0, 0xB795):
                 patch(addr, bytes([0x28]), bytes([0x30]))
+            # 5b2b. Wait for Sprite-0 hit flag ($2002 bit 6) to clear (pre-render SL=261) before waiting
+            #       for Sprite-0 hit so fast VBlank/Barba frames reaching $9393 at SL=260 never
+            #       trigger on the previous frame's stale hit flag ($FF50..$FF73, 36B, zero post-hit overhead).
+            a_spr0 = Asm6502(0xFF50)
+            for label_name, resume_addr in (('spr0_main', 0x939F), ('spr0_menu', 0xB794)):
+                a_spr0.label(label_name)
+                a_spr0.emit(0x2C, 0x02, 0x20, 0x70, 0xFB)  # wait_clr: BIT $2002; BVS wait_clr
+                a_spr0.emit(0x2C, 0x02, 0x20, 0x50, 0xFB)  # wait_hit: BIT $2002; BVC wait_hit
+                a_spr0.emit(0xA9, 0x08, 0x20, WHEEL_PPUCTRL_A & 0xFF, WHEEL_PPUCTRL_A >> 8)
+                a_spr0.emit(0x4C, resume_addr & 0xFF, resume_addr >> 8)
+            spr0_bytes = a_spr0.finish()
+            assert len(spr0_bytes) <= 0x30, f'spr0_bytes overflow: {len(spr0_bytes)}'
+            patch(0xFF50, spr0_bytes, b'\xFF' * len(spr0_bytes))
+            spr0_main_addr = 0xFF50 + a_spr0.labels['spr0_main'] - 0xFF50
+            spr0_menu_addr = 0xFF50 + a_spr0.labels['spr0_menu'] - 0xFF50
+            patch(
+                0x9393,
+                bytes([0x4C, spr0_main_addr & 0xFF, spr0_main_addr >> 8, 0xEA, 0xEA, 0xEA, 0xEA]),
+                bytes.fromhex('a9 40 2c 02 20 f0 fb'),
+            )
+            patch(
+                0xB788,
+                bytes([0x4C, spr0_menu_addr & 0xFF, spr0_menu_addr >> 8, 0xEA, 0xEA, 0xEA, 0xEA]),
+                bytes.fromhex('a9 40 2c 02 20 f0 fb'),
+            )
             # 5b3. Fast unrolled $B911 bottom-box writer ($B67C when $52 >= 8) using a 128B lookup
             #      table at $FE80..$FEFF (saves ~370+ cycles so $B67C + $0505 turn banner fits in VBlank).
             b911_tbl = bytes(
@@ -628,21 +730,77 @@ def patch_wheel(
                 a_b9.emit(0x8D, 0x07, 0x20)                             # STA $2007
             a_b9.emit(0x60)                                             # RTS
             b911_fast = a_b9.finish()
-            assert len(b911_fast) <= 0x114, f'b911_fast too large: {len(b911_fast)}'
+            assert len(b911_fast) <= 0xC4, f'b911_fast too large: {len(b911_fast)}'
             patch(0xFD00, b911_fast, b'\xFF' * len(b911_fast))
             patch(0xB911, bytes([0x4C, 0x00, 0xFD]), bytes([0xA0, 0x0D, 0xBD]))
+
+            # 5b4. Unroll $9239 ($0505 turn banner, 14 bytes: 7 in-place + 7 at $FDE0) + fast $926B NT1/PPUCTRL=$18 tail in $FDC4
+            #      (saves ~52 cycles in $917C VBlank so $AC=03/04 + $B6 + $0505 stays before SL=-1 dot 304).
+            a_tail = Asm6502(0xFDC4)
+            a_tail.label('fast_nt1_ctrl18')
+            a_tail.emit(0xA9, 0x01, 0x8D, WHEEL_NT_XOR & 0xFF, WHEEL_NT_XOR >> 8)
+            a_tail.emit(0xAD, WHEEL_AX_SHADOW & 0xFF, WHEEL_AX_SHADOW >> 8, 0x29, 0x10)
+            a_tail.branch(0xF0, 'nt1_z')
+            a_tail.emit(0xA9, 0x01)
+            a_tail.label('nt1_z')
+            a_tail.emit(0x4D, WHEEL_NT_XOR & 0xFF, WHEEL_NT_XOR >> 8)
+            a_tail.emit(0x8D, WHEEL_NT_BIT & 0xFF, WHEEL_NT_BIT >> 8)
+            a_tail.emit(0x09, 0x18, 0x8D, 0x00, 0x20)
+            a_tail.emit(0xA9, 0x18, 0x8D, WHEEL_PPUCTRL & 0xFF, WHEEL_PPUCTRL >> 8)
+            a_tail.emit(0x60)
+            a_tail.label('fast_banner_hi')
+            for i in range(7, 14):
+                addr_lo = (0x0505 + i) & 0xFF
+                addr_hi = (0x0505 + i) >> 8
+                a_tail.emit(0xBD, addr_lo, addr_hi, 0x8D, 0x07, 0x20)
+            a_tail.emit(0x4C, 0x6B, 0x92)
+            tail_bytes = a_tail.finish()
+            assert 0xFDC4 + len(tail_bytes) <= 0xFE14, f'tail_bytes overflow: ${0xFDC4 + len(tail_bytes):04X}'
+            patch(0xFDC4, tail_bytes, b'\xFF' * len(tail_bytes))
+            nt1_ctrl18_addr = 0xFDC4 + a_tail.labels['fast_nt1_ctrl18'] - 0xFDC4
+            fast_banner_hi_addr = 0xFDC4 + a_tail.labels['fast_banner_hi'] - 0xFDC4
+            a_ban_lo = Asm6502(0x9239)
+            for i in range(7):
+                addr_lo = (0x0505 + i) & 0xFF
+                addr_hi = (0x0505 + i) >> 8
+                a_ban_lo.emit(0xBD, addr_lo, addr_hi, 0x8D, 0x07, 0x20)
+            a_ban_lo.emit(0x4C, fast_banner_hi_addr & 0xFF, fast_banner_hi_addr >> 8)
+            ban_lo_bytes = a_ban_lo.finish()
+            assert len(ban_lo_bytes) <= (0x926B - 0x9239)
+            patch(0x9239, ban_lo_bytes, b'\xbd\x05\x05\x8d\x07\x20\xbd\x06')
+            patch(0x9275, bytes([0x20, nt1_ctrl18_addr & 0xFF, nt1_ctrl18_addr >> 8, 0xEA, 0xEA]), bytes([0xA9, 0x18, 0x20, WHEEL_PPUCTRL_A & 0xFF, WHEEL_PPUCTRL_A >> 8]))
             # 5c. Fast Bank0->Bank1($8CC8)->Bank0 VBlank CHR helper for $917C (saves ~130 cycles before SL=-1 dot 304)
-            fast_b0 = Asm6502(0xFE24)
-            fast_b0.emit(0xA9, 0x01, 0x8D, WHEEL_AX_SHADOW & 0xFF, WHEEL_AX_SHADOW >> 8)
-            fast_b0.emit(0xA9, 0x80, 0x8D, 0x01, 0xA0)
-            fast_b0.emit(0xA9, (base_5ff1 + 0x10) & 0xFF, 0x8D, 0xF1, 0x5F)
-            fast_b0_bytes = fast_b0.finish()
-            b1_resume_addr = 0xFE24 + len(fast_b0_bytes)
-            patch(0xFE24, fast_b0_bytes, b'\xFF' * len(fast_b0_bytes))
-            # Resume in Bank 0 after Bank 1 switches $5FF1 back to base_5ff1
-            # Bank 1 runs: A9 A3 8D 01 A0 / 20 C8 8C / A9 00 8D FD 7F / A9 80 8D 01 A0 / A9 <base> 8D F1 5F (23 bytes)
-            b0_resume_addr = b1_resume_addr + 23
-            patch(b0_resume_addr, bytes([0xA9, 0xA3, 0x8D, 0x01, 0xA0, 0x60]), b'\xFF' * 6)
+            if mmc3_standalone:
+                a_fb = Asm6502(0xFE24)
+                a_fb.emit(0xA9, 0x01, 0x8D, WHEEL_AX_SHADOW & 0xFF, WHEEL_AX_SHADOW >> 8)
+                a_fb.emit(0xA9, 0x04, 0x8D, WHEEL_CUR_R6 & 0xFF, WHEEL_CUR_R6 >> 8)
+                a_fb.emit(0xA9, 0x05, 0x8D, WHEEL_CUR_R7 & 0xFF, WHEEL_CUR_R7 >> 8)
+                a_fb.emit(0xA9, 0x06, 0x8D, 0x00, 0x80, 0xA9, 0x04, 0x8D, 0x01, 0x80)
+                a_fb.emit(0xA9, 0x07, 0x8D, 0x00, 0x80, 0xA9, 0x05, 0x8D, 0x01, 0x80)
+                a_fb.emit(0x20, 0xC8, 0x8C)                           # JSR $8CC8 (Bank 1)
+                a_fb.emit(0xA9, 0x00, 0x8D, WHEEL_AX_SHADOW & 0xFF, WHEEL_AX_SHADOW >> 8)
+                a_fb.emit(0x8D, WHEEL_CUR_R6 & 0xFF, WHEEL_CUR_R6 >> 8)
+                a_fb.emit(0xA9, 0x01, 0x8D, WHEEL_CUR_R7 & 0xFF, WHEEL_CUR_R7 >> 8)
+                a_fb.emit(0xA9, 0x06, 0x8D, 0x00, 0x80, 0xA9, 0x00, 0x8D, 0x01, 0x80)
+                a_fb.emit(0xA9, 0x07, 0x8D, 0x00, 0x80, 0xA9, 0x01, 0x8D, 0x01, 0x80)
+                a_fb.emit(0x60)
+                fb_bytes = a_fb.finish()
+                assert len(fb_bytes) <= 0x4C, f'fast_b0 mmc3 overflow: {len(fb_bytes)}'
+                patch(0xFE24, fb_bytes, b'\xFF' * len(fb_bytes))
+                # Bank 0 $FFE0 is fixed in MMC3; route JSR $FFE0 ($B722) to fast_b0 ($FE24) instead of recursing.
+                prg[0xFFE0 - 0x8000 : 0xFFE3 - 0x8000] = bytes([0x4C, 0x24, 0xFE])
+            else:
+                fast_b0 = Asm6502(0xFE24)
+                fast_b0.emit(0xA9, 0x01, 0x8D, WHEEL_AX_SHADOW & 0xFF, WHEEL_AX_SHADOW >> 8)
+                fast_b0.emit(0xA9, 0x80, 0x8D, 0x01, 0xA0)
+                fast_b0.emit(0xA9, (base_5ff1 + 0x10) & 0xFF, 0x8D, 0xF1, 0x5F)
+                fast_b0_bytes = fast_b0.finish()
+                b1_resume_addr = 0xFE24 + len(fast_b0_bytes)
+                patch(0xFE24, fast_b0_bytes, b'\xFF' * len(fast_b0_bytes))
+                # Resume in Bank 0 after Bank 1 switches $5FF1 back to base_5ff1
+                # Bank 1 runs: A9 A3 8D 01 A0 / 20 C8 8C / A9 00 8D FD 7F / A9 80 8D 01 A0 / A9 <base> 8D F1 5F (23 bytes)
+                b0_resume_addr = b1_resume_addr + 23
+                patch(b0_resume_addr, bytes([0xA9, 0xA3, 0x8D, 0x01, 0xA0, 0x60]), b'\xFF' * 6)
             patch(0x917C, bytes([0x20, 0x24, 0xFE]), bytes([0x20, 0xE0, 0xFF]))
 
             # 5d. Relocate Bonus Prize pictures to MMC3 Bank 2 ($8162-$97E1)
@@ -678,7 +836,8 @@ def patch_wheel(
             assert a_b0.base + len(a_b0.buf) <= WHEEL_PRIZE_COPY, f'Overlap at ${a_b0.base + len(a_b0.buf):04X} > ${WHEEL_PRIZE_COPY:04X}'
             while a_b0.base + len(a_b0.buf) < WHEEL_PRIZE_COPY:
                 a_b0.emit(0xEA)
-            # WHEEL_PRIZE_COPY ($FC84): swap R6=2, copy 60 tiles from ($14),Y, restore R6=$1C
+            # WHEEL_PRIZE_COPY ($FC84): swap R6=2, copy 60 tiles from ($14),Y, restore R6
+            bank0_r6 = 0x00 if mmc3_standalone else WHEEL_BANK0_R6
             a_b0.emit(0xA9, 0x06, 0x8D, 0x00, 0x80, 0xA9, WHEEL_PRIZE_BANK, 0x8D, 0x01, 0x80)
             a_b0.emit(0xA5, 0xCA, 0x0A, 0xA8)                           # LDA $CA; ASL A; TAY
             a_b0.emit(0xB9, 0x24, 0xE1, 0x85, 0x14)                     # LDA $E124,Y; STA $14
@@ -697,9 +856,9 @@ def patch_wheel(
             a_b0.branch(0xD0, 'p_byte')
             a_b0.emit(0xC6, 0x18)                                       # DEC $18
             a_b0.branch(0xD0, 'p_tile')
-            a_b0.emit(0xA9, 0x06, 0x8D, 0x00, 0x80, 0xA9, WHEEL_BANK0_R6, 0x8D, 0x01, 0x80)
+            a_b0.emit(0xA9, 0x06, 0x8D, 0x00, 0x80, 0xA9, bank0_r6, 0x8D, 0x01, 0x80)
             a_b0.emit(0x60)                                             # RTS
-            # Prize-selection streaming copy ($C262 -> $FCC2): swap R6=2, copy 7x16B, restore R6=$1C, JMP $C2D4
+            # Prize-selection streaming copy ($C262 -> $FCC2): swap R6=2, copy 7x16B, restore R6, JMP $C2D4
             prize_stream_addr = a_b0.base + len(a_b0.buf)
             a_b0.emit(0xA9, 0x06, 0x8D, 0x00, 0x80, 0xA9, WHEEL_PRIZE_BANK, 0x8D, 0x01, 0x80)
             a_b0.emit(0xA2, 0x07)                                       # LDX #$07
@@ -713,8 +872,8 @@ def patch_wheel(
             a_b0.emit(0xA5, 0xD1, 0x69, 0x00, 0x85, 0xD1)               # LDA $D1; ADC #$00; STA $D1
             a_b0.emit(0xCA)                                             # DEX
             a_b0.branch(0xD0, 'ps_tile')                                # BNE ps_tile
-            a_b0.emit(0xA9, 0x06, 0x8D, 0x00, 0x80, 0xA9, WHEEL_BANK0_R6, 0x8D, 0x01, 0x80)
-            a_b0.emit(0x4C, 0xD4, 0xC2)                                 # JMP $C2D4
+            a_b0.emit(0xA9, 0x06, 0x8D, 0x00, 0x80, 0xA9, bank0_r6, 0x8D, 0x01, 0x80)
+            a_b0.emit(0x4C, 0xD7, 0xC2)                                 # JMP $C2D7 (DEC $CD; skip DEX/BNE)
             b0_helpers = a_b0.finish()
             patch(WHEEL_PLAY_ROAR, b0_helpers, b'\xFF' * len(b0_helpers))
             patch(0xE130, bytes([0x4C, WHEEL_PRIZE_COPY & 0xFF, WHEEL_PRIZE_COPY >> 8]), bytes.fromhex('a5 ca 0a'))
@@ -758,17 +917,23 @@ def patch_wheel(
             if build_number is not None:
                 patch(0x8DA9, bytes.fromhex('20 a0 7b'), bytes.fromhex('ad 00 03'))
         elif b == 1:
-            # Matching Bank 1 half of fast $917C -> $8CC8 -> Bank 0 return trampoline
-            b1_start = 0xFE24 + 15  # exact length of fast_b0_bytes (5+5+5)
-            fast_b1 = bytes([
-                0xA9, 0xA3, 0x8D, 0x01, 0xA0,                           # LDA #$A3; STA $A001
-                0x20, 0xC8, 0x8C,                                       # JSR $8CC8
-                0xA9, 0x00, 0x8D, WHEEL_AX_SHADOW & 0xFF, WHEEL_AX_SHADOW >> 8,
-                0xA9, 0x80, 0x8D, 0x01, 0xA0,                           # LDA #$80; STA $A001
-                0xA9, base_5ff1 & 0xFF, 0x8D, 0xF1, 0x5F,               # STA $5FF1 -> back to Bank 0
-            ])
-            assert len(fast_b1) == 23
-            patch(b1_start, fast_b1, b'\xFF' * len(fast_b1))
+            if not mmc3_standalone:
+                # Matching Bank 1 half of fast $917C -> $8CC8 -> Bank 0 return trampoline
+                b1_start = 0xFE24 + 15  # exact length of fast_b0_bytes (5+5+5)
+                fast_b1 = bytes([
+                    0xA9, 0xA3, 0x8D, 0x01, 0xA0,                           # LDA #$A3; STA $A001
+                    0x20, 0xC8, 0x8C,                                       # JSR $8CC8
+                    0xA9, 0x00, 0x8D, WHEEL_AX_SHADOW & 0xFF, WHEEL_AX_SHADOW >> 8,
+                    0xA9, 0x80, 0x8D, 0x01, 0xA0,                           # LDA #$80; STA $A001
+                    0xA9, base_5ff1 & 0xFF, 0x8D, 0xF1, 0x5F,               # STA $5FF1 -> back to Bank 0
+                ])
+                assert len(fast_b1) == 23
+                patch(b1_start, fast_b1, b'\xFF' * len(fast_b1))
+
+            # Remove VBlank delay loops (JSR $FF99) in $8C9F ($AC=06) and $8CA9 ($AC=07)
+            # that otherwise push $917C past scanline 0..3 under FK23C/MMC3 trampoline overhead.
+            patch(0x8C9F, bytes([0x4C, 0x32, 0x8C]), bytes.fromhex('a2 00 a0'))
+            patch(0x8CA9, bytes([0x4C, 0xB0, 0x8C]), bytes.fromhex('a2 80 a0'))
 
             # Fast 2x-unrolled $8CFC puzzle-letter CHR uploader ($8CDA/$8CEE, saves 80 cycles in $917C)
             # Header + d23_2x fit in-place at $8CFC..$8DAF (180B); d6b_2x sits at $FE4A (leaves $FECE..$FF7F free).
@@ -810,12 +975,40 @@ def patch_wheel(
             prg[0x8CFC - 0x8000 : 0x8CFC - 0x8000 + len(chr_bytes)] = chr_bytes
 
             # Replace Vanna CHR frames ($8FB6 / $C1B1+) with Barba + Villainous Link and mirror roar.dmc
-            wheel_art.apply_art_patches_bank1(prg, z2_bytes)
+            if mmc3_standalone:
+                assert wram_assets_out is not None
+                walk_b, helper_addr = wheel_art.apply_art_patches_bank1(
+                    prg, z2_bytes,
+                    wram_fast_walk=0x6000,
+                    mmc3_q2_upload_addr=0xA200,
+                    wram_upload_stub=0x6030,
+                    wram_init_stub=0x6050,
+                )
+                assert len(walk_b) <= 0x30
+                wram_assets_out[0x000 : len(walk_b)] = walk_b
+                for stub_addr, target in ((0x6030, 0xA200), (0x6050, helper_addr)):
+                    asub = Asm6502(stub_addr)
+                    asub.emit(0xA9, 6, 0x8D, WHEEL_CUR_R7 & 0xFF, WHEEL_CUR_R7 >> 8)
+                    asub.emit(0xA2, 0x07, 0x8E, 0x00, 0x80, 0x8D, 0x01, 0x80)
+                    asub.emit(0x20, target & 0xFF, target >> 8)
+                    asub.emit(0xA9, 5, 0x8D, WHEEL_CUR_R7 & 0xFF, WHEEL_CUR_R7 >> 8)
+                    asub.emit(0xA2, 0x07, 0x8E, 0x00, 0x80, 0x8D, 0x01, 0x80)
+                    asub.emit(0x60)
+                    sb = asub.finish()
+                    assert len(sb) <= 0x20
+                    off = stub_addr - 0x6000
+                    wram_assets_out[off : off + len(sb)] = sb
+            else:
+                wheel_art.apply_art_patches_bank1(prg, z2_bytes)
             dmc_off = WHEEL_ROAR_DMC_ADDR - 0x8000
             prg[dmc_off : dmc_off + len(roar_dmc)] = roar_dmc
         elif b == 2:
             wheel_puzzles.apply_puzzle_patches_bank2(prg)
-            wheel_art.apply_art_patches_bank2(prg)
+            if mmc3_standalone:
+                assert wram_assets_out is not None
+                _relocate_bank2_for_mmc3(prg, wram_assets_out)
+            else:
+                wheel_art.apply_art_patches_bank2(prg)
         elif b == 3:
             import hashlib
             clip_off = wheel_title_audio.CLIP2_ADDR - 0x8000
@@ -826,11 +1019,114 @@ def patch_wheel(
             title_wav = root_dir / 'assets' / 'wheel_barba_title.wav'
             if title_wav.exists():
                 prg[clip_off:clip_end] = wheel_title_audio.build_barba_title_packed(title_wav)
+            if mmc3_standalone:
+                assert wram_assets_out is not None
+                _patch_bank3_for_mmc3(prg, wram_assets_out)
 
         banks.append(prg)
 
     wheel_art.patch_s2_wheel_barba(banks[1], banks[2])
     return [bytes(b) for b in banks]
+
+
+def _relocate_bank2_for_mmc3(prg: bytearray, wram_assets_out: bytearray) -> None:
+    """Relocate Bank 2 Q2/Q3 routines ($DAE2, $DD1F, $EAB8/$EAE9) + Barba art into WRAM ($6B30-$6FAF)."""
+    # 1. $DAE2 (45B -> $6B30): maps R7=10 (Bank 2 Q2 at $A000-$BFFF), reads $BB0F..$BD1E, restores R7=9
+    a_dae = Asm6502(0x6B30)
+    a_dae.emit(0xA9, 10, 0x8D, WHEEL_CUR_R7 & 0xFF, WHEEL_CUR_R7 >> 8)
+    a_dae.emit(0xA2, 0x07, 0x8E, 0x00, 0x80, 0x8D, 0x01, 0x80)
+    a_dae.emit(0xA9, 0x00, 0x8D, 0x06, 0x20, 0xA9, 0x10, 0x8D, 0x06, 0x20)
+    a_dae.emit(0xA9, 0x21, 0x85, 0x18)
+    a_dae.emit(0xA9, 0x0F, 0x85, 0x14, 0xA9, 0xBB, 0x85, 0x15)  # $DB0F - $2000 = $BB0F
+    a_dae.emit(0xA0, 0x00)
+    a_dae.label('d_tile')
+    a_dae.emit(0xA2, 0x10)
+    a_dae.label('d_byte')
+    a_dae.emit(0xB1, 0x14, 0x8D, 0x07, 0x20, 0xE6, 0x14)
+    a_dae.branch(0xD0, 'd_same')
+    a_dae.emit(0xE6, 0x15)
+    a_dae.label('d_same')
+    a_dae.emit(0xCA)
+    a_dae.branch(0xD0, 'd_byte')
+    a_dae.emit(0xC6, 0x18)
+    a_dae.branch(0xD0, 'd_tile')
+    a_dae.emit(0xA9, 9, 0x8D, WHEEL_CUR_R7 & 0xFF, WHEEL_CUR_R7 >> 8)
+    a_dae.emit(0xA2, 0x07, 0x8E, 0x00, 0x80, 0x8D, 0x01, 0x80)
+    a_dae.emit(0x60)
+    dae_bytes = a_dae.finish()
+    assert len(dae_bytes) <= 0x60
+    wram_assets_out[0xB30 : 0xB30 + len(dae_bytes)] = dae_bytes
+
+    # 2. $DD1F..$DE53 (309B -> $6B90)
+    dd_base = 0x6B90
+    dd_buf = bytearray(prg[0xDD1F - 0x8000 : 0xDE54 - 0x8000])
+    dd_delta = dd_base - 0xDD1F
+    for src_pc in (0xDD27, 0xDD2C, 0xDD39, 0xDD40, 0xDD47, 0xDDA9, 0xDDE6):
+        off = src_pc - 0xDD1F + 1
+        old_val = dd_buf[off] | (dd_buf[off + 1] << 8)
+        new_val = old_val + dd_delta
+        dd_buf[off] = new_val & 0xFF
+        dd_buf[off + 1] = new_val >> 8
+    art_bytes = wheel_art.apply_art_patches_bank2(
+        prg, wram_art_base=0x6A00, wram_dd1f_buf=dd_buf, wram_dd1f_base=dd_base,
+    )
+    assert len(dd_buf) <= 0x140 and len(art_bytes) <= 0x130
+    wram_assets_out[0xB90 : 0xB90 + len(dd_buf)] = dd_buf
+    wram_assets_out[0xA00 : 0xA00 + len(art_bytes)] = art_bytes
+
+    # 3. $EAB8..$ECEF (568B -> $6D50)
+    ea_base = 0x6D50
+    ea_buf = bytearray(prg[0xEAB8 - 0x8000 : 0xECF0 - 0x8000])
+    ea_delta = ea_base - 0xEAB8
+    for src_pc in (0xEB06, 0xEB09, 0xEB4D, 0xEBFC, 0xEC44, 0xEC5A):
+        off = src_pc - 0xEAB8 + 1
+        old_val = ea_buf[off] | (ea_buf[off + 1] << 8)
+        new_val = old_val + ea_delta
+        ea_buf[off] = new_val & 0xFF
+        ea_buf[off + 1] = new_val >> 8
+    assert len(ea_buf) <= 0x260
+    wram_assets_out[0xD50 : 0xD50 + len(ea_buf)] = ea_buf
+
+    # Patch Bank 2 Q0 jump table entries JT[6], JT[9], JT[12], JT[18]
+    jt_patches = (
+        (0x8006, 0x6B30),
+        (0x8009, 0x6D50 + (0xEAE9 - 0xEAB8)),
+        (0x800C, 0x6D50),
+        (0x8012, 0x6B90),
+    )
+    for addr, target in jt_patches:
+        off = addr - 0x8000
+        assert prg[off] == 0x4C
+        prg[off + 1] = target & 0xFF
+        prg[off + 2] = target >> 8
+
+
+def _patch_bank3_for_mmc3(prg: bytearray, wram_assets_out: bytearray) -> None:
+    """Add $6FB0 MMC3 R7 bank-window reader for Bank 3 voice sample streaming."""
+    a = Asm6502(0x6FB0)
+    a.emit(0xA0, 0x00, 0xA5, 0xC1, 0x85, 0xC8)              # LDY #0; LDA $C1; STA $C8
+    a.emit(0xA5, 0xC2, 0xC9, 0xA0)                          # LDA $C2; CMP #$A0
+    a.branch(0xB0, 'hi_bank')
+    a.emit(0x85, 0xC9, 0xB1, 0xC8, 0x60)                    # STA $C9; LDA ($C8),Y; RTS
+    a.label('hi_bank')
+    a.emit(0x29, 0x1F, 0x09, 0xA0, 0x85, 0xC9)              # ($C2 & $1F) | $A0 -> $C9
+    a.emit(0xA5, 0xC2, 0x4A, 0x4A, 0x4A, 0x4A, 0x4A)        # ($C2 >> 5) = 5, 6, 7
+    a.emit(0x18, 0x69, 8)                                   # bank 13, 14, 15
+    a.emit(0xCD, WHEEL_CUR_R7 & 0xFF, WHEEL_CUR_R7 >> 8)
+    a.branch(0xF0, 'skip_r7')
+    a.emit(0x8D, WHEEL_CUR_R7 & 0xFF, WHEEL_CUR_R7 >> 8)
+    a.emit(0xA2, 0x07, 0x8E, 0x00, 0x80, 0x8D, 0x01, 0x80)
+    a.label('skip_r7')
+    a.emit(0xB1, 0xC8, 0x60)                                # LDA ($C8),Y; RTS
+    b3_helper = a.finish()
+    assert len(b3_helper) <= 0x80
+    wram_assets_out[0xFB0 : 0xFB0 + len(b3_helper)] = b3_helper
+
+    # Patch $80B5 (LDY #0; LDA ($C1),Y -> JSR $6FB0; NOP) and $80C5 (LDA ($C1),Y -> LDA ($C8),Y)
+    assert prg[0x80B5 - 0x8000 : 0x80B9 - 0x8000] == bytes([0xA0, 0x00, 0xB1, 0xC1])
+    prg[0x80B5 - 0x8000 : 0x80B9 - 0x8000] = bytes([0x20, 0xB0, 0x6F, 0xEA])
+    assert prg[0x80C5 - 0x8000 : 0x80C7 - 0x8000] == bytes([0xB1, 0xC1])
+    prg[0x80C5 - 0x8000 : 0x80C7 - 0x8000] = bytes([0xB1, 0xC8])
 
 
 def patch_wheel_for_combined(
@@ -871,16 +1167,85 @@ def build_standalone(
     wheel_path: Path = Path('roms/wheel.nes'),
     z2_path: Path | None = None,
     *,
+    mapper: str = '176',
     build_number: int | None = None,
 ) -> Path:
-    """Wrap Wheel of Barba in a standalone 1024KB PRG + CHR-RAM NES 2.0 Mapper 176 ROM."""
-    from build_history import HISTORY_FILE, next_subgame_build_number, record_subgame_build
-    import hashlib
-    record_this = build_number is None
+    """Wrap Wheel of Barba in a standalone Mapper 176 (FK23C) or Mapper 4 (MMC3) ROM."""
+    if mapper not in ('176', 'mmc3'):
+        raise ValueError(f'Unsupported mapper {mapper!r}; expected "176" or "mmc3"')
     if build_number is None:
-        build_number = next_subgame_build_number(HISTORY_FILE, 'wheel')
+        from build_history import HISTORY_FILE, build_subgame_if_changed
+        build_subgame_if_changed(
+            HISTORY_FILE, 'wheel', mapper,
+            lambda bnum: build_standalone(out_path, wheel_path, z2_path, mapper=mapper, build_number=bnum).read_bytes(),
+            out_path,
+            compat=(mapper == 'mmc3'),
+        )
+        return out_path
     wheel_bytes = wheel_path.read_bytes()
     z2_bytes = z2_path.read_bytes() if z2_path is not None else None
+
+    if mapper == 'mmc3':
+        wram_assets = bytearray(b'\xFF' * 8192)
+        banks = patch_wheel(
+            wheel_bytes,
+            z2_bytes=z2_bytes,
+            build_number=build_number,
+            mmc3_standalone=True,
+            wram_assets_out=wram_assets,
+        )
+        # Cold-boot reset stub in Bank 0 Q3 ($FF00, fixed at $E000-$FFFF on MMC3 power-on)
+        stub_addr = 0xFF00
+        cold_stub = bytes([
+            0x78, 0xD8,                                             # SEI; CLD
+            0xA9, 0x80, 0x8D, 0x01, 0xA0,                           # enable WRAM
+            0xA9, 0x06, 0x8D, 0x00, 0x80, 0xA9, 0x03, 0x8D, 0x01, 0x80,  # R6 = 3 (boot bank)
+            0x4C, 0x00, 0x80,                                       # JMP $8000
+        ])
+        b0 = bytearray(banks[0])
+        off = stub_addr - 0x8000
+        assert b0[off : off + len(cold_stub)] == b'\xFF' * len(cold_stub)
+        b0[off : off + len(cold_stub)] = cold_stub
+        rst_off = 0xFFFC - 0x8000
+        assert b0[rst_off : rst_off + 2] == bytes([WHEEL_ORIG_RESET & 0xFF, WHEEL_ORIG_RESET >> 8])
+        b0[rst_off : rst_off + 2] = bytes([stub_addr & 0xFF, stub_addr >> 8])
+        banks[0] = bytes(b0)
+
+        prg256 = bytearray(b'\xFF' * (256 * 1024))
+        # Banks 0, 1 = Bank 0 Q0, Q1
+        prg256[0 : 16384] = banks[0][0 : 16384]
+        # Bank 2 = WHEEL_PRIZE_BANK
+        prg256[2 * 8192 : 3 * 8192] = build_wheel_prize_bank(wheel_bytes, z2_bytes=z2_bytes)
+        # Bank 3 = WHEEL_BOOT_BANK
+        prg256[3 * 8192 : 4 * 8192] = make_wheel_boot_bank0(
+            STANDALONE_RESTORE_ADDR,
+            restore_r6=0x03,
+            restore_r7=0x01,
+            standalone_stub=True,
+            build_number=build_number,
+            mmc3_standalone=True,
+        )
+        # Banks 4..15 = Wheel Banks 1, 2, 3
+        for b in (1, 2, 3):
+            base = (b * 4) * 8192
+            prg256[base : base + 32768] = banks[b]
+        # Bank 29 = WRAM assets ($6000-$67FF)
+        prg256[29 * 8192 : 30 * 8192] = wram_assets
+        # Banks 30, 31 = Bank 0 Q2, Q3 (fixed $C000-$FFFF)
+        prg256[30 * 8192 : 32 * 8192] = banks[0][16384 : 32768]
+
+        # Standard iNES 1.0 Mapper 4 (MMC3), 256KB PRG, 0KB CHR (8KB CHR-RAM), Vertical + Battery
+        hdr = bytearray(16)
+        hdr[0:4] = b'NES\x1a'
+        hdr[4] = 16     # 16 * 16KB = 256KB PRG
+        hdr[5] = 0      # 0 CHR-ROM (8KB CHR-RAM)
+        hdr[6] = 0x43   # Mapper 4 low=4, Vertical + Battery
+        hdr[7] = 0x00   # iNES 1.0
+        rom_bytes = bytes(hdr) + bytes(prg256)
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        out_path.write_bytes(rom_bytes)
+        return out_path
+
     banks = patch_wheel(wheel_bytes, z2_bytes=z2_bytes, build_number=build_number)
 
     # Patch standalone reset vector ($FFFC) in Bank 0, Bank 1 (504..512KB power-on!), and Bank 3.
@@ -946,8 +1311,6 @@ def build_standalone(
     rom_bytes = bytes(hdr) + bytes(prg1024)
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_bytes(rom_bytes)
-    if record_this:
-        record_subgame_build(HISTORY_FILE, 'wheel', build_number, '176', out_path, hashlib.sha256(rom_bytes).hexdigest())
     return out_path
 
 

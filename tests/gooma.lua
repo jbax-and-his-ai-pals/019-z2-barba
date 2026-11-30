@@ -16,7 +16,7 @@ end
 -- Sample the four sprites immediately after the native extended swing draws
 -- them. Read the store operands so this can also measure the old ROM.
 emu.addMemoryCallback(function()
-    if r(0x56B)~=5 or r(0x561)~=0x29 or r(0x728)==0 then return end
+    if r(0x56B)~=5 or r(0x561)~=0x29 or r(0x728)==0 or r(0xB6FE)~=0xA0 then return end
     weapon={}
     for _,address in ipairs({0xB6FE,0xB701,0xB704,0xB707}) do
         local y,tile,attr,x=sprite(0x200,r(address))

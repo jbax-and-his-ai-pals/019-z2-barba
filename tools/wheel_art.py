@@ -132,12 +132,26 @@ def apply_art_patches_bank0(b0: bytearray) -> None:
     )
 
 
-def apply_art_patches_bank1(b1: bytearray, z2_bytes: bytes) -> None:
-    """Replace Bank 1 Vanna CHR animation frames with Barba poses and speed up walking."""
+def apply_art_patches_bank1(
+    b1: bytearray,
+    z2_bytes: bytes,
+    *,
+    wram_fast_walk: int | None = None,
+    mmc3_q2_upload_addr: int | None = None,
+    wram_upload_stub: int | None = None,
+    wram_init_stub: int | None = None,
+) -> tuple[bytes, int]:
+    """Replace Bank 1 Vanna CHR animation frames with Barba poses and speed up walking.
+
+    When mmc3_q2_upload_addr is None (FK23C), places fast_walk/fast_upload at $C1B1/$C200
+    and returns (b'', 0). When provided (MMC3 compat), assembles fast_walk at wram_fast_walk,
+    assembles fast_upload at mmc3_q2_upload_addr in Bank 1 Q2 ($4200+), routes Bank 1 callers
+    through wram_upload_stub / wram_init_stub, and returns (walk_bytes, helper_addr).
+    """
     poses = extract_barba_frames(z2_bytes)
 
-    # Point Bank 1 $8FB6 table (34 entries) to safe dummy address $C1B1 (unused by fast_upload)
-    dummy_addr = 0xC1B1
+    # Point Bank 1 $8FB6 table (34 entries) to safe dummy address
+    dummy_addr = wram_fast_walk if wram_fast_walk is not None else 0xC1B1
     tbl_off = 0x8FB6 - 0x8000
     for i in range(34):
         b1[tbl_off + i * 2] = dummy_addr & 0xFF
@@ -151,7 +165,7 @@ def apply_art_patches_bank1(b1: bytearray, z2_bytes: bytes) -> None:
 
     # Slow Barba walking in Bank 1 (1:90D8..1:90EA): 2 px/frame
     # Original 1:90DE..1:90EA: A9 04 85 9A C6 04 B0 04 E6 04 E6 04 60
-    fast_walk_addr = 0xC1B1
+    fast_walk_addr = wram_fast_walk if wram_fast_walk is not None else 0xC1B1
     assert b1[0x90DE - 0x8000 : 0x90E1 - 0x8000] == bytes.fromhex('a9 04 85')
     b1[0x90DE - 0x8000 : 0x90E1 - 0x8000] = bytes([0x4C, fast_walk_addr & 0xFF, fast_walk_addr >> 8])
 
@@ -174,23 +188,25 @@ def apply_art_patches_bank1(b1: bytearray, z2_bytes: bytes) -> None:
     a_walk.label('store_x')
     a_walk.emit(0x85, 0x04, 0x60)              # STA $04; RTS
     walk_bytes = a_walk.finish()
-    b1[fast_walk_addr - 0x8000 : fast_walk_addr - 0x8000 + len(walk_bytes)] = walk_bytes
+    if wram_fast_walk is None:
+        b1[fast_walk_addr - 0x8000 : fast_walk_addr - 0x8000 + len(walk_bytes)] = walk_bytes
 
     # Fast unrolled VBlank CHR-RAM uploader replacing $0680 ($8C8F[0] and direct JMP $0680 callers)
     # Supports all 6 Barba upright poses (192B each = Q0:64B, Q1:64B, Q2:64B, Q3:0B).
     assert b1[0x8C8F - 0x8000] == 0x80 and b1[0x8C97 - 0x8000] == 0x06, (
         f'Unexpected $8C8F[0]: ${b1[0x8C97 - 0x8000]:02X}{b1[0x8C8F - 0x8000]:02X}'
     )
-    fast_addr = 0xC200
-    b1[0x8C8F - 0x8000] = fast_addr & 0xFF
-    b1[0x8C97 - 0x8000] = fast_addr >> 8
+    fast_addr = mmc3_q2_upload_addr if mmc3_q2_upload_addr is not None else 0xC200
+    caller_upload = wram_upload_stub if wram_upload_stub is not None else fast_addr
+    b1[0x8C8F - 0x8000] = caller_upload & 0xFF
+    b1[0x8C97 - 0x8000] = caller_upload >> 8
     for jmp_addr in (0x8C2E, 0x8E80, 0x8EA4):
         off = jmp_addr - 0x8000
         assert b1[off : off + 3] == bytes([0x4C, 0x80, 0x06]), (
             f'Unexpected JMP $0680 at 1:${jmp_addr:04X}: {b1[off : off + 3].hex(" ")}'
         )
-        b1[off + 1] = fast_addr & 0xFF
-        b1[off + 2] = fast_addr >> 8
+        b1[off + 1] = caller_upload & 0xFF
+        b1[off + 2] = caller_upload >> 8
 
     a = Asm6502(fast_addr)
     a.emit(0xA5, 0xA8, 0x8D, 0x06, 0x20)          # LDA $A8; STA $2006
@@ -277,16 +293,21 @@ def apply_art_patches_bank1(b1: bytearray, z2_bytes: bytes) -> None:
     a.emit(0x60)
 
     fast_bytes = a.finish()
-    assert fast_addr + len(fast_bytes) <= 0xE200, (
-        f'fast_upload overflowed into roar.dmc: ${fast_addr + len(fast_bytes):04X} > $E200'
+    q2_off = (fast_addr - 0xA000 + 0x4000) if mmc3_q2_upload_addr is not None else (fast_addr - 0x8000)
+    assert q2_off + len(fast_bytes) <= 0x6000, (
+        f'fast_upload overflowed Bank 1 Q2: ${q2_off + len(fast_bytes):04X} > $6000'
     )
-    b1[fast_addr - 0x8000 : fast_addr - 0x8000 + len(fast_bytes)] = fast_bytes
+    b1[q2_off : q2_off + len(fast_bytes)] = fast_bytes
 
     helper_addr = fast_addr + a.labels['screen_init_helper'] - fast_addr
+    caller_init = wram_init_stub if wram_init_stub is not None else helper_addr
     assert b1[0x82CA - 0x8000 : 0x82DD - 0x8000] == bytes.fromhex('a90385ab8503206f8fa9168d0620a9a04cea81')
-    b1[0x82CA - 0x8000 : 0x82CD - 0x8000] = bytes([0x4C, helper_addr & 0xFF, helper_addr >> 8])
+    b1[0x82CA - 0x8000 : 0x82CD - 0x8000] = bytes([0x4C, caller_init & 0xFF, caller_init >> 8])
 
     patch_s1_logo_bank1(b1)
+    if mmc3_q2_upload_addr is not None:
+        return walk_bytes, helper_addr
+    return b'', 0
 
 
 def _decode_tile_2bpp(tile_bytes: bytes) -> list[list[int]]:
@@ -499,12 +520,24 @@ def patch_s2_wheel_barba(b1: bytearray, b2: bytearray) -> None:
             b2[nt_off + ry * 16 + rx] = tid
 
 
-def apply_art_patches_bank2(b2: bytearray) -> None:
+def apply_art_patches_bank2(
+    b2: bytearray,
+    *,
+    wram_art_base: int | None = None,
+    wram_dd1f_buf: bytearray | None = None,
+    wram_dd1f_base: int | None = None,
+) -> bytes:
     """Replace Bank 2 Vanna metasprites ($DE10+) with full-body Barba (head/neck + bend + torso + tail)."""
-    barba_list_addr = 0xED16
-    empty_list_addr = 0xED60
-    tuple_addr      = 0xED62
-    clip_addr       = 0xED68
+    if wram_art_base is not None:
+        barba_list_addr = wram_art_base
+        empty_list_addr = barba_list_addr + 74
+        tuple_addr      = empty_list_addr + 2
+        clip_addr       = tuple_addr + 6
+    else:
+        barba_list_addr = 0xED16
+        empty_list_addr = 0xED60
+        tuple_addr      = 0xED62
+        clip_addr       = 0xED68
 
     # Full-body Barba in 2:DD88 format (24 tiles, max 6 sprites/scanline):
     #   byte 0: anchor X offset = 16 (at $04=18, tail tip starts at X=2, head at X=34..57)
@@ -527,10 +560,7 @@ def apply_art_patches_bank2(b2: bytearray) -> None:
                 dx = base_dx + tx * 8
                 barba_list.extend((tile, dx, dy))
     barba_list.append(0x00)
-    assert len(barba_list) == 1 + 24 * 3 + 1  # 74 bytes ($ED16..$ED5F)
-
-    b2[barba_list_addr - 0x8000 : barba_list_addr - 0x8000 + len(barba_list)] = barba_list
-    b2[empty_list_addr - 0x8000 : empty_list_addr - 0x8000 + 2] = b'\x00\x00'
+    assert len(barba_list) == 1 + 24 * 3 + 1  # 74 bytes
 
     # 6-byte tuple (pal0=barba, pal1=empty, pal2=empty)
     tup = (
@@ -538,26 +568,95 @@ def apply_art_patches_bank2(b2: bytearray) -> None:
         + empty_list_addr.to_bytes(2, 'little')
         + empty_list_addr.to_bytes(2, 'little')
     )
-    b2[tuple_addr - 0x8000 : tuple_addr - 0x8000 + 6] = tup
 
-    # Left-facing X-underflow clip in 2:DD84 (2:DDF5 was STA $0203,X after SBC ($16),Y):
-    # If borrow (C=0 -> X_oam < 0), hide sprite at Y=$F8 and skip to 2:DE01; else store X and resume at 2:DDF8.
-    assert b2[0xDDF5 - 0x8000 : 0xDE01 - 0x8000] == bytes.fromhex('9d 03 02 c8 a5 18 38 f1 16 9d 00 02')
-    b2[0xDDF5 - 0x8000 : 0xDDF8 - 0x8000] = bytes([0x4C, clip_addr & 0xFF, clip_addr >> 8])
+    if wram_dd1f_buf is not None and wram_dd1f_base is not None:
+        rbase_off = 0xDD97 - 0xDD1F
+        assert wram_dd1f_buf[rbase_off : rbase_off + 7] == bytes.fromhex('a5 04 38 f1 16 85 1a')
+        dd_off = 0xDDB8 - 0xDD1F
+        assert wram_dd1f_buf[dd_off : dd_off + 12] == bytes.fromhex('9d 03 02 c8 a5 18 38 f1 16 9d 00 02')
+        lbase_off = 0xDDD1 - 0xDD1F
+        assert wram_dd1f_buf[lbase_off : lbase_off + 10] == bytes.fromhex('b1 16 38 e9 08 18 65 04 85 1a')
+        ld_off = 0xDDF5 - 0xDD1F
+        assert wram_dd1f_buf[ld_off : ld_off + 12] == bytes.fromhex('9d 03 02 c8 a5 18 38 f1 16 9d 00 02')
+
+        ret_r_base = wram_dd1f_base + (0xDD9E - 0xDD1F)
+        ret_r_ok   = wram_dd1f_base + (0xDDBB - 0xDD1F)
+        ret_r_skip = wram_dd1f_base + (0xDDC4 - 0xDD1F)
+        ret_l_base = wram_dd1f_base + (0xDDDB - 0xDD1F)
+        ret_l_ok   = wram_dd1f_base + (0xDDF8 - 0xDD1F)
+        ret_l_skip = wram_dd1f_base + (0xDE01 - 0xDD1F)
+        for i in range(34):
+            off = (0xDE10 - 0xDD1F) + i * 2
+            wram_dd1f_buf[off : off + 2] = tuple_addr.to_bytes(2, 'little')
+    else:
+        b2[barba_list_addr - 0x8000 : barba_list_addr - 0x8000 + len(barba_list)] = barba_list
+        b2[empty_list_addr - 0x8000 : empty_list_addr - 0x8000 + 2] = b'\x00\x00'
+        b2[tuple_addr - 0x8000 : tuple_addr - 0x8000 + 6] = tup
+        assert b2[0xDD97 - 0x8000 : 0xDD9E - 0x8000] == bytes.fromhex('a5 04 38 f1 16 85 1a')
+        assert b2[0xDDB8 - 0x8000 : 0xDDC4 - 0x8000] == bytes.fromhex('9d 03 02 c8 a5 18 38 f1 16 9d 00 02')
+        assert b2[0xDDD1 - 0x8000 : 0xDDDB - 0x8000] == bytes.fromhex('b1 16 38 e9 08 18 65 04 85 1a')
+        assert b2[0xDDF5 - 0x8000 : 0xDE01 - 0x8000] == bytes.fromhex('9d 03 02 c8 a5 18 38 f1 16 9d 00 02')
+        ret_r_base = 0xDD9E
+        ret_r_ok   = 0xDDBB
+        ret_r_skip = 0xDDC4
+        ret_l_base = 0xDDDB
+        ret_l_ok   = 0xDDF8
+        ret_l_skip = 0xDE01
+        for i in range(34):
+            off = 0xDE10 - 0x8000 + i * 2
+            b2[off : off + 2] = tuple_addr.to_bytes(2, 'little')
+
+    # Full 16-bit X-bounds clipping (0..255) for both right-facing and left-facing loops using $1B high byte.
     a_clip = Asm6502(clip_addr)
-    a_clip.branch(0xB0, 'ok')       # BCS ok
-    a_clip.emit(0xA9, 0xF8, 0x9D, 0x00, 0x02, 0xC8)  # LDA #$F8; STA $0200,X; INY
-    a_clip.emit(0x4C, 0x01, 0xDE)   # JMP $DE01
-    a_clip.label('ok')
-    a_clip.emit(0x9D, 0x03, 0x02)   # STA $0203,X
-    a_clip.emit(0x4C, 0xF8, 0xDD)   # JMP $DDF8
-    clip_bytes = a_clip.finish()
-    b2[clip_addr - 0x8000 : clip_addr - 0x8000 + len(clip_bytes)] = clip_bytes
+    a_clip.label('r_base')
+    a_clip.emit(0xA5, 0x04, 0x38, 0xF1, 0x16, 0x85, 0x1A)  # LDA $04; SEC; SBC ($16),Y; STA $1A
+    a_clip.emit(0xA9, 0x00, 0xE9, 0x00, 0x85, 0x1B)        # LDA #$00; SBC #$00; STA $1B (0 or $FF)
+    a_clip.emit(0x4C, ret_r_base & 0xFF, ret_r_base >> 8)
 
-    # Point all 34 entries of 2:DE10..2:DE53 to our Barba tuple
-    for i in range(34):
-        off = 0xDE10 - 0x8000 + i * 2
-        b2[off : off + 2] = tuple_addr.to_bytes(2, 'little')
+    a_clip.label('r_clip')
+    a_clip.emit(0x48, 0xA9, 0x00, 0x65, 0x1B)              # PHA; LDA #$00; ADC $1B
+    a_clip.branch(0xD0, 'r_offscreen')                     # BNE r_offscreen
+    a_clip.emit(0x68, 0x9D, 0x03, 0x02)                    # PLA; STA $0203,X
+    a_clip.emit(0x4C, ret_r_ok & 0xFF, ret_r_ok >> 8)
+    a_clip.label('r_offscreen')
+    a_clip.emit(0x68, 0xA9, 0xF8, 0x9D, 0x00, 0x02, 0xC8)  # PLA; LDA #$F8; STA $0200,X; INY
+    a_clip.emit(0x4C, ret_r_skip & 0xFF, ret_r_skip >> 8)
+
+    a_clip.label('l_base')
+    a_clip.emit(0xB1, 0x16, 0x38, 0xE9, 0x08, 0x18, 0x65, 0x04, 0x85, 0x1A)  # LDA ($16),Y; SEC; SBC #$08; CLC; ADC $04; STA $1A
+    a_clip.emit(0xA9, 0x00, 0x69, 0x00, 0x85, 0x1B)        # LDA #$00; ADC #$00; STA $1B (0 or 1)
+    a_clip.emit(0x4C, ret_l_base & 0xFF, ret_l_base >> 8)
+
+    a_clip.label('l_clip')
+    a_clip.emit(0x48, 0xA5, 0x1B, 0xE9, 0x00)              # PHA; LDA $1B; SBC #$00
+    a_clip.branch(0xD0, 'l_offscreen')                     # BNE l_offscreen
+    a_clip.emit(0x68, 0x9D, 0x03, 0x02)                    # PLA; STA $0203,X
+    a_clip.emit(0x4C, ret_l_ok & 0xFF, ret_l_ok >> 8)
+    a_clip.label('l_offscreen')
+    a_clip.emit(0x68, 0xA9, 0xF8, 0x9D, 0x00, 0x02, 0xC8)  # PLA; LDA #$F8; STA $0200,X; INY
+    a_clip.emit(0x4C, ret_l_skip & 0xFF, ret_l_skip >> 8)
+    clip_bytes = a_clip.finish()
+
+    r_base_addr = clip_addr + a_clip.labels['r_base'] - clip_addr
+    r_clip_addr = clip_addr + a_clip.labels['r_clip'] - clip_addr
+    l_base_addr = clip_addr + a_clip.labels['l_base'] - clip_addr
+    l_clip_addr = clip_addr + a_clip.labels['l_clip'] - clip_addr
+    patch_sites = (
+        (0xDD97, r_base_addr),
+        (0xDDB8, r_clip_addr),
+        (0xDDD1, l_base_addr),
+        (0xDDF5, l_clip_addr),
+    )
+    if wram_dd1f_buf is not None:
+        for site_addr, target in patch_sites:
+            off = site_addr - 0xDD1F
+            wram_dd1f_buf[off : off + 3] = bytes([0x4C, target & 0xFF, target >> 8])
+        return bytes(barba_list) + b'\x00\x00' + tup + clip_bytes
+    for site_addr, target in patch_sites:
+        off = site_addr - 0x8000
+        b2[off : off + 3] = bytes([0x4C, target & 0xFF, target >> 8])
+    b2[clip_addr - 0x8000 : clip_addr - 0x8000 + len(clip_bytes)] = clip_bytes
+    return b''
 
 
 # ---------------------------------------------------------------------------

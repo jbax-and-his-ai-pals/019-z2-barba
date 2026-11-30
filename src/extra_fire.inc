@@ -552,12 +552,6 @@ BarbaExtraBlocks:
     ora EXTRA_BASE+$10
     ora EXTRA_BASE+$20
     beq @idle
-    lda $80
-    pha
-    lda $047E
-    pha
-    lda $057D
-    pha
     ldx #$00
 @slot:
     txa
@@ -597,14 +591,6 @@ BarbaExtraBlocks:
     tax
     cmp #$30
     bcc @slot
-    pla
-    sta $057D
-    pla
-    sta $047E
-    pla
-    sta $80
-    lda #$F8
-    sta $0480
 @idle:
     pla
     tay
@@ -644,7 +630,7 @@ DarkLinkFireCheck:
     bne @done_early
     lda $13
     beq @check_fire
-    jsr DarkWyrmlingTick
+    jsr DarkWyrmlingTickHop6
 @check_fire:
     lda $C2
     beq @done_early
@@ -666,7 +652,7 @@ DarkLinkFireCheck:
 @phase2:
     lda $13
     beq @done_early
-    jmp DarkWyrmlingDraw
+    jmp DarkWyrmlingDrawHop6
 @phase4:
     lda $13
     beq @done_early
@@ -816,6 +802,33 @@ DarkLinkHitBox:
 DarkLinkKnockback:
     .byte $F6,$0A
 
+DarkWyrmlingTickHop6:
+    lda #>(DarkWyrmlingTick2-1)
+    pha
+    lda #<(DarkWyrmlingTick2-1)
+    pha
+    lda #$02
+    jmp $FFCC
+DarkWyrmlingDrawHop6:
+    lda #>(DarkWyrmlingDraw0-1)
+    pha
+    lda #<(DarkWyrmlingDraw0-1)
+    pha
+    lda #$00
+    jmp $FFCC
+
+.segment "BANK2_SMOKE"
+DarkWyrmlingTick2:
+    jsr DarkWyrmlingTick
+    jmp SwapToBank6
+DarkWyrmlingDrawHop2:
+    lda #>(DarkWyrmlingDraw0From2-1)
+    pha
+    lda #<(DarkWyrmlingDraw0From2-1)
+    pha
+    lda #$00
+    jmp $FFCC
+
 DarkWyrmlingTick:
     lda #$00
     sta $0401
@@ -949,16 +962,19 @@ DarkWyrmlingTick:
     sta $71
     lda $12
     and #$1F
-    bne DarkWyrmlingDraw
+    bne @draw
     lda $CD
     cmp #$14
-    bcc DarkWyrmlingDraw
+    bcc @draw
     cmp #$E4
-    bcs DarkWyrmlingDraw
+    bcs @draw
     lda #$00
     sta $10
     jsr $DBCE
-    bcs DarkWyrmlingDraw
+    bcc @shoot
+@draw:
+    jmp DarkWyrmlingDrawHop2
+@shoot:
     lda #$03
     sta $87,y
     lda $30,y
@@ -968,6 +984,15 @@ DarkWyrmlingTick:
     lda $ED
     ora #$40
     sta $ED
+    jmp DarkWyrmlingDrawHop2
+.segment "BANK0"
+DarkWyrmlingDraw0:
+    jsr DarkWyrmlingDraw
+    jmp SwapToBank6
+DarkWyrmlingDraw0From2:
+    jsr DarkWyrmlingDraw
+    lda #$02
+    jmp $FFCC
 DarkWyrmlingDraw:
     lda #$F8
     sta $0254

@@ -12,7 +12,7 @@ emu.addMemoryCallback(function()
         jawChecks=jawChecks+1
         if rd(0x21D)~=0x1E or rd(0x221)~=0x20 or rd(0x23D)~=0x04 then badJaw=true end
     end
-end,emu.callbackType.exec,0xA588)
+end,emu.callbackType.exec,0xA58E)
 emu.addMemoryCallback(function() reads=reads+1 end, emu.callbackType.read, 0xF400, 0xFD70)
 emu.addMemoryCallback(function(addr, value)
     local pc=emu.getState()['cpu.pc']

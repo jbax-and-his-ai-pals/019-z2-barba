@@ -127,41 +127,41 @@ emu.addEventCallback(function()
     end
     if not active then return end
     age=age+1
-    -- Below Tier 1: 11 pts stays inactive (no DOUBLE KILL!)
-    if age==2 then w(0x646C,11) end
+    -- Below Tier 1: 29 pts stays inactive (no DOUBLE KILL!)
+    if age==2 then w(0x646C,29) end
     if age==4 then
         local n=countBanner()
-        t0Ok=(r(0x646D)==11 and r(0x646E)==0 and n==0)
+        t0Ok=(r(0x646D)==29 and r(0x646E)==0 and n==0)
     end
-    -- Tier 1: +1 = 12 pts (MULTI KILL! + X12 = 13 sprites)
+    -- Tier 1: +1 = 30 pts (MULTI KILL! + X30 = 13 sprites)
     if age==5 then w(0x646C,1) end
     if age==10 then
         local n,p1,p2=countBanner()
-        local y,tiles=r(0x2DC)+0x20,{0x66,0x78,0x7A}
+        local y,tiles=r(0x2DC)+0x20,{0x66,0xB2,0x9F}
         t1Ok=(r(0x646E)==1 and n==13 and p2==13 and p1==0 and counterMatches(y,tiles))
         t1Crowded=counterSurvives(y,tiles)
     end
-    -- Tier 2: +12 pts = 24 pts (MEGA KILL! + X24 = 12 sprites, palette 1 fire)
-    if age==15 then w(0x646C,12) end
+    -- Tier 2: +30 pts = 60 pts (MEGA KILL! + X60 = 12 sprites, palette 1 fire)
+    if age==15 then w(0x646C,30) end
     if age==20 then
         local n,p1,p2=countBanner()
-        t2Ok=(r(0x646E)==2 and n==12 and p1==12 and p2==0 and counterMatches(r(0x2DC)+0x20,{0x66,0x7A,0xB4}))
+        t2Ok=(r(0x646E)==2 and n==12 and p1==12 and p2==0 and counterMatches(r(0x2DC)+0x20,{0x66,0x96,0x9F}))
     end
-    -- Tier 3: +16 pts = 40 pts (ULTRA KILL! + X40).
-    if age==25 then w(0x646C,16) end
+    -- Tier 3: +40 pts = 100 pts (ULTRA KILL! + X100).
+    if age==25 then w(0x646C,40) end
     if age==29 then
-        t3Crowded=r(0x646E)==3 and counterSurvives(r(0x2DC)+0x20,{0x66,0xB4,0x9F})
+        t3Crowded=r(0x646E)==3 and counterSurvives(r(0x2DC)+0x20,{0x66,0x78,0x9F,0x9F})
     end
-    -- Tier 4: +20 pts = 60 pts (MONSTER KILL! + X60 = 15 sprites, strobe pal1/pal2)
-    if age==32 then w(0x646C,20) end
+    -- Tier 4: +50 pts = 150 pts (MONSTER KILL! + X150 = 16 sprites, strobe pal1/pal2)
+    if age==32 then w(0x646C,50) end
     if age>=34 and age<=39 then
         local n,p1,p2=countBanner()
-        if r(0x646E)==4 and n==15 then t4Ok=true end
+        if r(0x646E)==4 and n==16 then t4Ok=true end
         if p1>0 then t4Pal1=true end
         if p2>0 then t4Pal2=true end
     end
-    -- Tier 5: +25 pts = 85 pts (GODLIKE! + 2 flames + X85 = 13 sprites)
-    if age==40 then w(0x646C,25) end
+    -- Tier 5: +60 pts = 210 pts (GODLIKE! + 2 flames + X210 = 14 sprites)
+    if age==40 then w(0x646C,60) end
     if age==45 then
         local n,_,_,flames=countBanner()
         local row1Y=r(0x200+0xDC)
@@ -169,7 +169,7 @@ emu.addEventCallback(function()
         for _,o in ipairs(oamSlots) do
             if r(0x200+o+1)==0x84 then flameY=r(0x200+o); break end
         end
-        t5Ok=(r(0x646E)==5 and n==13 and flameY==row1Y+3 and counterMatches(row1Y+0x10,{0x66,0xAC,0x94}))
+        t5Ok=(r(0x646E)==5 and n==14 and flameY==row1Y+3 and counterMatches(row1Y+0x10,{0x66,0x7A,0x78,0x9F}))
         t5FlamesOk=(flames==2)
         local clouds=0
         for o=0x68,0xFC,4 do
@@ -184,12 +184,12 @@ emu.addEventCallback(function()
     if age==46 then
         t5GodlikeOk=t5GodlikeOk and godlikeUnclipped()
     end
-    -- 3-digit counter: +20 pts = 105 pts (GODLIKE! + 2 flames + X105 = 14 sprites)
-    if age==47 then w(0x646C,20) end
+    -- Saturating 3-digit counter: +50 pts = 255 pts (GODLIKE! + 2 flames + X255 = 14 sprites)
+    if age==47 then w(0x646C,50) end
     if age==49 then
         local n=countBanner()
-        local y,tiles=r(0x2DC)+0x10,{0x66,0x78,0x9F,0x94}
-        t3dOk=(r(0x646D)==105 and n==14 and counterMatches(y,tiles))
+        local y,tiles=r(0x2DC)+0x10,{0x66,0x7A,0x94,0x94}
+        t3dOk=(r(0x646D)==255 and n==14 and counterMatches(y,tiles))
         t5Crowded=counterSurvives(y,tiles)
     end
     -- Pause hides OAM cleanly
@@ -208,17 +208,17 @@ emu.addEventCallback(function()
         if r(0x646E)==0 and r(0x646D)==0 and n==0 then decayOk=true end
     end
     if age==300 then
-        check(t0Ok,'11 pts stays at tier 0 with no banner (DOUBLE KILL dropped)')
-        check(t1Ok,'Tier 1 MULTI KILL! + X12 draws 13 sprites in pale palette 2')
-        check(t1Crowded,'MULTI KILL! keeps X12 on every crowded scanline')
-        check(t2Ok,'Tier 2 MEGA KILL! + X24 draws 12 sprites in fire palette 1')
-        check(t3Crowded,'ULTRA KILL! keeps X40 on every crowded scanline')
-        check(t4Ok and t4Pal1 and t4Pal2,'Tier 4 MONSTER KILL! + X60 draws 15 sprites and strobes pal 1/2')
-        check(t5Ok and t5FlamesOk and t5NoCloudsOk,'Tier 5 GODLIKE! + X85 draws 8 letters + 2 flames + counter while keeping clouds')
+        check(t0Ok,'29 pts stays at tier 0 with no banner (DOUBLE KILL dropped)')
+        check(t1Ok,'Tier 1 MULTI KILL! + X30 draws 13 sprites in pale palette 2')
+        check(t1Crowded,'MULTI KILL! keeps X30 on every crowded scanline')
+        check(t2Ok,'Tier 2 MEGA KILL! + X60 draws 12 sprites in fire palette 1')
+        check(t3Crowded,'ULTRA KILL! keeps X100 on every crowded scanline')
+        check(t4Ok and t4Pal1 and t4Pal2,'Tier 4 MONSTER KILL! + X150 draws 16 sprites and strobes pal 1/2')
+        check(t5Ok and t5FlamesOk and t5NoCloudsOk,'Tier 5 GODLIKE! + X210 draws 8 letters + 2 flames + counter while keeping clouds')
         check(t5GodlikeOk,'GODLIKE! yields upper cloud so G-O-D-L-I-K stay unclipped on every scanline')
         check(t5XpZeroOk,'Bank 6 XP score 0 ($9C) stays vanilla in town PPU memory')
-        check(t3dOk,'3-digit combo counter X105 draws 14 sprites with exact digits')
-        check(t5Crowded,'GODLIKE! keeps X105 on every crowded scanline')
+        check(t3dOk,'3-digit combo counter X255 saturates at 255 and draws 14 sprites with exact digits')
+        check(t5Crowded,'GODLIKE! keeps X255 on every crowded scanline')
         check(pauseHideOk,'Pause menu hides all 16 combo OAM slots')
         check(blinkOffOk,'Combo banner blinks during decay warning window')
         check(decayOk,'Combo resets score/tier and clears OAM when timer expires')

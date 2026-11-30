@@ -1,7 +1,7 @@
 # Zelda II Base Game Hack — Post-2.0 Brainstorm & Complexity Phases
 
 > **Scope Gate:** All items below are strictly **post-2.0** (do not start until Barba 2.0 ships and freezes).
-> Across Rounds 1–7: **74 kept**, **3 maybe/revisit later**, **67 rejected**.
+> Across Rounds 1–7: **74 kept**, **3 maybe/revisit later**, **67 rejected** (+ post-2.0 bugfix backlog).
 >
 > Tags: **`[Playtest]`** = needs hands-on feel/balance tuning · **`[Write]`** = script/dialogue authoring · **`[Tabled]`** = intentionally deferred for careful creative thought.
 
@@ -39,6 +39,8 @@ Small, self-contained hooks with fast visual/audio payoff and minimal architectu
 - **Impact sparks & selective hitstop** — sparks on all stone/shield hits; subtle 2–3 frame micro-hitstop on charged shots and boss hits only
 - **Heavy landing / stomp dust** — dust puffs + subtle thump on high drops / downstabs
 - **Palace bridge falling dust** — spawn small falling OAM dust/crumb sprites (piggybacking on `$041A` step-on bridge slots) that drift downward below disintegrating bridge tiles
+- **Ground & air dust/wind particles** — subtle OAM dust puffs on ground movement/turns and drifting wind/dust motes in the air
+- **Fireball cloud poof** — fireballs hitting clouds cause them to poof with particles and disappear over a few frames
 - **Steam & sizzle on water** — steam puffs when fireballs hit water/swamps; Barba steams while wading
 - **Lava bubbles & rising sparks** — sprite bubbles/embers over Palace 6 and Great Palace lava pits
 - **False-wall & fake-floor shimmer** — subtle visual tell/ripple on fake walls and hidden drop pits
@@ -47,6 +49,7 @@ Small, self-contained hooks with fast visual/audio payoff and minimal architectu
 - **Secret-room chime** — faint audio cue on entering a room with a secret wall or shrine
 - **Boss meter phase notch** — tiny divider pip on the boss HP bar *(prepares for Phase 6 boss phases)*
 - **Palace-entrance continues (toggleable)** — Game Over inside a palace restarts at that palace's entrance (default `OFF`)
+- **Gooma screen-edge ball-and-chain fix** — fix vanilla `LB5AE` (`prg4.asm`) aborting Gooma's entire throw whenever `$C9 != 0` or the extended arm/ball X overflows `0..255` (e.g. far-right corner); clip individual OAM tiles instead (and check Horsehead's `$C9` club guard)
 
 ### Phase 2 — Atmosphere & Environmental Juice *(Low–Medium Complexity)*
 CHR-bankswitching, palette, and sprite ambient layers building on our existing MMC3 IRQ/scenery engine:

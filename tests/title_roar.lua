@@ -9,7 +9,7 @@ emu.addMemoryCallback(function()
     local expected=({[0x00]=0x02,[0x1A]=0x1C,[0x1E]=0x20})[first]
     if not expected or rd(0x221)~=expected or rd(0x23D)~=0x04 then badHead=true end
     jaws[first]=true
-end,emu.callbackType.exec,0xA588)
+end,emu.callbackType.exec,0xA58E)
 emu.addMemoryCallback(function() noiseWrites = noiseWrites + 1 end, emu.callbackType.write, 0x400E, 0x400E)
 -- Vanilla's title sets $ED bit 6 on its own; count only writes made by Barba's title code ($A54F-$A5E7).
 emu.addMemoryCallback(function(addr, value)

@@ -304,8 +304,8 @@ time, producer 2026-11-16) and each later read moves to the next (producer-picke
 - **Scoring (`src/combo.inc`, `src/town.inc`, `src/blocks.inc`):** Igniting an eligible
   villager adds `+3` (`COMBO_ADD` `$646C`) and scorching a fresh building metatile in a
   town adds `+1`, refreshing the 180-frame (~3.0 s) decay timer (`COMBO_TIMER` `$646F`).
-- **Tiers:** `12` `MULTI KILL!`, `24` `MEGA KILL!`, `40` `ULTRA KILL!`, `60` `MONSTER KILL!`,
-  `85+` `GODLIKE!`. (`DOUBLE KILL!` removed to reduce noise.)
+- **Tiers:** `30` `MULTI KILL!`, `60` `MEGA KILL!`, `100` `ULTRA KILL!`, `150` `MONSTER KILL!`,
+  `210+` `GODLIKE!` (score saturates at `255`). (`DOUBLE KILL!` removed to reduce noise.)
 - **Escalation:** Tier 1 uses 8 px spacing and pale palette 2; tiers 2–3 use 9 px
   spacing, fire palette 1, and tier-up jitter; tiers 4–5 use 10 px spacing, palette 1/2
   strobe, continuous `±1`/`±2 px` shake, and two flanking `$84` flame sprites on `GODLIKE!`.

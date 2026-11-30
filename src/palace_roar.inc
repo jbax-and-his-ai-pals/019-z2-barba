@@ -219,19 +219,32 @@ PalaceStartRoar:
 
 .segment "BANK6"
 ; Allowed on the title screen, during the Palace 6 Lava Link entrance
-; ($0728 = LAIR_CONTROL_LOCK), and during the crystal ceremony ($DE != 0).
+; ($0728 = LAIR_CONTROL_LOCK), during the crystal ceremony ($DE != 0),
+; and during sampled raised-head roars (item pickup, Dark Barba victory).
 LavaShakeOffset6:
     bit $0100
-    bvc @read
+    bvc LavaShakeRead6
     lda $0728
     cmp #LAIR_CONTROL_LOCK
-    beq @read
-    lda $DE
-    bne @read
-    lda #0
+    beq LavaShakeRead6
+    jsr LavaShakeCheck6
+    bne LavaShakeRead6
     rts
-@read:
+LavaShakeRead6:
     lda LAIR_SHAKE_X
+    rts
+
+.segment "WALDO_HAT_1"
+LavaShakeCheck6:
+    lda $DE
+    bne @done
+.ifdef SAMPLED_ROAR
+    lda ROAR_REQUEST
+    and #$08
+.else
+    lda #0
+.endif
+@done:
     rts
 
 .segment "PALACE_SHAKE"

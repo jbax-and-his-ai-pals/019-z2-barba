@@ -29,6 +29,26 @@
 .endmacro
 
 .segment "PORTAL_BANK"
+.ifndef WALDO_PORTAL
+ARCADE_DLG_BUF = $63C0
+CopyDlgBuf8:
+    sta $00
+    sty $01
+    ldy #$00
+@loop:
+    lda ($00),y
+    sta ARCADE_DLG_BUF,y
+    cmp #$FF
+    beq @done
+    iny
+    cpy #$3F
+    bcc @loop
+    lda #$FF
+    sta ARCADE_DLG_BUF,y
+@done:
+    rts
+.endif
+
 CopyTownDlg8:
     pla
     asl
@@ -125,5 +145,115 @@ SignWasSign:
     TownLine "BE A SIGN.", $FF
 ErrorAshText:
     TownLine "I AM ASH PILE.", $FF
+
+; Dispatched from Bank 3 via SignGo8: Y = 0 -> advance to next centered line,
+; Y != 0 -> initialize horizontal & vertical centering if $0569/$056A is a town sign.
+SignDispatch8:
+    tya
+    bne @init
+    jsr SignEndLine8
+    beq @ret3
+@init:
+    jsr SignCenterInit8
+@ret3:
+    lda #$03
+    jmp $FFCC
+
+SignCenterInit8:
+    lda #$00
+    sta SIGN_CENTER
+    ldx #12
+@chk:
+    lda $0569
+    cmp SignTextPtrs8,x
+    bne @next_ptr
+    lda $056A
+    cmp SignTextPtrs8+1,x
+    beq @matched
+@next_ptr:
+    dex
+    dex
+    bpl @chk
+    rts
+@matched:
+    txa
+    lsr
+    tax                     ; X = sign index 0..6
+    lda SignMetaPtrLo8,x
+    sta $00
+    lda SignMetaPtrHi8,x
+    sta $01
+    ldy #$00
+    lda ($00),y             ; num_lines (1..4)
+    eor #$FF
+    sec
+    adc #$04                ; 4 - num_lines
+    bcs :+
+    lda #$00
+:
+    asl
+    asl
+    asl
+    asl
+    asl
+    sta $048A
+    ldx #$00
+@copy_meta:
+    iny
+    lda ($00),y
+    sta SIGN_LINE_X,x
+    inx
+    cpx #$08
+    bcc @copy_meta
+    lda SIGN_LINE_X
+    sta $0489
+    lda SIGN_LINE_SKIP
+    clc
+    adc $0569
+    sta $0569
+    bcc :+
+    inc $056A
+:
+    lda #$01
+    sta SIGN_LINE_IDX
+    sta SIGN_CENTER
+    rts
+
+SignEndLine8:
+    ldx SIGN_LINE_IDX
+    cpx #$04
+    bcs @done
+    lda SIGN_LINE_X,x
+    sta $0489
+    lda SIGN_LINE_SKIP,x
+    clc
+    adc $0569
+    sta $0569
+    bcc :+
+    inc $056A
+:
+    inc SIGN_LINE_IDX
+@done:
+    lda #$00
+    rts
+
+SignTextPtrs8:
+    .word $A4CD, $A614, SariaSignText, $A8C8, $AB24, $ACE6, $AE1F
+
+SignMetaPtrLo8:
+    .byte <SignMetaRauru, <SignMetaRuto, <SignMetaSaria, <SignMetaMido
+    .byte <SignMetaNabooru, <SignMetaDarunia, <SignMetaKasuto
+SignMetaPtrHi8:
+    .byte >SignMetaRauru, >SignMetaRuto, >SignMetaSaria, >SignMetaMido
+    .byte >SignMetaNabooru, >SignMetaDarunia, >SignMetaKasuto
+
+; Format: num_lines, x0..x3, skip0..skip3
+SignMetaRauru:   .byte 3, 3, 6, 4, 0,  0, 2, 1, 0
+SignMetaRuto:    .byte 3, 5, 6, 5, 0,  0, 1, 0, 0
+SignMetaSaria:   .byte 4, 2, 1, 1, 2,  0, 0, 0, 0
+SignMetaMido:    .byte 4, 4, 5, 6, 5,  0, 1, 2, 1
+SignMetaNabooru: .byte 3, 3, 6, 3, 0,  0, 2, 0, 0
+SignMetaDarunia: .byte 3, 3, 3, 3, 0,  0, 1, 1, 0
+SignMetaKasuto:  .byte 4, 4, 5, 6, 4,  0, 1, 2, 0
 
 .segment "TOWN"

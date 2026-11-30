@@ -67,9 +67,9 @@ end, emu.callbackType.exec, 0xC973)
 emu.addMemoryCallback(function()
     if phase == 'waldo' and triggeredMoon and not sawMeltOut then
         sawMeltOut = true
-        check(sawHop, 'Reached end of Moon scene ($A1B3 -> $CB10) after Barba hop')
+        check(sawHop, 'Reached end of Moon scene ($A1B3 -> $8F10) after Barba hop')
     end
-end, emu.callbackType.exec, 0xCB10)
+end, emu.callbackType.exec, 0x8F10)
 
 emu.addMemoryCallback(function(_, value)
     if phase == 'waldo' and sawMeltOut then

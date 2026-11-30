@@ -5,7 +5,7 @@
 ;   3. Surface shimmer over encounter water, palace lava, and title lava (R0 CHR swaps).
 ;   4. Bottom cinematic letterbox bar on Title roar, Dark Barba entrance, and Ending.
 
-.export NmiVblankSetup6, CopyOamShadow6, CopySceneOam6, TitleEndNmi6, NmiRng6
+.export NmiVblankSetup6, CopyOamShadow6, CopySceneOam6, CopyAndFinishScene6, TitleEndNmi6, NmiRng6, RestoreNmiPrg6, NmiEndRestore6
 .ifdef SOULS_BOSS_METER
 .export LagSoulsBg6
 .endif
@@ -43,11 +43,11 @@ NmiVblankSetup6:
     ldx $0725
     beq @clear_buf
     iny
-    cpx #$01
+    dex
     beq @dec_macro
     iny
     lda #$00
-    cpx #$02
+    dex
     beq @dec_macro
     sta OW_FOL_SKIP
     bne @done_macro
@@ -92,7 +92,34 @@ NmiVblankSetup6:
     beq :+
     jsr OwFoliageHop6
 :
-    jmp $FFC5           ; SwapToPRG0
+    jmp RestoreNmiPrg6
+
+IRQ_GEN       = $6756   ; monotonic IRQ-exit counter for lock-free NMI $FF/$2000 restore
+
+; Re-enable NMI ($FF/$2000 bit 7) without SEI so scanline IRQs are never delayed.
+; If an IRQ updates $FF mid-sequence, $C1AB increments IRQ_GEN and we retry.
+NmiEndRestore6:
+    bit $2002
+    bpl :+
+    jsr VblankOverrun6
+:
+    ldy IRQ_GEN
+    lda $FF
+    ora #$80
+    sta $FF
+    sta $2000
+    cpy IRQ_GEN
+    bne :-
+RestoreNmiPrg6:
+    lda $0736
+    cmp #$01
+    bne @prg0
+    lda $076C
+    bne @prg0
+    lda #$05
+    jmp $FFCC
+@prg0:
+    jmp $FFC5
 
 .segment "BANK6_OAM"
 VblankMacroTbl6:
@@ -110,8 +137,11 @@ NmiRng6:
     .repeat 9, i
     ror $051A + i
     .endrep
-    jsr CopySceneOam6
-    jsr FinishSceneOam6
+    bit $2002
+    bpl :+
+    jsr VblankOverrun6
+:
+    jsr CopyAndFinishScene6
     ; If game logic finished inside the next VBlank ($2002 bit 7 set), reading
     ; $2002 clears the VBlank flag so $C1B1's STA $2000 does not fire a
     ; truncated mid-VBlank NMI that overruns into active rendering and corrupts
@@ -149,6 +179,22 @@ VblankOverrun6:
 ; $1000 sprite fetches and give the MMC3 a second A12 clock on one scanline.
 ; Unrolled 8x for low per-frame NMI overhead (~8 iterations instead of 32).
 CopyOamShadow6:
+.ifdef SOULS_BOSS_METER
+    lda $0736
+    cmp #$0B
+    bne CopyNormalOamShadow6
+    lda SOULS_PHASE
+    beq CopyNormalOamShadow6
+    ldy SOULS_BOSS_IDX
+    cpy #$07
+    bcs CopyNormalOamShadow6
+    lda BossFastMode6,y
+    beq CopyNormalOamShadow6
+    jmp CopyBossOamShadow6
+BossFastMode6:
+    .byte 1, 0, 1, 0, 1, 0, 1
+.endif
+CopyNormalOamShadow6:
     ldx #$00
 @loop:
     .repeat 8, i
@@ -216,38 +262,30 @@ HeadDone6:
     sta HALO_OAM_START
     jmp PrioritizeRoomOam6
 
-; Dispatch to Bank 6 DrawEncounterTorso6 directly (0 bank switches in gameplay),
-; or swap to Bank 3 EncounterTorsoFrom6 during transitions/talking/Dark Barba.
+; Dispatch to Bank 2 DrawSceneSprites2 (trail + downstab tail + town smoke in 1 hop),
+; or fall back to Bank 3 EncounterTorsoFrom6 + DrawDownstabTailHop6 when slow.
 EncounterTorsoHop6:
-    bit $0100                 ; title has its own Barba sprite table
-    bvc @done
-    lda $0524                 ; skip trail edits while pause/level-up pane owns $0204+
-    bne @done
-    lda $0736
-    cmp #$0B
-    bne @slow
-    lda $0726
-    bne @slow
-    lda $074C
-    cmp #$03
-    bcs @slow
-    lda $0561
-    cmp #$36                  ; Dark Barba uses Bank 4 trail in GP room $36
-    beq @slow
-    lda #>(DrawEncounterTorso - 1)
-    pha
-    lda #<(DrawEncounterTorso - 1)
-    pha
-    lda #$00
-    jmp $FFCC
-@slow:
     lda #>(EncounterTorsoFrom6-1)
     pha
     lda #<(EncounterTorsoFrom6-1)
     pha
     lda #$03
     jmp $FFCC
-@done:
+
+CopyAndFinishScene6:
+    jsr CopySceneOam6
+    bit $2002
+    bpl :+
+    jsr VblankOverrun6
+:
+    lda $0524                 ; skip trail/scene edits while pause/level-up pane owns $0204+
+    beq @finish
+    lda $074C
+    cmp #$02                  ; town dialogue ($074C = 2) keeps Barba on screen
+    bne @skip
+@finish:
+    jmp FinishSceneOam6
+@skip:
     rts
 
 .segment "BANK6_OAM"
@@ -270,13 +308,38 @@ PrioritizeRoomOam6:
 :
     rts
 
+.segment "PALACE_SHAKE"
 FinishSceneOam6:
     jsr DrawPalaceClouds6
+    bit $0100                 ; title has its own Barba sprite table
+    bvc @done_scene
+    lda $0736
+    cmp #$0B
+    bne @slow_scene
+    lda $0726
+    bne @slow_scene
+    lda $074C
+    cmp #$03
+    bcs @slow_scene
+    lda $0561
+    cmp #$36                  ; Dark Barba uses Bank 4 trail in GP room $36
+    beq @slow_scene
+    jsr @scene_hop2
+@done_scene:
+    jmp FinishBossOam6
+@scene_hop2:
+    lda #>(DrawSceneSprites2-1)
+    pha
+    lda #<(DrawSceneSprites2-1)
+    pha
+    lda #$02
+    jmp $FFCC
+@slow_scene:
     jsr EncounterTorsoHop6
     jsr DrawDownstabTailHop6
     jmp FinishBossOam6
 
-.segment "PALACE_SHAKE"
+.segment "BANK6_EXTRA"
 DrawDownstabTailHop6:
     lda $0736
     cmp #$05
@@ -286,11 +349,11 @@ DrawDownstabTailHop6:
     beq @hop
     jmp TownSmokeHop6           ; no downstab: outdoor towns still get smoke
 @hop:
-    lda #>(DrawDownstabTail3-1)
+    lda #>(DrawDownstabTailFrom6_2-1)
     pha
-    lda #<(DrawDownstabTail3-1)
+    lda #<(DrawDownstabTailFrom6_2-1)
     pha
-    lda #$03
+    lda #$02
     jmp $FFCC
 
 .segment "BANK6_HAZE"
@@ -317,7 +380,7 @@ TownSmokeHop6:
 .segment "BANK6"
 TitleEndNmi6:
     jsr RaTelemetryInit6
-    jsr CopyOamShadow6
+    jsr CopyNormalOamShadow6
     lda $6560
     cmp #$9F
     bne @irq
@@ -588,11 +651,11 @@ CheckDarkBarbaLetterbox6:
     lda $A1
     cmp #$23
     bne @souls_check
-    lda $0505           ; Dark Barba entrance pause timer
-    bne @add_letterbox
-    lda $63             ; Dark Barba phase < 3 (emergence)
+    lda $63             ; wait until Dark Barba appears after the color swaps
     cmp #$03
-    bcs @souls_check
+    bne @souls_check
+    lda $0505           ; Dark Barba entrance pause timer
+    beq @souls_check
 .else
     bne FinishSetup6
     lda $B6
@@ -601,11 +664,11 @@ CheckDarkBarbaLetterbox6:
     lda $A1
     cmp #$23
     bne FinishSetup6
-    lda $0505           ; Dark Barba entrance pause timer
-    bne @add_letterbox
-    lda $63             ; Dark Barba phase < 3 (emergence)
+    lda $63             ; wait until Dark Barba appears after the color swaps
     cmp #$03
-    bcs FinishSetup6
+    bne FinishSetup6
+    lda $0505           ; Dark Barba entrance pause timer
+    beq FinishSetup6
 .endif
 @add_letterbox:
     lda #212
@@ -698,39 +761,19 @@ SetupEncounterScenery6:
     bne @exit
     lda $073D
     bne @exit
-    lda #$00
-    sta OW_PARALLAX_LINE
-    sta OW_HAS_GRASS
-    sta OW_FOL_ACTIVE
-    sta CLOUD_DRIFT_SUB
-    sta CLOUD_DRIFT_X
-    sta CLOUD_DRIFT_NT
     lda $0707
-    beq @check_ow
+    beq @hop2
     jsr IsSpriteCloudRoom6
     sta IS_CLOUD_ROOM
-    bne @exit
-    lda #>(StripAndSmoke2 - 1)
+@hop2:
+    lda #>(SetupEncounterScenery3 - 1)
     pha
-    lda #<(StripAndSmoke2 - 1)
+    lda #<(SetupEncounterScenery3 - 1)
     pha
-    lda #$02
+    lda #$03
     jmp $FFCC
-@check_ow:
-    lda $0561
-    bne @scan_map
-    lda $0706           ; room 0 is North Castle only in West Hyrule
-    bne @scan_map
 @exit:
     rts
-
-@scan_map:
-    lda #>(ScanOwScenery2 - 1)
-    pha
-    lda #<(ScanOwScenery2 - 1)
-    pha
-    lda #$02
-    jmp $FFCC
 
 .segment "BANK6_CLOUD"
 ; A = world ($0707). Returns A=0 (Z set) iff the room uses behind-BG sprite clouds:
@@ -792,15 +835,41 @@ VblankHudReset6:
     sta $2005
 @done:
     rts
-.segment "BANK2_SMOKE"
-; Mode 9 step 0 overworld scenery scan (moved out of Bank 6 to free space).
-ScanOwScenery2:
+.segment "TOWN"
+SetupEncounterScenery3:
+    lda #$00
+    sta OW_PARALLAX_LINE
+    sta OW_HAS_GRASS
+    sta OW_FOL_ACTIVE
+    sta CLOUD_DRIFT_SUB
+    sta CLOUD_DRIFT_X
+    sta CLOUD_DRIFT_NT
+    lda $0707
+    beq @check_ow
+    lda IS_CLOUD_ROOM
+    beq :+
+    lda #$06
+    jmp $FFCC
+:
+    jmp StripAndSmoke3
+@check_ow:
+    lda $0561
+    bne @scan_map
+    lda $0706           ; room 0 is North Castle only in West Hyrule
+    bne @scan_map
+    lda #$06
+    jmp $FFCC
+@scan_map:
+    jmp ScanOwScenery3
+
+; Mode 9 step 0 overworld scenery scan (moved out of Bank 2 to free space).
+ScanOwScenery3:
     lda #$00
     sta IRQ_TMP1        ; start offset of the row being tested
 @count_sky_rows:
     ldx #$00            ; require sky/cloud tiles
     lda IRQ_TMP1
-    jsr CheckSceneryRow2
+    jsr CheckSceneryRow3
     bcs @sky_ready
     tya
     sta IRQ_TMP1
@@ -819,9 +888,9 @@ ScanOwScenery2:
     pha
     ldx #$03
 @page_loop:
-    lda OwPageLo2,x
+    lda OwPageLo3,x
     sta $00
-    lda OwPageHi2,x
+    lda OwPageHi3,x
     sta $01
     lda IRQ_TMP1
     beq @prune_page
@@ -872,7 +941,7 @@ ScanOwScenery2:
     ldy IRQ_TMP1
 @prune_y:
     lda ($00),y
-    jsr PruneEncounterTile2
+    jsr PruneEncounterTile3
     sta ($00),y
     iny
     cpy #$D0
@@ -895,7 +964,7 @@ ScanOwScenery2:
 @find_grass:
     lda IRQ_TMP1
     ldx #$01
-    jsr CheckSceneryRow2
+    jsr CheckSceneryRow3
     bcs @next_grass_row
     txa
     bmi @grass_found
@@ -915,13 +984,14 @@ ScanOwScenery2:
     lda #$06
     jmp $FFCC
 
-OwPageLo2:
+.segment "BANK3_PAD"
+OwPageLo3:
     .byte $00, $D0, $A0, $70
-OwPageHi2:
+OwPageHi3:
     .byte $60, $60, $61, $62
 
 ; Input: A = metatile ID. Returns A = $40 if stray cloud, else A unchanged.
-PruneEncounterTile2:
+PruneEncounterTile3:
     cmp #$C2
     bcc @done
     cmp #$C5
@@ -930,9 +1000,10 @@ PruneEncounterTile2:
 @done:
     rts
 
+.segment "BANK3_DLG"
 ; A = row offset, X = 0 for sky/clouds or 1 for sky/sprigs. C clear iff the
 ; whole row matches. X bit 7 records a sprig, Y ends at the next row.
-CheckSceneryRow2:
+CheckSceneryRow3:
     tay
     clc
     adc #$10
@@ -940,7 +1011,7 @@ CheckSceneryRow2:
 @column:
     .repeat 4, page
         lda $6000 + page*$D0,y
-        jsr CheckSceneryTile2
+        jsr CheckSceneryTile3
         bcs @row_end
         .if page < 3
             lda $D1
@@ -956,7 +1027,8 @@ CheckSceneryRow2:
 @row_end:
     rts
 
-CheckSceneryTile2:
+.segment "TOWN"
+CheckSceneryTile3:
     cmp #$40
     beq @match
     pha
@@ -1035,10 +1107,10 @@ UpdateLavaRoomFlag6:
 
 .segment "BANK6"
 
-.segment "BANK2_SMOKE"
+.segment "BANK3_SIGN"
 ; Strip static background cloud metatiles ($C2-$C4 in palaces, $C4-$C6 in towns)
-; and scan outdoor town chimneys in Bank 2 during Mode 9 room setup.
-StripAndSmoke2:
+; and scan outdoor town chimneys during Mode 9 room setup.
+StripAndSmoke3:
     lda $00
     pha
     lda $01
@@ -1059,9 +1131,9 @@ StripAndSmoke2:
     ldx #$03
 :
 @page_loop:
-    lda OwPageLo2,x
+    lda OwPageLo3,x
     sta $00
-    lda OwPageHi2,x
+    lda OwPageHi3,x
     sta $01
     ldy #$D0
 @y_loop:
@@ -1085,7 +1157,12 @@ StripAndSmoke2:
     lda $0707
     cmp #$03
     bcs @ret_bank6
-    jmp ScanTownSmoke2
+    lda #>(ScanTownSmoke2 - 1)
+    pha
+    lda #<(ScanTownSmoke2 - 1)
+    pha
+    lda #$02
+    jmp $FFCC
 @ret_bank6:
     lda #$06
     jmp $FFCC
@@ -1386,8 +1463,8 @@ UpdateSceneryChr6:
     lda #$10
     jsr UpdateGrassPhase6
 :
-    lda $0707
-    cmp #$03
+    ldy $0707
+    cpy #$03
     bcs :+
     lda $0524
     beq @town_restore_r4
@@ -1396,7 +1473,7 @@ UpdateSceneryChr6:
 @town_restore_r4:
     lda IS_CLOUD_ROOM
     beq @town_r4_ok         ; outdoor town already set R4 = 229 above
-    lda #26                 ; indoor town: restore bank 6 R4 (6*4 + 2)
+    lda #183                ; indoor town: town-only R4 (bank 6 $80-$BF + combo glyphs)
 @town_set_r4:
     ldx #$04
     jsr WriteChrReg6
@@ -1406,6 +1483,8 @@ UpdateSceneryChr6:
     lda $076E
     and #$FE
     cmp #$08
+    beq SceneryChrBase6
+    cmp #$12                ; Rebonack ($12): no liquid; banks 182-183 hold town R3/R4
     beq SceneryChrBase6
     cmp #$0A
     bcc SceneryChrDone6
@@ -1569,11 +1648,11 @@ WriteChrReg6:
 ; cycles across banks 238/240/242/244 and R5 maps bank 154 for tiny lava bubbles.
 .export TitleLavaChr6
 TitleLavaChr6:
-    lda #>(TitleLavaChr2 - 1)
+    lda #>(TitleLavaChr0 - 1)
     pha
-    lda #<(TitleLavaChr2 - 1)
+    lda #<(TitleLavaChr0 - 1)
     pha
-    lda #$02
+    lda #$00
     jmp $FFCC
 
 .segment "BANK6"
@@ -1598,16 +1677,18 @@ LavaHazeSetup6:
 ; All three Saria street rooms use the same native town graphics ($076E=$06).
 ; The $7F liquid metatile picks palette 1 as each nametable column is drawn.
 TownFoulWaterChr6:
-    lda $0707
-    cmp #$01
+    lda #182                ; town-only R3 (bank 6 $40-$7F + ShoutTile_1/2/H/X)
+    ldx #$03
+    jsr WriteChrReg6
+    dey                     ; Y = $0707 from UpdateSceneryChr6
     bne @not_saria
     lda $056B
     cmp #$02
     bne @not_saria
     lda $0561
-    cmp #$06
-    bcc @not_saria
-    cmp #$09
+    sec
+    sbc #$06
+    cmp #$03
     bcs @not_saria
     lda $12
     lsr
@@ -1645,6 +1726,12 @@ CheckP6Room3A_6:
 
 .segment "BANK6"
 FinishBossOam6:
+    ; Catch VBlank before the ~1k-cycle boss meter / Souls remap pass so
+    ; overruns starting inside VBlank do not miss $2002 at NmiRng6's tail.
+    bit $2002
+    bpl :+
+    jsr VblankOverrun6
+:
     jsr CaveFireLightHop6
 .ifdef WALDO_PORTAL
     jsr DrawWaldoHat6
@@ -1652,10 +1739,8 @@ FinishBossOam6:
     bne RunBossMeter4From6
     lda BARBA_GEAR
     and #$33
-    cmp #$01
-    beq @chk_p6
-    cmp #$00
-    bne RunBossMeter4From6
+    cmp #$02
+    bcs RunBossMeter4From6
 @chk_p6:
 .else
     lda $0728
@@ -1676,23 +1761,57 @@ RunBossMeter4From6:
 CheckSoulsBossIrq6:
     lda $0728
     beq @clear
+    lda VANQ_STATE
+    cmp #$02
+    bcs @bank2
     lda SOULS_ACTIVE
     beq @done
-    lda #212
-    jsr SetDeltaLine6
-    lda #$00
-    sta IRQ_X,y
-    lda #$01
-    sta IRQ_CTRL,y
-    lda #$0F            ; bit 0 sentinel -> SoulsIrqSplit ($2001=$0E + R1=156 + $2400)
-    sta IRQ_MASK,y
-    iny
-    bne @done
+    jmp SoulsFastIrq6
+@bank2:
+    jmp SoulsBank2Hop6
 @clear:
     sta SOULS_ACTIVE
     sta SOULS_PHASE
+    sta VANQ_STATE
 @done:
     jmp FinishSetup6
+
+.segment "BANK6_CLOUD"
+SoulsBank2Hop6:
+    lda #>(CheckBossIrq2-1)
+    pha
+    lda #<(CheckBossIrq2-1)
+    pha
+    lda #$02
+    jmp $FFCC
+
+.segment "BANK6"
+SoulsFastIrq6:
+    lda #$D4
+    sec
+    sbc IRQ_TMP0
+    cpy #$02
+    bcc :+
+    sbc #$01
+:   sta IRQ_LINES,y
+    lda $FD
+    sta IRQ_X,y
+    lda $0746
+    and #$01
+    sta IRQ_CTRL,y
+    lda #$0F
+    sta IRQ_MASK,y
+    iny
+    jmp FinishSetup6
+.segment "BANK6_HAZE"
+CheckCapSoulsHaze6:
+    lda SOULS_ACTIVE
+    beq @done
+    lda SOULS_BG_VALID
+    bne @done
+    jmp Souls3F00Write6
+@done:
+    rts
 .segment "BANK6"
 RestoreSoulsOverrun6:
     jsr RestoreSoulsBg6
@@ -1708,20 +1827,142 @@ LagSoulsBg6:
     jsr VblankOverrun6
     jmp SplatSoundDriver6
 RestoreSoulsBg6:
-    lda SOULS_BG_DIRTY
-    beq BgDone6
-    lda #$00
-    sta SOULS_BG_DIRTY
+    ldx SOULS_BG_DIRTY
+    bne @restore
+    jmp CheckCapSoulsHaze6
+@restore:
+    ldx #$00
+    stx SOULS_BG_DIRTY
+Souls3F00Write6:
     bit $2002
     lda #$3F
     sta $2006
-    lda #$00
-    sta $2006
+    stx $2006
+    ldx SOULS_BG_VALID
+    bne @write_bg
+    lda $2007
+    sta SOULS_SAVED_BG
+    inc SOULS_BG_VALID
+    bne @hud
+@write_bg:
     lda SOULS_SAVED_BG
     sta $2007
+@hud:
     jmp VblankHudReset6
-BgDone6:
+
+.segment "BANK6"
+.macro COPY_BOSS_IDX addr
+    .local @odd_v, @store_tile, @done
+    lda $0200 + addr,x
+    sta $6500 + addr,x
+    cmp #$F0
+    bcs @done
+    lda $0201 + addr,x
+    lsr
+    bcs @odd_v
+    sec
+    rol
+    bcc @store_tile
+@odd_v:
+    cmp #$7A
+    bne :+
+    lda #$F8
+    sta $6500 + addr,x
+    bne @done
+:   tay
+    lda ($00),y
+@store_tile:
+    sta $6501 + addr,x
+    lda $0202 + addr,x
+    sta $6502 + addr,x
+    lda $0203 + addr,x
+    sta $6503 + addr,x
+@done:
+.endmacro
+
+; Save $00/$01/X/Y around VblankOverrun6 when caught mid-CopyBossOamShadow6.
+.segment "BANK6_OAM"
+CopyBossOverrun6:
+    lda $00
+    pha
+    lda $01
+    pha
+    txa
+    pha
+    tya
+    pha
+    jsr VblankOverrun6
+    jmp CopyBossOverrunPop6
+
+.segment "PALACE_SHAKE"
+CopyBossOverrunPop6:
+    pla
+    tay
+    pla
+    tax
+    pla
+    sta $01
+    pla
+    sta $00
     rts
+
+.segment "BANK6"
+; Combined OAM shadow copy + boss R5 tile remap for bosses 0/2/4/6 (frames 1+).
+; Unrolled 4x in Bank 6 (0 bank swaps, skipping RemapBossSpr1).
+CopyBossOamShadow6:
+    bit $2002
+    bpl :+
+    jsr CopyBossOverrun6
+:
+    lda #<BossEvenRemap6
+    ldx #>BossEvenRemap6
+    cpy #$02
+    bne :+
+    lda #<BossRebRemap6
+    ldx #>BossRebRemap6
+:
+    sta $00
+    stx $01
+    ldx #$00
+@loop:
+    .repeat 4, i
+    COPY_BOSS_IDX i*4
+    .endrep
+    txa
+    clc
+    adc #$10
+    tax
+    beq :+
+    cpx #$80
+    bne @go_loop
+    bit $2002
+    bpl @go_loop
+    jsr CopyBossOverrun6
+@go_loop:
+    jmp @loop
+:
+    jmp HeadColumnFirst6
+
+BossRebRemap6:
+    .byte $00,$02,$04,$06,$C1,$C3,$C5,$C7,$C9,$CB,$CD,$CF,$D1,$D3,$D5,$D7
+    .byte $D9,$DB,$DD,$DF,$E1,$E3,$E5,$E7,$30,$32,$34,$36,$38,$3A,$3C,$ED
+    .byte $EF,$F1,$F3,$F5,$F7,$F9,$FB,$FD,$DB,$DD,$DF,$E1,$E3,$E5,$E7,$E9
+    .byte $60,$62,$64,$66,$68,$6A,$6C,$6E,$70,$72,$74,$76,$78,$7A,$7C,$7E
+    .byte $80,$82,$84,$86,$88,$8A,$8C,$8E,$90,$92,$94,$96,$98,$9A,$9C,$E9
+    .byte $EB,$ED,$A4,$A6,$A8,$AA,$AC,$AE,$B0,$B2,$B4,$B6,$B8,$BA,$BC,$BE
+    .byte $C0,$C2,$C4,$C6,$C8,$CA,$CC,$CE,$D0,$D2,$D4,$D6,$D8,$DA,$DC,$DE
+    .byte $E0,$E2,$E4,$E6,$E8,$EA,$EC,$EE,$F0,$F2,$F4,$F6,$F8,$FA,$FC,$FE
+
+.segment "BANK6_CLOUD"
+BossEvenRemap6:
+    .byte $00,$02,$04,$06,$C1,$C3,$C5,$C7,$C9,$CB,$CD,$CF,$D1,$D3,$D5,$D7
+    .byte $D9,$DB,$DD,$DF,$E1,$E3,$E5,$E7,$30,$32,$34,$36,$38,$3A,$3C,$ED
+    .byte $EF,$F1,$F3,$F5,$F7,$F9,$FB,$FD,$50,$52,$54,$56,$58,$5A,$5C,$5E
+    .byte $60,$62,$64,$66,$68,$6A,$6C,$6E,$70,$72,$74,$76,$78,$7A,$7C,$7E
+    .byte $80,$82,$84,$86,$88,$8A,$8C,$8E,$90,$92,$94,$96,$98,$9A,$9C,$E9
+    .byte $EB,$ED,$A4,$A6,$A8,$AA,$AC,$AE,$B0,$B2,$B4,$B6,$B8,$BA,$BC,$BE
+    .byte $C0,$C2,$C4,$C6,$C8,$CA,$CC,$CE,$D0,$D2,$D4,$D6,$D8,$DA,$DC,$DE
+    .byte $E0,$E2,$E4,$E6,$E8,$EA,$EC,$EE,$F0,$F2,$F4,$F6,$F8,$FA,$FC,$FE
 .endif
 .segment "BANK5_TITLE_PAD"
 .export TitleEndHook5

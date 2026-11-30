@@ -80,6 +80,8 @@ local playRoarHits = 0
 local solveRoarHits = 0
 local spinRoarHits = 0
 local prizeCopyHits = 0
+local prizeStreamOk = false
+local prizeStreamTesting = false
 local restoreHits = 0
 local winHookHits = 0
 local dmcWrites = {}
@@ -158,8 +160,25 @@ emu.addMemoryCallback(function()
         write(0x01FF, 0x92)
         write(0x01FE, 0x79)
         emu.setState({['cpu.sp'] = 0xFD, ['cpu.pc'] = 0xE130})
+    elseif pendingTest == 'prize_stream' then
+        pendingTest = nil
+        prizeStreamTesting = true
+        write(0x00CD, 0x09)
+        write(0x00CE, 0x16)
+        write(0x00CF, 0xC0)
+        write(0x00D0, 0x22)
+        write(0x00D1, 0x85)
+        emu.setState({['cpu.pc'] = 0xC25A})
     end
 end, emu.callbackType.exec, 0x927A)
+
+emu.addMemoryCallback(function()
+    if prizeStreamTesting and (read(0x7FFD) & 0x03) == 0 then
+        prizeStreamTesting = false
+        prizeStreamOk = (read(0x00CD) == 0x08 and read(0x00D0) == 0x92 and read(0x00D1) == 0x85 and read(0x8030) ~= 0xFF)
+        emu.setState({['cpu.pc'] = 0x927A})
+    end
+end, emu.callbackType.exec, 0xC333)
 
 emu.addMemoryCallback(function()
     if triggerBoot then
@@ -182,6 +201,28 @@ local phaseStart = 0
 local checkedMenu = false
 local checkedBoard = false
 local sawFarLeftTurnLeft = false
+local badSpr0Split = 0
+local sawRightEdgeWrap = false
+
+emu.addMemoryCallback(function()
+    if phase == 'verify_board' or phase == 'test_barba_walk' or phase == 'test_right_edge_clip' then
+        local st = emu.getState()
+        local sl = st['ppu.scanline']
+        if sl >= 240 or sl < 30 or sl > 36 then
+            badSpr0Split = badSpr0Split + 1
+        end
+    end
+end, emu.callbackType.exec, 0x939F)
+
+emu.addMemoryCallback(function()
+    if phase == 'verify_board' or phase == 'test_barba_walk' or phase == 'test_right_edge_clip' then
+        local st = emu.getState()
+        local sl = st['ppu.scanline']
+        if sl < 134 or sl > 141 then
+            badSpr0Split = badSpr0Split + 1
+        end
+    end
+end, emu.callbackType.exec, 0x93A8)
 
 emu.addEventCallback(function()
     if done then return end
@@ -284,16 +325,68 @@ emu.addEventCallback(function()
         end
 
     elseif phase == 'test_barba_walk' then
+        local minX, maxX, barbaCnt = 255, 0, 0
+        for i = 0, 63 do
+            local y = read(0x0200 + i * 4)
+            local t = read(0x0200 + i * 4 + 1)
+            local a = read(0x0200 + i * 4 + 2) & 0x03
+            local x = read(0x0200 + i * 4 + 3)
+            if y < 0xEF and a == 0 and ((t >= 0x6C and t <= 0x83) or (t >= 0x8C and t <= 0xA3)) then
+                barbaCnt = barbaCnt + 1
+                if x < minX then minX = x end
+                if x > maxX then maxX = x end
+            end
+        end
+        if barbaCnt > 0 and (maxX - minX) > 100 then
+            sawRightEdgeWrap = true
+        end
         local x = read(0x0004)
         local b0 = read(0x00B0)
         if x == 0xA0 and b0 == 0x09 then
             local elapsed = frame - phaseStart
             check(elapsed <= 85, string.format('Barba walked to $A0 and entered unveil $B0=$09 in %d frames', elapsed))
+            -- Also verify right-facing right-edge clipping ($04=$F0, facing right -> head clipped, no wrap)
+            write(0x009D, 0x12)
+            write(0x00B3, 0xF0)
+            write(0x00B4, 0x07)
+            write(0x00B0, 0x05)
+            phase = 'test_right_edge_clip'
+            phaseStart = frame
+        elseif frame - phaseStart > 95 then
+            check(false, string.format('Barba walk/unveil timed out ($04=$%02X $B0=$%02X $AB=$%02X)', x, b0, read(0x00AB)))
             phase = 'test_turn_banner'
             phaseStart = frame
             pendingTest = 'turn_banner'
-        elseif frame - phaseStart > 95 then
-            check(false, string.format('Barba walk/unveil timed out ($04=$%02X $B0=$%02X $AB=$%02X)', x, b0, read(0x00AB)))
+        end
+
+    elseif phase == 'test_right_edge_clip' then
+        local minX, maxX, barbaCnt, clippedCnt = 255, 0, 0, 0
+        for i = 0, 63 do
+            local y = read(0x0200 + i * 4)
+            local t = read(0x0200 + i * 4 + 1)
+            local a = read(0x0200 + i * 4 + 2) & 0x03
+            local x = read(0x0200 + i * 4 + 3)
+            if a == 0 and ((t >= 0x6C and t <= 0x83) or (t >= 0x8C and t <= 0xA3)) then
+                if y < 0xEF then
+                    barbaCnt = barbaCnt + 1
+                    if x < minX then minX = x end
+                    if x > maxX then maxX = x end
+                else
+                    clippedCnt = clippedCnt + 1
+                end
+            end
+        end
+        if barbaCnt > 0 and (maxX - minX) > 100 then
+            sawRightEdgeWrap = true
+        end
+        if read(0x0004) == 0xF0 and frame >= phaseStart + 45 then
+            check(not sawRightEdgeWrap, 'Barba right-edge walk/settle ($04=$F0) clips cleanly without X-wrap')
+            check(badSpr0Split == 0, string.format('Main Board Sprite-0 split stayed aligned (bad=%d)', badSpr0Split))
+            phase = 'test_turn_banner'
+            phaseStart = frame
+            pendingTest = 'turn_banner'
+        elseif frame - phaseStart > 70 then
+            check(false, string.format('Barba right-edge settle timed out ($04=$%02X $B0=$%02X)', read(0x0004), read(0x00B0)))
             phase = 'test_turn_banner'
             phaseStart = frame
             pendingTest = 'turn_banner'
@@ -338,6 +431,15 @@ emu.addEventCallback(function()
         if frame - phaseStart >= 5 then
             check(prizeCopyHits >= 1, 'Relocated Bonus Prize copy ($E130 -> $FC84) executed (' .. prizeCopyHits .. ')')
             check(read(0x8030) ~= 0xFF, string.format('MMC3 R6 restored after prize copy ($8030=$%02X)', read(0x8030)))
+            phase = 'test_prize_stream'
+            phaseStart = frame
+            pendingTest = 'prize_stream'
+        end
+
+    elseif phase == 'test_prize_stream' then
+        if frame - phaseStart >= 5 then
+            check(prizeStreamOk, string.format('Bonus Prize streaming ($C264 -> $C2D7) updated $CD=$%02X $D0/$D1=$%02X%02X R6=$%02X',
+                read(0x00CD), read(0x00D1), read(0x00D0), read(0x8030)))
             phase = 'test_start_select'
             phaseStart = frame
         end
@@ -360,7 +462,7 @@ emu.addEventCallback(function()
 
     elseif phase == 'wait_win_reboot' then
         inp = {}
-        if frame - phaseStart == 70 then
+        if frame - phaseStart >= 70 and (read(0x7FFD) & 0x03) == 0 then
             triggerWin = true
             phase = 'test_win_hook'
             phaseStart = frame

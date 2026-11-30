@@ -5,11 +5,11 @@ local function read(a) return emu.read(a, mem) end
 local function write(a, v) emu.write(a, v, mem) end
 
 local booths = {
-    {id='waldo',  page=0, x=0x50, nmi=0xF8FB},
-    {id='feud',   page=0, x=0xD0, nmi=0xCA5E},
-    {id='dk',     page=1, x=0x20, nmi=0x7840},
-    {id='duck',   page=1, x=0xC0, nmi=0x7840},
-    {id='wheel',  page=2, x=0xC0, nmi=0x7850},
+    {id='waldo',  page=0, x=0x40, nmi=0xF8FB},
+    {id='feud',   page=1, x=0x10, nmi=0xCA5E},
+    {id='dk',     page=1, x=0xC0, nmi=0x7840},
+    {id='duck',   page=2, x=0x70, nmi=0x7840},
+    {id='wheel',  page=3, x=0x20, nmi=0x7850},
 }
 
 local report = assert(io.open(OUTPUT_DIR .. '/arcade-smoke.txt', 'w'))

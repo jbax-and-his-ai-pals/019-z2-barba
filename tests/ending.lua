@@ -34,6 +34,9 @@ local sawNoCloserStep=true
 local maxCreditsIndex=0
 local sawReplayWait=false
 local sawNewGamePlus=false
+local sawNewGamePlusOverworld=false
+local sawLeftDrapesS2,sawLeftDrapesS6=false,false
+local sawTriforceAboveBarba=true
 local finished=false
 
 emu.addEventCallback(function()
@@ -82,7 +85,17 @@ emu.addEventCallback(function()
             if r(0x0211)==0x04 and r(0x0215)==0x02 and r(0x0219)==0x00 then
                 sawBarbaWait=true
             end
+            if s>=1 and s<=3 and r(0x0231)==0xD6 then
+                for _,slot in ipairs({0x0230,0x0238,0x0240}) do
+                    local y=r(slot)
+                    if y<0xF0 and y>0x8C then
+                        sawTriforceAboveBarba=false
+                    end
+                end
+            end
             if s==2 and r(0x0211)==0x04 then
+                sawLeftDrapesS2=sawLeftDrapesS2 or (p(0x2100)==0x84 and p(0x2160)==0x85 and p(0x23D0)==0x77
+                    and p(0x224E)==0x28 and p(0x22CE)==0x7F)
                 local f=assert(io.open(OUTPUT_DIR..'/ending_s2.png','wb'))
                 f:write(emu.takeScreenshot());f:close()
             end
@@ -94,6 +107,9 @@ emu.addEventCallback(function()
                 end
             end
         elseif s>=6 and s<=8 then
+            if s==6 then
+                sawLeftDrapesS6=sawLeftDrapesS6 or (p(0x2100)==0x84 and p(0x2160)==0x85 and p(0x23D0)==0xFF)
+            end
             if r(0x0213)~=0x60 or r(0x0217)~=0x68 or r(0x021B)~=0x70 then
                 sawNoCloserStep=false
             end
@@ -129,8 +145,11 @@ emu.addEventCallback(function()
         end
         if sawReplayWait and r(0x07A0)==1 then
             sawNewGamePlus=true
+            if r(0x0736)==0x03 then
+                sawNewGamePlusOverworld=true
+            end
         end
-        if sawNewGamePlus or frame>=6000 then
+        if sawNewGamePlusOverworld or frame>=6000 then
             finished=true
             report:write(string.format('end frame=%d s=%d 76C=%d 7A0=%d 33=%02X 37=%02X 27=%02X 28=%02X 5F8=%02X 5F9=%02X\n',
                 frame,s,r(0x076C),r(0x07A0),r(0x0033),r(0x0037),r(0x0027),r(0x0028),r(0x05F8),r(0x05F9)))
@@ -138,6 +157,8 @@ emu.addEventCallback(function()
             check(sawBarbaAndZelda,'Ending renders Barba alongside woken Zelda')
             check(sawPalacePalette,'Ending renders black palace background ($3F00 == $0F)')
             check(sawPurpleDrapes,'Ending renders purple drapes ($3F0D/$3F0E == $23/$03)')
+            check(sawLeftDrapesS2 and sawLeftDrapesS6,'Ending renders left-side purple drapes across phases 2 and 6 ($2100=$84, $2160=$85, $23D0=$FF)')
+            check(sawTriforceAboveBarba,'Ending Triforce sprites stay above Barba head (Y <= $8C) in phases 1-3')
             check(sawCleanChrR0,'Ending preserves CHR bank 0F R0 (? tile intact)')
             check(sawNoOwFoliage,'Overworld foliage pass stays idle during ending ($63A1 == 0)')
             check(endingTrailInFront and endingTrailBehind,'Ending torso and tail follow the curtain priority')
@@ -148,7 +169,7 @@ emu.addEventCallback(function()
             check(sawZeldaAsh,'Both fireball sprites disappear and Zelda turns into ash before credits')
             check(maxCreditsIndex>=19,'Ending credits roll all 20 entries (max index '..maxCreditsIndex..')')
             check(sawReplayWait,'Ending reaches LAVA RECLAIMED / PUSH START TO REPLAY')
-            check(sawNewGamePlus,'Pressing Start on ending enters New Game+ ($07A0 == 1)')
+            check(sawNewGamePlus and sawNewGamePlusOverworld,'Pressing Start on ending enters New Game+ and advances past bank-5 reload ($07A0 == 1, $0736 == 3)')
             report:write('RESULT '..(errors==0 and 'PASS' or 'FAIL')..string.char(10))
             report:close()
             stopScenario(errors==0 and 0 or 1)

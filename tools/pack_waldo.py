@@ -78,9 +78,9 @@ def make_waldo_seed_rng() -> tuple[bytes, bytes, bytes]:
 
 
 def make_waldo_melt_out() -> bytes:
-    """Assemble Waldo's 30-frame bottom-up wavy melt-out at $CB10 (Bank 16)."""
-    # Uses ZP $08=frame, $09=wipe, $0A=band, $0B=nt; reads wave table at $CB00.
-    base = 0xCB10
+    """Assemble Waldo's 30-frame bottom-up wavy melt-out at $8F10 (Bank 17)."""
+    # Uses ZP $08=frame, $09=wipe, $0A=band, $0B=nt; reads wave table at $8F00.
+    base = 0x8F10
     buf = bytearray()
     labels: dict[str, int] = {}
     fixups: list[tuple[int, str, str]] = []
@@ -127,7 +127,7 @@ def make_waldo_melt_out() -> bytes:
     emit(0xA9, 0x3F, 0x8D, 0x06, 0x20, 0xA9, 0x00, 0x8D, 0x06, 0x20)        # $2006 = $3F00
     jmp('next_frame')
     label('band_vis')
-    emit(0xA5, 0x0A, 0x18, 0x65, 0x08, 0x29, 0x0F, 0xAA, 0xBD, 0x00, 0xCB)  # LDA $CB00,X
+    emit(0xA5, 0x0A, 0x18, 0x65, 0x08, 0x29, 0x0F, 0xAA, 0xBD, 0x00, 0x8F)  # LDA $8F00,X
     emit(0xA6, 0x08, 0xE0, 8)
     branch(0x90, 'scale_half')
     emit(0xE0, 16)
@@ -218,9 +218,9 @@ def pack_combined(barba: bytes, restore_addr: int, waldo: bytes,
     assert all(x == 0 for x in w_prg[e000_off + 0x16BD : e000_off + 0x16BD + len(diff_init)])
     w_prg[e000_off + 0x16BD : e000_off + 0x16BD + len(diff_init)] = diff_init
 
-    # Replace Title Screen's JSR $E79C at $A025 (Bank 3) with JSR $C9FC (Bank 16, already mapped at $C000)
+    # Replace Title Screen's JSR $E79C at $A025 (Bank 3) with JSR $C881 (Bank 16 trampoline -> Bank 17 $D000)
     assert w_prg[0x06025:0x06028] == bytes.fromhex('20 9c e7')
-    w_prg[0x06025:0x06028] = bytes.fromhex('20 fc c9')
+    w_prg[0x06025:0x06028] = bytes.fromhex('20 81 c8')
 
     # Patch Waldo's NMI hook ($F8FB/$F922), RNG seeder ($F964/$F984/$F9CA), and Moon win hook ($F941)
     nmi_a, nmi_b = make_waldo_nmi_hook()
@@ -260,9 +260,9 @@ def pack_combined(barba: bytes, restore_addr: int, waldo: bytes,
     # Keep Waldo's other PPUCTRL bits during the transition.
     stage = bytes.fromhex(
         'a5 00 29 7f 8d 00 20 '          # PPUCTRL = $00 & $7F
-        '20 10 cb '                      # JSR WaldoMeltOut
-        'a9 06 8d 00 80 a9 10 8d 01 80 ' # Map bank 16 at $8000
-        '4c 00 8c'                       # JMP return trampoline loader
+        'a9 06 8d 00 80 a9 11 8d 01 80 ' # Map bank 17 at $8000
+        '20 10 8f '                      # JSR WaldoMeltOut ($8F10)
+        '4c 00 8e'                       # JMP return trampoline loader ($8E00)
     )
     assert len(stage) <= 24
     assert all(x == 0 for x in w_prg[e000_off + 0x167B : e000_off + 0x167B + len(stage)])
@@ -301,50 +301,60 @@ def pack_combined(barba: bytes, restore_addr: int, waldo: bytes,
         )
         + restore_addr.to_bytes(2, 'little')
     )
-    # Bank 16 $8C00/$8C10 (offset 0x0C00/0x0C10, after $C000-$C96F DPCM/roar and $CA00-$CB0F TitleWipeIn)
-    bank16_loader = bytes([0xA2, len(tramp) - 1]) + bytes.fromhex('bd 10 8c 9d 00 03 ca 10 f7 4c 00 03')
-    assert all(x == 0xFF for x in prg512[384 * 1024 + 0x0C00 : 384 * 1024 + 0x0C10 + len(tramp)])
-    prg512[384 * 1024 + 0x0C00 : 384 * 1024 + 0x0C00 + len(bank16_loader)] = bank16_loader
-    prg512[384 * 1024 + 0x0C10 : 384 * 1024 + 0x0C10 + len(tramp)] = tramp
+    # Bank 17 $8E00/$8E10 (offset 0x0E00/0x0E10, in Bank 17 free region $CD1A-$DFFF)
+    bank17_loader = bytes([0xA2, len(tramp) - 1]) + bytes.fromhex('bd 10 8e 9d 00 03 ca 10 f7 4c 00 03')
+    assert all(x == 0xFF for x in prg512[392 * 1024 + 0x0E00 : 392 * 1024 + 0x0E10 + len(tramp)])
+    prg512[392 * 1024 + 0x0E00 : 392 * 1024 + 0x0E00 + len(bank17_loader)] = bank17_loader
+    prg512[392 * 1024 + 0x0E10 : 392 * 1024 + 0x0E10 + len(tramp)] = tramp
 
-    # TitleWipeIn in Bank 16 at $CA00 (offset 0x0A00) + wave table at $CB00 (offset 0x0B00)
+    # TitleWipeIn in Bank 17 at $D000 (offset 0x1000) + wave table at $CF00/$8F00 (offset 0x0F00)
     title_wipe = bytes.fromhex(
-        'a0 11 b1 1a 99 32 00 88 10 f8 a9 20 85 05 a5 05 d0 fc '                 # $CA00: setup_nt ($1A/$1B already set)
-        '78 a9 08 8d 00 20 a9 1d 85 08 '                                        # $CA12: SEI; frame = 29
-        'a9 1e 38 e5 08 85 09 '                                                 # $CA1C (@frame_loop): reveal_band = 30 - frame
-        '2c 02 20 2c 02 20 10 fb '                                              # $CA23: wait VBlank
-        'a9 40 8d 00 80 a5 38 8d 01 80 '                                        # $CA2B: R0 = $38
-        'a9 41 8d 00 80 a5 3e 8d 01 80 '                                        # $CA35: R1 = $3E
-        'a9 08 8d 00 20 2c 02 20 a9 00 8d 06 20 8d 06 20 8d 05 20 8d 05 20 a9 1e 8d 01 20 '  # $CA3F: reset v/scroll; render on
-        'a2 15 a0 15 88 d0 fd ea ca d0 f7 '                                     # $CA5A: wait 21 scanlines
-        'a9 00 85 0a '                                                          # $CA65: band = 0
-        'a5 0a c9 10 d0 14 '                                                    # $CA69 (@band_loop): if band == 16
-        'a9 40 8d 00 80 a5 39 8d 01 80 '                                        # $CA6F: R0 = $39
-        'a9 41 8d 00 80 a5 3f 8d 01 80 '                                        # $CA79: R1 = $3F
-        'a5 0a c5 09 90 12 '                                                    # $CA83: if band >= reveal_band
-        'a9 00 8d 01 20 a9 3f 8d 06 20 a9 01 8d 06 20 '                         # $CA89: $2001=0; $2006=$3F01 (black)
-        '4c c8 ca '                                                             # $CA98: JMP $CAC8 (@next_frame)
-        '18 65 08 29 0f aa bd 00 cb '                                           # $CA9B: LDA $CB00,X (wave)
-        'a6 08 e0 08 90 06 0a e0 10 90 01 0a '                                  # $CAA4: scale wave by frame
-        '8d 05 20 a9 00 8d 05 20 '                                              # $CAB0: $2005 = shear, $2005 = 0
-        'a0 a0 88 d0 fd '                                                       # $CAB8: wait 8 scanlines
-        'e6 0a a5 0a c9 1e b0 03 4c 69 ca '                                     # $CABD: band++; if < 30 JMP $CA69
-        'c6 08 10 03 4c d2 ca 4c 1c ca '                                        # $CAC8 (@next_frame): frame--; if >= 0 JMP $CA1C
-        '2c 02 20 10 fb '                                                       # $CAD2 (@done): wait VBlank
-        'a9 00 8d 03 20 8d 06 20 8d 06 20 8d 05 20 8d 05 20 '                   # $CAD7: OAMADDR=0; reset $2006/$2005
-        'a9 07 8d 14 40 '                                                       # $CAE8: OAM DMA $0700 (restores OAM[0..1] after mid-frame $2001=0)
-        'a9 1e 85 01 a9 ff 85 30 a9 88 85 00 8d 00 20 58 60'                    # $CAED: enable NMI/IRQ; CLI; RTS
+        'a0 11 b1 1a 99 32 00 88 10 f8 a5 02 c5 02 f0 fc ea ea '                 # $D000: setup_nt ($1A/$1B already set) + wait NMI ($02)
+        '78 a9 08 8d 00 20 a9 1d 85 08 '                                        # $D012: SEI; frame = 29
+        'a9 1e 38 e5 08 85 09 '                                                 # $D01C (@frame_loop): reveal_band = 30 - frame
+        '2c 02 20 2c 02 20 10 fb '                                              # $D023: wait VBlank
+        'a9 40 8d 00 80 a5 38 8d 01 80 '                                        # $D02B: R0 = $38
+        'a9 41 8d 00 80 a5 3e 8d 01 80 '                                        # $D035: R1 = $3E
+        'a9 08 8d 00 20 2c 02 20 a9 00 8d 06 20 8d 06 20 8d 05 20 8d 05 20 a9 1e 8d 01 20 '  # $D03F: reset v/scroll; render on
+        'a2 15 a0 15 88 d0 fd ea ca d0 f7 '                                     # $D05A: wait 21 scanlines
+        'a9 00 85 0a '                                                          # $D065: band = 0
+        'a5 0a c9 10 d0 14 '                                                    # $D069 (@band_loop): if band == 16
+        'a9 40 8d 00 80 a5 39 8d 01 80 '                                        # $D06F: R0 = $39
+        'a9 41 8d 00 80 a5 3f 8d 01 80 '                                        # $D079: R1 = $3F
+        'a5 0a c5 09 90 12 '                                                    # $D083: if band >= reveal_band
+        'a9 00 8d 01 20 a9 3f 8d 06 20 a9 01 8d 06 20 '                         # $D089: $2001=0; $2006=$3F01 (black)
+        '4c c8 d0 '                                                             # $D098: JMP $D0C8 (@next_frame)
+        '18 65 08 29 0f aa bd 00 cf '                                           # $D09B: LDA $CF00,X (wave)
+        'a6 08 e0 08 90 06 0a e0 10 90 01 0a '                                  # $D0A4: scale wave by frame
+        '8d 05 20 a9 00 8d 05 20 '                                              # $D0B0: $2005 = shear, $2005 = 0
+        'a0 a0 88 d0 fd '                                                       # $D0B8: wait 8 scanlines
+        'e6 0a a5 0a c9 1e b0 03 4c 69 d0 '                                     # $D0BD: band++; if < 30 JMP $D069
+        'c6 08 10 03 4c d2 d0 4c 1c d0 '                                        # $D0C8 (@next_frame): frame--; if >= 0 JMP $D01C
+        '2c 02 20 10 fb '                                                       # $D0D2 (@done): wait VBlank
+        'a9 00 8d 03 20 8d 06 20 8d 06 20 8d 05 20 8d 05 20 '                   # $D0D7: OAMADDR=0; reset $2006/$2005
+        'a9 07 8d 14 40 '                                                       # $D0E8: OAM DMA $0700 (restores OAM[0..1] after mid-frame $2001=0)
+        'a9 1e 85 01 a9 ff 85 30 a9 88 85 00 8d 00 20 58 60'                    # $D0ED: enable NMI/IRQ; CLI; RTS
     )
     assert len(title_wipe) <= 0x100
     wave_tbl = bytes.fromhex('00 02 04 05 06 05 04 02 00 fe fc fb fa fb fc fe')
-    assert all(x == 0xFF for x in prg512[384 * 1024 + 0x09FC : 384 * 1024 + 0x0A00])
-    prg512[384 * 1024 + 0x09FC : 384 * 1024 + 0x0A00] = bytes.fromhex('86 1a 85 1b')
-    prg512[384 * 1024 + 0x0A00 : 384 * 1024 + 0x0A00 + len(title_wipe)] = title_wipe
-    prg512[384 * 1024 + 0x0B00 : 384 * 1024 + 0x0B00 + len(wave_tbl)] = wave_tbl
+    title_wipe_tramp = bytes.fromhex(
+        '86 1a 85 1b '                          # STX $1A; STA $1B
+        '78 a9 46 8d 00 80 a9 11 8d 01 80 58 '  # SEI; R6 = Bank 17 ($C000-$DFFF); CLI
+        '20 00 d0 '                             # JSR TitleWipeIn ($D000)
+        '78 a9 46 8d 00 80 a9 10 8d 01 80 58 '  # SEI; R6 = Bank 16 ($C000-$DFFF); CLI
+        '60'                                    # RTS
+    )
+    assert all(x == 0xFF for x in prg512[384 * 1024 + 0x0881 : 384 * 1024 + 0x0881 + len(title_wipe_tramp)])
+    assert all(x == 0xFF for x in prg512[392 * 1024 + 0x0881 : 392 * 1024 + 0x0881 + len(title_wipe_tramp)])
+    prg512[384 * 1024 + 0x0881 : 384 * 1024 + 0x0881 + len(title_wipe_tramp)] = title_wipe_tramp
+    prg512[392 * 1024 + 0x0881 : 392 * 1024 + 0x0881 + len(title_wipe_tramp)] = title_wipe_tramp
     melt_out = make_waldo_melt_out()
-    assert len(melt_out) <= 0x0C00 - 0x0B10
-    assert all(x == 0xFF for x in prg512[384 * 1024 + 0x0B10 : 384 * 1024 + 0x0B10 + len(melt_out)])
-    prg512[384 * 1024 + 0x0B10 : 384 * 1024 + 0x0B10 + len(melt_out)] = melt_out
+    assert len(melt_out) <= 0x1000 - 0x0F10
+    assert all(x == 0xFF for x in prg512[392 * 1024 + 0x0F00 : 392 * 1024 + 0x0F10 + len(melt_out)])
+    assert all(x == 0xFF for x in prg512[392 * 1024 + 0x1000 : 392 * 1024 + 0x1000 + len(title_wipe)])
+    prg512[392 * 1024 + 0x0F00 : 392 * 1024 + 0x0F00 + len(wave_tbl)] = wave_tbl
+    prg512[392 * 1024 + 0x0F10 : 392 * 1024 + 0x0F10 + len(melt_out)] = melt_out
+    prg512[392 * 1024 + 0x1000 : 392 * 1024 + 0x1000 + len(title_wipe)] = title_wipe
 
     # Cold-boot stub in 504..512KB (power-on starts in 512KB mode):
     # Place 16-byte RAM stub and 16-byte loader in the first two >=16B zero runs in $E000-$FFFF.
@@ -381,6 +391,8 @@ def pack_combined(barba: bytes, restore_addr: int, waldo: bytes,
         chr512[452 * 1024 : 453 * 1024] = w_chr[196 * 1024 : 197 * 1024]
         # 1KB Bank 198 ($C6) -> 1KB bank 454 (454KB..455KB) for Title Screen Stamp Barba sprite overlay
         chr512[454 * 1024 : 455 * 1024] = w_chr[198 * 1024 : 199 * 1024]
+        # 4KB Banks 50..54 ($C8..$DB) -> 1KB banks 456..475 (456KB..476KB) for Vanilla Title/sprite CHR
+        chr512[456 * 1024 : 476 * 1024] = w_chr[200 * 1024 : 220 * 1024]
 
     extras = [
         sid for sid in (extra_ids or ())
@@ -394,6 +406,10 @@ def pack_combined(barba: bytes, restore_addr: int, waldo: bytes,
         prg4096[0 : 512 * 1024] = prg512
         chr2048 = bytearray(b'\xFF' * (2048 * 1024))
         chr2048[0 : 512 * 1024] = chr512
+        # Place full 256KB Waldo CHR at 1792KB..2048KB ($5FF2 = $E0) so all 1KB banks 0..255
+        # (including Vanilla twin banks 128..219 and Barba Map bank 220..223) map 1:1 with no F13 overlap.
+        assert len(w_chr) <= 256 * 1024
+        chr2048[1792 * 1024 : 1792 * 1024 + len(w_chr)] = w_chr
         if f13 is not None:
             import pack_f13
             f13_extra, f13_prg, f13_chr = pack_f13.patch_f13(f13)

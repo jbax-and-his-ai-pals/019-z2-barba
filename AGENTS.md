@@ -39,7 +39,7 @@ python tools/busy_rooms.py [--sets busy]        # lag + status-bar jitter over t
 - Results go to `build/<scenario>.txt` (PASS/FAIL lines plus RESULT). Errors go to `build/<scenario>-error.txt`.
 - The Barba ROM builder automatically numbers successful builds, including identical rebuilds and alternate outputs. The number is in `build-report.json`, and the checkout-local `.build-history.sqlite3` keeps the history across cleans of `build/`. Use `python tools/build_history.py` for raw CSV and `--release VERSION` when building a release candidate. See [build numbering](docs/BUILD.md#build-numbers-and-history).
 - Each scenario has a 30 s timeout. For longer probes call `emulator_test.run(path, rom, timeout=N)`.
-- The producer plays via `play/Play Barba.cmd` and uses checkpoints via `play/Test Barba.cmd`.
+- The producer plays via `play/Play Barba.cmd` and uses checkpoints via `play/cmd/zelda 2 - core.cmd` (and sibling `play/cmd/*.cmd` launchers).
   Hand them a playable build (`play/barba.nes` + `build/barba.nes`) plus a regenerated test pack.
   `./tools/launch.ps1 -NoRebuild -TestPack -CheckpointSet <set>` uses the existing artifact.
 - Far-call regression: `python tools/emulator_test.py tests/farcall.lua` (all 8 banks, flags/registers, nesting, boundaries).
@@ -64,6 +64,10 @@ python tools/busy_rooms.py [--sets busy]        # lag + status-bar jitter over t
 - `roms/z2.nes` (exact SHA-256 in `docs/BUILD.md`) is never modified. ROMs, `build/`, `.tools/`,
   and saves are never committed. Never commit original game pixels or code. Art is
   extracted at build time (recipes only, e.g. `tools/boss_art.py`).
+- **Keep `play/` fresh:** `play/` (`play/barba.nes`, `play/nes/`, `play/compat/nes/`) must always
+  hold the freshest builds. Every time something changes, rebuild the affected ROM(s) into `play/`
+  (e.g., `tools/build.py` or `tools/launch_subgame.ps1 -Game <g> -PrepareOnly` for both `176` and
+  `mmc3`) and ensure no stale `-b<N>.nes` shadows the fresh build.
 - Every ROM write in `tools/build.py` goes through `overlay.prg/put` with the **expected
   original bytes**. Overlapping writes are rejected. Keep it that way.
 - Edit `tools/build.py` with the Edit tool (a failed Python `write_text` once truncated it; `git checkout` restores it).
@@ -123,6 +127,7 @@ into this file.
 
 | Topic | Doc |
 | --- | --- |
+| Repo map, subgames & tool index | `docs/PROJECT-MAP.md` |
 | What's verified / open | `docs/STATUS.md` |
 | ROM free space & RAM/WRAM/OAM/CHR map | `docs/MEMORY-MAP.md` |
 | Performance baselines & NMI logs | `docs/PERF-LOG.md` |

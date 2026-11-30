@@ -18,7 +18,8 @@ function runBossFight(cfg)
     end
     local frame=0
     local fight={damage={},seen={},hits=0,fireHits=0,reflectHits=0,stabSeen=false,
-        sawBossShadow=false,bossShadowTall=true,bossShadowTail=false}
+        sawBossShadow=false,bossShadowTall=true,bossShadowTail=false,
+        vanqFrames=0,vanqBadRows=0}
     local target,defeatedAt,keyAt=nil,nil,nil
     local fcAtDefeat=nil
     local lastHp={}
@@ -141,6 +142,20 @@ function runBossFight(cfg)
             end
             if defeatedAt and frame==defeatedAt+30 then fight.running=(r(0x12)~=fcAtDefeat) end
             if defeatedAt and not keyAt and r(0x728)==0 then keyAt=frame end
+            if LABELS and LABELS.VANQ_STATE and r(LABELS.VANQ_STATE)>=2 and r(LABELS.VANQ_STATE)<=4
+                and r(0x64D7)>=3 and r(0x64E5)==0x1F then
+                fight.vanqFrames=fight.vanqFrames+1
+                local l1,l2=r(0x64D9),r(0x64DA)
+                local px=emu.getScreenBuffer()
+                for _,y in ipairs({34+l1,35+l1,38+l1+l2,39+l1+l2}) do
+                    for x=0,255 do
+                        if (px[y*256+x+1]&0xFFFFFF)~=0 then
+                            fight.vanqBadRows=fight.vanqBadRows+1
+                            break
+                        end
+                    end
+                end
+            end
         end
         if fight.reported then return end
         local finished=keyAt and r(0x3B)>=cfg.exitPage
@@ -165,6 +180,11 @@ function runBossFight(cfg)
             check(fight.running==true,'game keeps running after the kill (no NMI hang)')
             check(fight.sawBossShadow and fight.bossShadowTall and fight.bossShadowTail,
                 'boss-defeat shadow renders 48px tall with bend, 4-sprite tail, and black palette 2')
+            if LABELS and LABELS.VANQ_STATE then
+                check(fight.vanqFrames>0 and fight.vanqBadRows==0,
+                    string.format('Vanquished banner blanked growth rows stay solid black (%d frames, %d bad rows)',
+                        fight.vanqFrames,fight.vanqBadRows))
+            end
             check(keyAt~=nil,'boss key collected; scroll lock released ($0728 = 0)')
             check(r(0x3B)>=cfg.exitPage,'walked through the locked door past the boss')
             report:write('RESULT '..(errors==0 and 'PASS' or 'FAIL')..string.char(10))

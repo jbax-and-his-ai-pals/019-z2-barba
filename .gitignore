@@ -35,3 +35,8 @@ __pycache__/
 /web/local_title_review_data.js
 /web/local_z2_strings_data.js
 /web/local_ow_tiles_data.js
+/web/local_barrel_data.js
+/web/local_double_fire_data.js
+
+# throwaway probes
+/scratch/

@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse
 import contextlib
 import hashlib
+import json
 import shutil
 import sqlite3
 import subprocess
@@ -15,15 +16,19 @@ from assets import (ASH_TILES, CASTLE_FIRE_BANK, CASTLE_FIRE_TILE_SHA256,
                     TEXT_GLYPH_BANK, TEXT_GLYPH_SHA256, TEXT_GLYPHS,
                     BREATH_ICON_BANKS, BREATH_ICON_SHA256, BREATH_ICON_TILE,
                     compile_assets, compile_breath_icon, compile_castle_fire, compile_ending_fire,
-                    compile_castle_shout_glyphs, compile_file_select_doll, compile_overworld_wyrmling,
+                    compile_castle_shout_glyphs, compile_decoy_digits, compile_file_select_doll, compile_overworld_wyrmling,
                     compile_shout_glyphs, compile_souls_bar_chr, compile_text_glyphs, compile_title_logo,
                     compile_title_shore, compile_town_fire, validate_layout)
 from bps import apply, encode
 from boss_art import compile_lava_link
+from duck_art import CROSSHAIR_TILES
 from build_history import (
+    HISTORICAL_BASELINE,
     HISTORY_FILE,
-    get_all_subgame_build_numbers,
+    get_all_subgame_variant_build_numbers,
+    get_subgame_sha256_builds,
     git_source,
+    latest_build_info,
     next_build_number,
     record_build,
 )
@@ -106,6 +111,8 @@ def build(source_path: Path, output: Path, title_roar_wav: Path | None = ROOT/'a
     roar_info = None
     if title_roar_wav:
         sample, roar_info = roar_sample.convert(title_roar_wav, output)
+        if waldo_portal and boss_meter == 'souls' and len(sample) > 0x0840:
+            sample = sample[:0x0841]
         (output/'sample-roar-params.inc').write_text(
             f'ROAR_RATE = {roar_info["rate_index"]}\nROAR_LENGTH = {(len(sample)-1)//16}\n'
             f'HURT_LENGTH = {roar_info["hurt_length"]}\n')
@@ -134,7 +141,7 @@ def build(source_path: Path, output: Path, title_roar_wav: Path | None = ROOT/'a
         '78d8a2008e0020e8ad022010fbcaf0f89a8e00808e00a08e00c08e00e0'
         'a90f209dbf20b1bfa90720ccbf4c00c0'
     )
-    for filename, bank, address in [('code', 0, 0xAA40), ('bank0-ow', 0, 0xA89E), ('bank0-tail', 0, 0xBFE0),('lava', 7, 0xD39A), ('terrain', 7, 0xFF4C), ('lag-ret', 7, 0xE013), ('town', 3, 0xB803), ('gateway', 7, 0xFEAA), ('bank6', 6, 0xAC09), ('bank6-cloud', 6, 0x8900), ('bank6-pad', 6, 0x8DB0), ('bank6-extra', 6, 0x8E10), ('bank6-haze', 6, 0x9DA8), ('bank5', 5, 0xBDE0), ('bank5-reset', 5, 0xBF70), ('bank5-title-pad', 5, 0x84C2), ('bank5-splat', 5, 0xBBD5), ('bank1', 1, 0x9EB9), ('bank2-cave', 2, 0x87D3), ('bank2-smoke', 2, 0xA933), ('bank3-sign', 3, 0x9D0A), ('bank3-pad', 3, 0x9134), ('bank3-dlg', 3, 0x8BB1), ('bank4-spk', 4, 0x9EE0), ('bank4-spk2', 4, 0xA539), ('bank4-spk3', 4, 0xA80F), ('bank4-spk4', 4, 0xA7E5), ('bank4-ow', 4, 0x8817), ('bank4-ow2', 4, 0xA3FB), ('bank5-ow', 5, 0xBB15), ('bank2-ow', 2, 0x9FA1), ('bank2-ow2', 2, 0xBF33), ('bank2-ow3', 2, 0x93C9)]:
+    for filename, bank, address in [('code', 0, 0xAA40), ('bank0-ow', 0, 0xA89E), ('bank0-tail', 0, 0xBFE0),('lava', 7, 0xD39A), ('terrain', 7, 0xFF4C), ('lag-ret', 7, 0xE013), ('town', 3, 0xB803), ('gateway', 7, 0xFEAA), ('bank6', 6, 0xAC09), ('bank6-cloud', 6, 0x8900), ('bank6-pad', 6, 0x8DB0), ('bank6-extra', 6, 0x8E10), ('bank6-haze', 6, 0x9DA8), ('waldo-hat-1', 6, 0x8F66), ('bank5', 5, 0xBDE0), ('bank5-reset', 5, 0xBF70), ('bank5-title-pad', 5, 0x84C2), ('bank5-splat', 5, 0xBBD5), ('bank1', 1, 0x9EB9), ('bank2-cave', 2, 0x87D3), ('bank2-smoke', 2, 0xA933), ('bank3-sign', 3, 0x9D0A), ('bank3-pad', 3, 0x9134), ('bank3-dlg', 3, 0x8BB1), ('bank4-spk', 4, 0x9EE0), ('bank4-spk2', 4, 0xA539), ('bank4-spk3', 4, 0xA80F), ('bank4-spk4', 4, 0xA7E5), ('bank4-ow', 4, 0x8817), ('bank4-ow2', 4, 0xA3FB), ('bank5-ow', 5, 0xBB15), ('bank2-ow', 2, 0x9FA1), ('bank2-ow2', 2, 0xBF33), ('bank2-ow3', 2, 0x93C9)]:
         data = (output/f'barba-{filename}.bin').read_bytes()
         expected = b'\xFF'*len(data)
         if filename == 'code' and len(data) > 0x1530:
@@ -238,31 +245,59 @@ def build(source_path: Path, output: Path, title_roar_wav: Path | None = ROOT/'a
     # Its callee at $E469 sets up its own registers and carry. The space after
     # the gate holds a tail call that skips $D56D for empty projectile slots.
     # Active slots, including negative disappearing blades, still run $D56D.
-    overlay.prg(7, 0xE3B9, bytes.fromhex(
-        '8a 45 12 4a 90 f9 b0 08'    # TXA / EOR $12 / LSR / BCC $E3B8 / BCS $E3C9
-        ' b5 87 f0 03 4c 6d d5 60'  # LDA $87,X / BEQ RTS / JMP $D56D / RTS
-        ), bytes.fromhex('a5 12 4a 8a 29 01 d0 06 08 68 49 01 48 28 b0 ef'),
-        'Enemy projectile contact parity and empty-slot check')
-    overlay.prg(7, 0xD5D1, bytes.fromhex('20 c1 e3'), bytes.fromhex('20 6d d5'),
-                'Check projectile type before calculating the offscreen mask')
     # Empty enemy slots ($B6,X == 0) never read the offscreen-column mask ($C9/$CD);
     # branch directly to $D603 before $F27D, and direct-jump active/dying/score
     # states ($B6,X == 1,2,3) after $F27D (which preserves X). Frees $D5F6-$D5F8.
-    overlay.prg(7, 0xD5DA, bytes.fromhex(
-        'b5 b6 f0 25'              # LDA $B6,X / BEQ $D603
-        ' a0 01 e8 20 7d f2 ca'    # LDY #$01 / INX / JSR $F27D / DEX
-        ' b5 b6 c9 02 90 05 f0 06' # LDA $B6,X / CMP #$02 / BCC $D5F0 / BEQ $D5F3
-        ' 4c 6c dd'                # JMP $DD6C ($B6,X == 3)
-        ' 4c ca d6'                # JMP $D6CA ($B6,X == 1)
-        ' 4c ae dc'                # JMP $DCAE ($B6,X == 2)
-        ' ea ea ea'                # 3 spare bytes ($D5F6-$D5F8)
-    ), bytes.fromhex(
-        'a0 01 e8 20 7d f2 a6 10 b5 b6 0a a8 b9 f1 d5 85 0e b9 f2 d5 4c d6 d6'
-        ' 03 d6 ca d6 ae dc 6c dd'
-    ), 'Skip offscreen mask for empty enemy slots and direct-dispatch active enemies')
-    overlay.prg(7, 0xD458, b'\x20' + labels['FarCall0'].to_bytes(2, 'little')
-                + labels['ArcadeDoubleXp0'].to_bytes(2, 'little') + b'\xea',
-                bytes.fromhex('ad 76 07 18 65 00'), 'DOUBLE spell 2x XP hook')
+    if title_roar_wav is not None:
+        overlay.prg(7, 0xE3B9, bytes.fromhex(
+            '8a 45 12 4a 90 f9 b0 08'    # TXA / EOR $12 / LSR / BCC $E3B8 / BCS $E3C9
+            ' b5 87 f0 03 4c e0 f3 60'    # LDA $87,X / BEQ RTS / JMP $F3E0 / RTS
+            ), bytes.fromhex('a5 12 4a 8a 29 01 d0 06 08 68 49 01 48 28 b0 ef'),
+            'Enemy projectile contact parity and empty-slot/item-hold check')
+        overlay.prg(7, 0xD5DA, bytes.fromhex(
+            'b5 b6 f0 18'                # LDA $B6,X / BEQ $D5F6
+            ' a0 01 e8 20 7d f2 ca'      # LDY #$01 / INX / JSR $F27D / DEX
+            ' b5 b6 c9 02 90 05 f0 06'   # LDA $B6,X / CMP #$02 / BCC $D5F0 / BEQ $D5F3
+            ' 4c 6c dd'                  # JMP $DD6C ($B6,X == 3)
+            ' 4c f0 f3'                  # JMP $F3F0 ($B6,X == 1)
+            ' 4c ae dc'                  # JMP $DCAE ($B6,X == 2)
+            ' 4c e8 f3'                  # JMP $F3E8 ($B6,X == 0)
+        ), bytes.fromhex(
+            'a0 01 e8 20 7d f2 a6 10 b5 b6 0a a8 b9 f1 d5 85 0e b9 f2 d5 4c d6 d6'
+            ' 03 d6 ca d6 ae dc 6c dd'
+        ), 'Skip offscreen mask for empty enemy slots and freeze enemies during item hold')
+        item_freeze = bytes.fromhex(
+            'ad d4 64 d0 fa 4c 6d d5'           # $F3E0: ItemHoldProj7 (8 B, -> $F3DF RTS)
+            'ad d4 64 d0 f2 4c 03 d6'           # $F3E8: ItemHoldSpawn7 (8 B, -> $F3DF RTS)
+            'ad d4 64 d0 03 4c ca d6'           # $F3F0: ItemHoldEnemy7 (8 B)
+            'b5 1a 4a d0 e2 4c 19 ef'           # $F3F8: draw-only if on-screen (8 B)
+        )
+        freeze_offset = prg_offset(7, 0xF3E0)
+        overlay.prg(7, 0xF3E0, item_freeze, source[freeze_offset:freeze_offset+len(item_freeze)],
+                    'Freeze enemy spawning, AI, projectiles, and hits during item hold')
+    else:
+        overlay.prg(7, 0xE3B9, bytes.fromhex(
+            '8a 45 12 4a 90 f9 b0 08'    # TXA / EOR $12 / LSR / BCC $E3B8 / BCS $E3C9
+            ' b5 87 f0 03 4c 6d d5 60'    # LDA $87,X / BEQ RTS / JMP $D56D / RTS
+            ), bytes.fromhex('a5 12 4a 8a 29 01 d0 06 08 68 49 01 48 28 b0 ef'),
+            'Enemy projectile contact parity and empty-slot check')
+        overlay.prg(7, 0xD5DA, bytes.fromhex(
+            'b5 b6 f0 25'              # LDA $B6,X / BEQ $D603
+            ' a0 01 e8 20 7d f2 ca'    # LDY #$01 / INX / JSR $F27D / DEX
+            ' b5 b6 c9 02 90 05 f0 06' # LDA $B6,X / CMP #$02 / BCC $D5F0 / BEQ $D5F3
+            ' 4c 6c dd'                # JMP $DD6C ($B6,X == 3)
+            ' 4c ca d6'                # JMP $D6CA ($B6,X == 1)
+            ' 4c ae dc'                # JMP $DCAE ($B6,X == 2)
+            ' ea ea ea'                # 3 spare bytes ($D5F6-$D5F8)
+        ), bytes.fromhex(
+            'a0 01 e8 20 7d f2 a6 10 b5 b6 0a a8 b9 f1 d5 85 0e b9 f2 d5 4c d6 d6'
+            ' 03 d6 ca d6 ae dc 6c dd'
+        ), 'Skip offscreen mask for empty enemy slots and direct-dispatch active enemies')
+    overlay.prg(7, 0xD5D1, bytes.fromhex('20 c1 e3'), bytes.fromhex('20 6d d5'),
+                'Check projectile type before calculating the offscreen mask')
+    overlay.prg(7, 0xD43B, b'\x20' + labels['FarCall0'].to_bytes(2, 'little')
+                + labels['ArcadeDoubleXp0'].to_bytes(2, 'little') + b'\x4c\x69\xd4',
+                bytes.fromhex('a0 0a ad 56 07 ae 55 07'), 'XP tick random step & DOUBLE spell 2x XP hook')
     overlay.prg(7, 0xE899, b'\x20' + labels['FarCall0'].to_bytes(2, 'little')
                 + labels['ArcadeLuckyDrop0'].to_bytes(2, 'little') + b'\xea',
                 bytes.fromhex('fe de 05 bd de 05'), 'LUCKY spell forced drop hook')
@@ -371,13 +406,15 @@ def build(source_path: Path, output: Path, title_roar_wav: Path | None = ROOT/'a
     # $C001 before the A12 edge at dot 260, even during a DMC fetch.
     swap_b6 = labels['SwapToBank6']
     nmi_setup6 = labels['NmiVblankSetup6']
-    copy_oam6 = labels['CopySceneOam6']
+    copy_oam6 = labels['CopyAndFinishScene6']
     nmi_rng6 = labels['NmiRng6']
+    irq_exit_stub = 0xC1AB if boss_meter == 'souls' else 0xC1AD
     overlay.prg(7, 0xC108,
                 b'\x20' + swap_b6.to_bytes(2, 'little')
                 + b'\x20' + nmi_setup6.to_bytes(2, 'little')
                 + bytes.fromhex('d0 22')
-                + bytes.fromhex('8d 05 20 bd e4 64 c5 fe d0 74 e8 ec d7 64 b0 0f 8e d6 64 bd d8 64 8d 00 c0 8d 01 c0 8d 01 e0 4c 99 ff'),
+                + bytes.fromhex('8d 05 20 bd e4 64 c5 fe d0 74 e8 ec d7 64 b0 0f 8e d6 64 bd d8 64 8d 00 c0 8d 01 c0 8d 01 e0 4c')
+                + irq_exit_stub.to_bytes(2, 'little'),
                 bytes.fromhex(
                     'ae 25 07 f0 0f c8 e0 01 f0 07 c8 a9 00 e0 02 d0 13 ce 25 07 be 5d c0 a9 00 9d 01 03 a9 ff 9d 02 03 ad 25 07 8d 25 07 20 c1 c1'),
                 'NMI VBlank Bank 6 setup + CLI + IrqHandler2 ($C110)')
@@ -387,30 +424,16 @@ def build(source_path: Path, output: Path, title_roar_wav: Path | None = ROOT/'a
         overlay.prg(7, 0xC163, bytes([0x3b]), bytes([0x44]), 'NMI tail branch (talking)')
         overlay.prg(7, 0xC168, bytes([0x36]), bytes([0x3F]), 'NMI tail branch (routine)')
         if waldo_portal or not title_roar_wav:
-            souls_irq_addr = 0xFC90
-            souls_irq_split = bytes.fromhex(
-                '98 48 '                         # TYA / PHA (preserve Y across IRQ)
-                'a9 0b 38 e9 01 d0 fb '          # wait ~80 cycles to HBlank of scanline 213
-                '2c 02 20 '                      # bit $2002
-                'ae 5d 63 d0 18 '                # ldx SOULS_BG_VALID / bne +24
-                'a9 00 8d 01 20 '                # frame 1 only: blank to read $3F00
-                'a9 3f 8d 06 20 a9 00 8d 06 20 ' # PPUADDR = $3F00
-                'ad 07 20 8d 5b 63 ee 5d 63 '    # read $3F00 -> SOULS_SAVED_BG, SOULS_BG_VALID = 1
-                'a0 3f a2 0f a9 00 '             # Y=$3F, X=$0F, A=$00
-                '8d 01 20 '                      # $2001 = $00 at start of HBlank (dot ~270)
-                '8c 06 20 8d 06 20 '             # PPUADDR = $3F00 (8 cyc)
-                '8e 07 20 '                      # [$3F00] = $0F black (12 cyc)
-                'a2 04 8e 06 20 8d 06 20 '       # PPUADDR = $0400 (22 cyc, still in HBlank!)
-                'a9 01 8d 5c 63 '                # SOULS_BG_DIRTY = 1
-                'a9 01 8d 00 80 a9 9c 8d 01 80 ' # R1 = 156 (Souls CHR) while rendering is off
-                'ad d5 64 8d 00 80 '             # restore MMC3 $8000 shadow
-                'a9 18 38 e9 01 d0 fb '          # wait ~170 cycles to HBlank of scanline 215 (dot ~290)
-                '68 a8 '                         # PLA / TAY
-                'a9 0e 4c 99 c1'                 # $2001 = $0E (BG on, sprites off) -> $C199
-            )
-            souls_irq_off = prg_offset(7, souls_irq_addr)
-            overlay.prg(7, souls_irq_addr, souls_irq_split, source[souls_irq_off:souls_irq_off+len(souls_irq_split)],
-                        'Dark Souls bottom boss bar IRQ split ($FC90)', group='boss_meters')
+            souls_irq_addr = labels['SoulsVanqIrq7']
+            vanq_irq_bin = (output / 'barba-vanq-irq.bin').read_bytes()
+            vanq_irq_off = prg_offset(7, 0xFC48)
+            overlay.prg(7, 0xFC48, vanq_irq_bin, source[vanq_irq_off:vanq_irq_off+len(vanq_irq_bin)],
+                        'Dark Souls boss bar + Vanquished banner IRQ split ($FC48)', group='boss_meters')
+            overlay.prg(7, 0xDDEC, b'\x4c' + labels['VanquishedGate7'].to_bytes(2, 'little'), bytes.fromhex('bd 14 04'),
+                        'Hold boss key/XP drop for Vanquished banner ($DDEC)', group='boss_meters')
+            overlay.prg(7, 0xD4EF, b'\x20' + labels['VanqLowHpGate7'].to_bytes(2, 'little') + b'\xea', bytes.fromhex('09 40 85 ef'),
+                        'Mute low-health beep during Vanquished banner ($D4EF)', group='boss_meters')
+            hook(5, 0x9B91, 'DarkBarbaPreTriforce5', 0x4C, 'ad 12 05', group='boss_meters')
         else:
             # Sampled no-portal builds pack the roar and 4 compact laughs into $F400-$FD70,
             # so place the Souls split across the free displaced-laugh pockets ($F3E0, $FCF1, $FD71).
@@ -424,8 +447,8 @@ def build(source_path: Path, output: Path, title_roar_wav: Path | None = ROOT/'a
                     '4c f1 fc'                       # JMP $FCF1
                 ), 'Dark Souls bottom boss bar IRQ split part 1 ($F3E0)'),
                 (0xFCF1, bytes.fromhex(
-                    'a9 00 8d 06 20 '                # PPUADDR low byte = $00 ($0400)
-                    'a9 08 38 e9 01 d0 fb '          # wait ~62 cycles to HBlank of scanline 214
+                    'a9 00 8d 06 20 8d 05 20 '       # PPUADDR low byte = $00 ($0400), PPUSCROLL X = 0
+                    'a9 07 38 e9 01 d0 fb '          # wait ~55 cycles to HBlank of scanline 214
                     '4c 71 fd'                       # JMP $FD71
                 ), 'Dark Souls bottom boss bar IRQ split part 2 ($FCF1)'),
                 (0xFD71, bytes.fromhex(
@@ -439,11 +462,11 @@ def build(source_path: Path, output: Path, title_roar_wav: Path | None = ROOT/'a
             bytes.fromhex('20 4c d2 20 ca c2')
             + b'\x20' + swap_b6.to_bytes(2, 'little')
             + b'\x4c' + nmi_rng6.to_bytes(2, 'little')
-            + bytes.fromhex('48 a9 7f 4a d0 fd 68 4a b0 1b 2a 8d 01 20 4c 1a c1')
+            + bytes.fromhex('4a b0 23 2a 48 a9 3f 4a d0 fd 68 8d 01 20 4c 1a c1')
             + b'\x20' + swap_b6.to_bytes(2, 'little')
             + b'\x20' + copy_oam6.to_bytes(2, 'little')
-            + bytes.fromhex('20 c5 ff')
-            + bytes.fromhex('a5 ff 09 80 85 ff 8d 00 20 68 40')
+            + b'\x20' + labels['NmiEndRestore6'].to_bytes(2, 'little')
+            + bytes.fromhex('4c b2 c1 ee 56 67 4c 99 ff ea 68 40')
             + b'\x4c' + souls_irq_addr.to_bytes(2, 'little')
         )
         nmi_rti = 0xC182 + len(nmi_tail_bytes) - 4
@@ -458,7 +481,8 @@ def build(source_path: Path, output: Path, title_roar_wav: Path | None = ROOT/'a
             + bytes.fromhex('ea ea 48 a9 7f 4a d0 fd 68 8d 01 20 4c 1a c1')
             + b'\x20' + swap_b6.to_bytes(2, 'little')
             + b'\x20' + copy_oam6.to_bytes(2, 'little')
-            + bytes.fromhex('20 c5 ff ea ea ea ea ea a5 ff 09 80 85 ff 8d 00 20 68 40')
+            + b'\x20' + labels['NmiEndRestore6'].to_bytes(2, 'little')
+            + bytes.fromhex('ea ea ea ea 4c b4 c1 ee 56 67 4c 99 ff ea 68 40')
         )
         nmi_rti = 0xC182 + len(nmi_tail_bytes) - 1
     assert nmi_tail_bytes[nmi_rti - 0xC182] == 0x40
@@ -472,7 +496,8 @@ def build(source_path: Path, output: Path, title_roar_wav: Path | None = ROOT/'a
     overlay.prg(7, 0xC182,
         nmi_tail_bytes,
         bytes.fromhex('ee 12 00 a2 00 a0 09 ad 1a 05 29 02 85 00 ad 1b 05 29 02 45 00 18 f0 01 38 7e 1a 05'
-                      'e8 88 d0 f9 20 50 d2 20 ca c2 ad 02 20 a5 ff 09 80 85 ff 8d 00 20 68 40'),
+                      'e8 88 d0 f9 20 50 d2 20 ca c2 ad 02 20 a5 ff 09 80 85 ff 8d 00 20 68 40'
+                      + (' ad' if boss_meter == 'souls' else '')),
         'NMI RNG -> Bank 6, MaskWrite ($C18E), and OAM shadow copy tail')
     # Replace Sprite-0 busy-wait ($D4AB-$D4CD) with IrqHandler ($D4AE-$D4CD).
     overlay.prg(7, 0xD47A, bytes.fromhex('f0 52'), bytes.fromhex('f0 2f'), 'Retarget $D47A BEQ to $D4CE')
@@ -567,6 +592,7 @@ def build(source_path: Path, output: Path, title_roar_wav: Path | None = ROOT/'a
     overlay.prg(3, 0xB74E, b'\x02', b'\x05', 'Standardized dialogue letter delay (2f)')
     overlay.prg(3, 0xB657, b'\x05', b'\x0b', 'Standardized dialogue newline delay (5f)')
     overlay.prg(3, 0xB65D, b'\x18', b'\x2d', 'Standardized dialogue pause delay (24f)')
+    hook(3, 0xB66F, 'SignEndLine3', 0x4C, '4c 52 b7')
     emerged = labels['TownDoorEmerged']
     coords = labels['TownDoorCoords']
     overlay.prg(
@@ -677,13 +703,79 @@ def build(source_path: Path, output: Path, title_roar_wav: Path | None = ROOT/'a
                 continue
             offset = CHR_OFFSET + bank*4096 + tile*16
             overlay.put(offset, pair, source[offset:offset+32], f'CHR {bank:02X}: dragon tile {tile:02X}')
-    # AXE Arcade spell: reuse Daira's diagonal spinning axe ($FA in CHR bank 2) at
-    # $7E in non-town side-view banks ($7E is ash in towns) and $FE in town bank 6.
-    daira_axe = source[CHR_OFFSET + 2 * 4096 + 0xFA * 16:CHR_OFFSET + 2 * 4096 + 0xFA * 16 + 32]
-    for bank, tile in [(b, 0x7E) for b in (0, 2, 4, 8, 10, 12, 16, 18, 20, 22, 24)] + [(6, 0xFE)]:
-        axe_off = CHR_OFFSET + bank * 4096 + tile * 16
-        overlay.put(axe_off, daira_axe, source[axe_off:axe_off + 32],
-                    f'CHR {bank:02X}: Daira spinning axe at ${tile:02X}')
+    # BARREL Arcade spell: 8x16 left-half side-view rolling barrel / tire
+    # (mirrored right half via OAM H-flip, 4-phase V-flip rotation in DrawBarrel1)
+    # Baseline at $7E (non-town) / $B8 (town bank 6).
+    # Wobble frame at $80 (non-town) / $82 (town bank 6): same circular silhouette
+    # (no flattening) with extended, thicker red in the top half
+    # (unflipped = top-heavy wobble; both-halves V-flipped = bottom-heavy).
+    barrel_rows = (
+        '00000111',
+        '00011221',
+        '00122332',
+        '01211111',
+        '01212222',
+        '12212332',
+        '12312221',
+        '12312133',
+        '12212111',
+        '12212221',
+        '12212222',
+        '01212222',
+        '01211111',
+        '00122222',
+        '00011221',
+        '00000111',
+    )
+    barrel_half = encode_tile(barrel_rows[:8]) + encode_tile(barrel_rows[8:])
+    for bank in (0, 2, 4, 8, 10, 12, 16, 18, 20, 22, 24):
+        barrel_off = CHR_OFFSET + bank * 4096 + 0x7E * 16
+        overlay.put(barrel_off, barrel_half, source[barrel_off:barrel_off + 32],
+                    f'CHR {bank:02X}: rolling barrel half at $7E')
+    barrel_wobble_rows = (
+        '00000111',
+        '00011111',
+        '00112332',
+        '01131111',
+        '01212222',
+        '12312331',
+        '12212211',
+        '12212133',
+        '12212111',
+        '12212212',
+        '12212222',
+        '01212222',
+        '01221111',
+        '00122222',
+        '00011222',
+        '00000111',
+    )
+    barrel_wobble_half = encode_tile(barrel_wobble_rows[:8]) + encode_tile(barrel_wobble_rows[8:])
+    for bank in (0, 2, 4, 8, 10, 12, 16, 18, 20, 22, 24):
+        barrel_off = CHR_OFFSET + bank * 4096 + 0x80 * 16
+        overlay.put(barrel_off, barrel_wobble_half, source[barrel_off:barrel_off + 32],
+                    f'CHR {bank:02X}: rolling barrel wobble half at $80')
+    # LOCK Arcade spell: 8x16 left-half Duck Hunt crosshair at $82 across non-town
+    # side-view sprite banks (and $9A in town-only R4 banks 183/229), keeping P-Bag
+    # tile $72 intact across all 12 banks.
+    crosshair_half = encode_tile(CROSSHAIR_TILES[0]) + encode_tile(CROSSHAIR_TILES[2])
+    for bank in (0, 2, 4, 8, 10, 12, 16, 18, 20, 22, 24):
+        ch_off = CHR_OFFSET + bank * 4096 + 0x82 * 16
+        overlay.put(ch_off, crosshair_half, source[ch_off:ch_off + 32],
+                    f'CHR {bank:02X}: LOCK Duck Hunt crosshair at $82')
+    # DECOY 3..2..1 countdown digits in villager message font across all 11
+    # non-town side-view sprite banks: unused Link pairs $4E/$50/$52 in 10 banks,
+    # and $60/$A4/$52 in bank 22 ($16, where $4E/$50 hold enemy tiles).
+    decoy_digits = compile_decoy_digits(ROOT, source)
+    for bank in (0, 2, 4, 8, 10, 12, 16, 18, 20, 24):
+        for digit, tile in ((1, 0x4E), (2, 0x50), (3, 0x52)):
+            d_off = CHR_OFFSET + bank * 4096 + tile * 16
+            overlay.put(d_off, decoy_digits[digit], source[d_off:d_off + 32],
+                        f'CHR {bank:02X}: DECOY countdown digit {digit} at ${tile:02X}')
+    for digit, tile in ((1, 0x60), (2, 0xA4), (3, 0x52)):
+        d_off = CHR_OFFSET + 22 * 4096 + tile * 16
+        overlay.put(d_off, decoy_digits[digit], source[d_off:d_off + 32],
+                    f'CHR 16: DECOY countdown digit {digit} at ${tile:02X}')
     # Ending sprite bank: reuse the four Link pairs displaced by Barba and Zelda.
     ending_fire_graphics = compile_ending_fire()
     fire_off = CHR_OFFSET + 14 * 4096 + 0xE0 * 16
@@ -704,30 +796,84 @@ def build(source_path: Path, output: Path, title_roar_wav: Path | None = ROOT/'a
     ])
     q_off = CHR_OFFSET + 15 * 4096 + 0x0F * 16
     overlay.put(q_off, question_tile, b'\x00' * 16, 'CHR 0F: ending question mark tile 0F')
-    # Dark cave fireball glow halo in CHR 00 ($86/$87, replacing unused Link sword beam).
+    # Sleeping Zelda and altar bed ($28-$2C from North Castle CHR 03 -> Great Palace CHR 0F).
+    zelda_sleep_src = CHR_OFFSET + 3 * 4096 + 0x28 * 16
+    zelda_sleep_dst = CHR_OFFSET + 15 * 4096 + 0x28 * 16
+    overlay.put(zelda_sleep_dst, source[zelda_sleep_src:zelda_sleep_src + 5 * 16], b'\x00' * (5 * 16),
+                'CHR 0F: ending sleeping Zelda and altar bed ($28-$2C)')
+    # DOUBLE fireball rotating corner sparks / dark cave halo in CHR 00 ($86/$87, replacing unused Link sword beam).
     cave_glow_top = encode_tile([
         '00000000',
-        '01000010',
-        '00101000',
-        '01022010',
-        '10233201',
-        '02333320',
-        '12333321',
-        '23333332',
-    ])
-    cave_glow_bot = encode_tile([
-        '23333332',
-        '12333321',
-        '02333320',
-        '10233201',
-        '01022010',
-        '00101001',
-        '01000000',
+        '00000000',
+        '02000000',
+        '23200010',
+        '02000000',
+        '00000000',
+        '00000000',
         '00000000',
     ])
-    glow_off = CHR_OFFSET + 0x86 * 16
-    overlay.put(glow_off, cave_glow_top + cave_glow_bot, source[glow_off:glow_off + 32],
-                'CHR 00: dark cave fireball rounded glow halo ($86/$87)')
+    cave_glow_bot = encode_tile([
+        '00000000',
+        '00000000',
+        '00000000',
+        '00000020',
+        '01000232',
+        '00000020',
+        '00000000',
+        '00000000',
+    ])
+    glow_chr = cave_glow_top + cave_glow_bot
+    for bank in (0, 2, 4, 6, 8, 10, 12, 16, 18, 20, 22, 24):
+        glow_off = CHR_OFFSET + bank * 4096 + 0x86 * 16
+        overlay.put(glow_off, glow_chr, source[glow_off:glow_off + 32],
+                    f'CHR {bank:02X}: DOUBLE fireball corner sparks ($86/$87)')
+    # BARREL lava splash: 8x16 erupting crown ($8A, mirrored right half via H-flip)
+    # and staggered molten droplets ($8C) across side-view sprite banks.
+    splash_crown_chr = encode_tile([
+        '00000000',
+        '00300000',
+        '02320000',
+        '01200032',
+        '00000232',
+        '00000120',
+        '00230000',
+        '01232002',
+    ]) + encode_tile([
+        '01232023',
+        '00221232',
+        '00122321',
+        '02322220',
+        '12332210',
+        '12232221',
+        '22222322',
+        '12222222',
+    ])
+    splash_drop_chr = encode_tile([
+        '00000000',
+        '00023000',
+        '00233200',
+        '00122100',
+        '00011000',
+        '00000000',
+        '00200000',
+        '00000000',
+    ]) + encode_tile([
+        '00000000',
+        '00000000',
+        '00002300',
+        '00023200',
+        '00012100',
+        '00001000',
+        '00000000',
+        '00000000',
+    ])
+    for bank in (0, 2, 4, 6, 8, 10, 12, 16, 18, 20, 22, 24):
+        sc_off = CHR_OFFSET + bank * 4096 + 0x8A * 16
+        overlay.put(sc_off, splash_crown_chr, source[sc_off:sc_off + 32],
+                    f'CHR {bank:02X}: BARREL lava splash crown ($8A)')
+        sd_off = CHR_OFFSET + bank * 4096 + 0x8C * 16
+        overlay.put(sd_off, splash_drop_chr, source[sd_off:sd_off + 32],
+                    f'CHR {bank:02X}: BARREL lava splash droplets ($8C)')
     # Ending ash tiles ($5E/$62 in CHR 0E only; $62 is Geldarm's head in overworld banks).
     for dst_tile, src_tile in ((0x5E, ASH_TILES[0]), (0x62, ASH_TILES[1])):
         ash_off = CHR_OFFSET + 14*4096 + dst_tile*16
@@ -740,16 +886,21 @@ def build(source_path: Path, output: Path, title_roar_wav: Path | None = ROOT/'a
         oneup_offset = CHR_OFFSET + bank*4096 + 0xA8*16
         overlay.put(oneup_offset, doll, source[oneup_offset:oneup_offset+32], f'CHR {bank:02X}: 1-Up Barba doll')
     # Villager shout words & combo counter: town CHR bank 7 (odd 8x16 bytes) or
-    # town sprite bank 6 (even bytes), towns only.
+    # town-only R3/R4 clones (banks 182/183/229) so shared CHR bank 6 stays intact
+    # for Palaces 1, 2, and 5 (Key $66, Bot $B2/$B4, etc.).
     glyphs = compile_shout_glyphs(ROOT, source)
     if set(glyphs) != set(SHOUT_PAIR_SHA256):
         raise ValueError('Shout glyph pairs differ from the audited allocation')
+    town_even_glyphs: dict[int, bytes] = {}
     for (bank, pair), data in sorted(glyphs.items()):
         offset = CHR_OFFSET + bank*4096 + pair*16
         original = source[offset:offset+32]
         if hashlib.sha256(original).hexdigest()[:16] != SHOUT_PAIR_SHA256[(bank, pair)]:
             raise ValueError(f'Shout glyph pair {bank:02X}:{pair:02X} is not the audited original')
-        overlay.put(offset, data, original, f'CHR {bank:02X}: shout glyph pair {pair:02X}')
+        if bank == 6:
+            town_even_glyphs[pair] = data
+        else:
+            overlay.put(offset, data, original, f'CHR {bank:02X}: shout glyph pair {pair:02X}')
     # Town scorch marks: flame and char 2x2 BG art in town CHR bank 7 (ScorchTiles in src/blocks.inc).
     for tile, data in sorted(compile_town_fire(ROOT).items()):
         offset = CHR_OFFSET + TOWN_FIRE_BANK*4096 + tile*16
@@ -892,6 +1043,8 @@ def build(source_path: Path, output: Path, title_roar_wav: Path | None = ROOT/'a
     overlay.prg(5, 0xA7ED, b'\xf8', b'\x6f', 'Hide title cliff col X=222 (Y=$6F)')
     overlay.prg(5, 0xA809, b'\xf8', b'\x7f', 'Hide title cliff col X=214 (Y=$7F)')
     overlay.prg(5, 0xA80D, b'\xf8', b'\x7f', 'Hide title cliff col X=222 (Y=$7F)')
+    # Move one Y=$0F star to Y=$27 so scanlines 16..23 stay within 8 sprites with the top-right badge.
+    overlay.prg(5, 0xA83D, b'\x27', b'\x0f', 'Shift title star below top-right badge band')
     overlay.prg(5, 0xA819, bytes.fromhex('8f0802849f14028c9f34027c9f360284'), bytes.fromhex('8fea02788fec02809fea02789fec0280'), 'Title Barba neck, elbow and near torso')
     # The vanilla sword glint (OAM $F8, Y $78 X $95) now floats in the sky beside Barba's head and
     # reads as a star. Draw it behind the background like the other stars so the story text covers
@@ -946,6 +1099,19 @@ def build(source_path: Path, output: Path, title_roar_wav: Path | None = ROOT/'a
             roar_info['game_over_banked_laugh'] = {
                 'waveforms': [{'address': a, 'bytes': len(d)} for a, d, _ in laughs],
                 'rate': 15, 'spacing_frames': 23, 'initial_delay_frames': 36}
+    if title_roar_wav or boss_meter == 'souls':
+        pg2 = labels['PauseGate2'] - 1
+        pause_gate_stub = bytes([
+            0xA9, (pg2 >> 8) & 0xFF,
+            0x48,
+            0xA9, pg2 & 0xFF,
+            0x48,
+            0xA9, 0x02,
+            0x4C, 0xCC, 0xFF,
+        ]) + b'\xEA' * 6
+        overlay.prg(0, 0x9D96, pause_gate_stub,
+                    bytes.fromhex('ad 44 07 29 10 85 00 a5 f7 29 10 f0 29 c5 00 f0 25'),
+                    'Block side-view pause pane during item celebrations or Vanquished banner')
     if title_roar_wav:
         with overlay.group('sampled_roar'):
             sampled_title_code, roar_update, roar_jaw = roar_sample.title_code(sample, roar_info)
@@ -979,11 +1145,6 @@ def build(source_path: Path, output: Path, title_roar_wav: Path | None = ROOT/'a
         for address, target, original in [(0x9341, 'ItemHoldPose', 'ad 9c 04'),
                                           (0x8DC3, 'ItemHoldSpell', 'ad 4c 07')]:
             hook(0, address, target, 0x4C, original)
-        # Block Start during the hold. Otherwise use the native rising-edge
-        # test, written as (current XOR previous) AND current AND Start.
-        overlay.prg(0, 0x9D96, bytes.fromhex('ad d4 64 d0 31 a5 f7 4d 44 07 25 f7 29 10 f0 26 ea'),
-                    bytes.fromhex('ad 44 07 29 10 85 00 a5 f7 29 10 f0 29 c5 00 f0 25'),
-                    'Block the side-view pause pane during item celebrations')
         overlay.prg(6, 0x9010, b'\x20' + labels['RoarAudio'].to_bytes(2, 'little'),
                     bytes.fromhex('20 0b 92'), 'Sampled gameplay DMC coordinator')
         overlay.prg(6, 0x9B24, b'\x20' + labels['RoarItemFanfareEnd'].to_bytes(2, 'little'),
@@ -1099,9 +1260,10 @@ def build(source_path: Path, output: Path, title_roar_wav: Path | None = ROOT/'a
         b'\xff' * len(title_animation),
         'Title Barba mouth animation',
     )
-    # Title Barba body/tail roar wiggle and 2nd-roar shake (Bank 5 $FF pads).
+    # Title Barba body/tail roar wiggle and 2nd-roar look-up/shake (Bank 5 $FF pads).
     # Keeps $A588 (ldx #$6B / lda $12) at its audited address and jumps here from $A58C.
     roar_target = 'e0 bf'
+    second_roar5 = labels['TitleSecondRoar5']
     for addr, hex_bytes, desc in [
         (0x8705, 'ad 1c 02 c9 7f d0 08 a9 9f 8d 44 02 20 e0 84 a2 6b a5 12 4c d3 a8',
          'Title Barba body anim entry + tail reset + exit'),
@@ -1109,8 +1271,8 @@ def build(source_path: Path, output: Path, title_roar_wav: Path | None = ROOT/'a
          'Title Barba body anim neck reset + roar load'),
         (0x84F4, f'f0 03 4c {roar_target} 8d fa 64 60',
          'Title Barba body anim roar/shake dispatch'),
-        (0xBFE0, 'ad fa 05 c9 02 d0 07 a5 12 29 02 8d fa 64 a5 12 29 08 d0 01 60 4c 91 88',
-         'Title Barba 2nd-roar shake + roar wiggle gate'),
+        (0xBFE0, 'ad fa 05 c9 02 f0 0a a5 12 29 08 d0 01 60 4c 91 88 4c ' + second_roar5.to_bytes(2, 'little').hex(),
+         'Title Barba 2nd-roar look-up/shake + roar wiggle gate'),
         (0x8891, 'ce 44 02 a2 10 8e 41 02 e8 e8 8e 59 02 60',
          'Title Barba tail wag + neck swap'),
     ]:
@@ -1155,19 +1317,21 @@ def build(source_path: Path, output: Path, title_roar_wav: Path | None = ROOT/'a
                 offset = CHR_OFFSET + GAME_OVER_CHR_BANK*4096 + tile*16
                 overlay.put(offset, data, source[offset:offset+16],
                             f'Game Over black Link tile {tile:02X}')
+    # Keep column 28 (index 27) as a trailing space so the title attribute table
+    # does not tint the last character green.
     story_lines = [
-        'AFTER BARBA WOKE UP FROM A  ',
-        'LONG NAP, HE FOUND LINK     ',
-        'SQUATTING IN PALACE 6.      ',
-        'FURIOUS, BARBA LEFT HIS     ',
-        'LAVA BATH TO SPEAK WITH     ',
-        'THE TOWNSFOLK OF HYRULE.    ',
-        'UNFORTUNATELY, HE STILL     ',
-        'BREATHES FIVE FIREBALLS     ',
-        'EVERY TIME HE SAYS HELLO.   ',
-        'NOW BARBA MUST ROAST HIS    ',
-        'WAY BACK TO PALACE 6 AND    ',
-        'EVICT THAT GREEN SQUATTER...',
+        'WHEN LINK ACQUIRED PALACE 6 ',
+        'THROUGH A LEGAL LOOPHOLE,   ',
+        'BARBA WAS LEFT HOMELESS     ',
+        'AND DESTITUTE.              ',
+        '                            ',
+        '        AND PISSED.         ',
+        '                            ',
+        'NOW HE IS OUT FOR REVENGE.  ',
+        'BURN THROUGH ALL 6 PALACES  ',
+        'AND TAKE BACK YOUR RIGHTFUL ',
+        'HOME FROM THAT LITTLE GREEN ',
+        'SQUATTER...                 ',
         '     @2026 JERBTRUNDLES     ',
     ]
     story_char = {'.': 0xCF, ',': 0x9C, ' ': 0xF4, '@': 0x0E}
@@ -1204,44 +1368,6 @@ def build(source_path: Path, output: Path, title_roar_wav: Path | None = ROOT/'a
     new_story = b''.join(encode_story_line(line, title_border) for line in story_lines)
     overlay.prg(5, 0xA932, new_story, expected_story, 'Title screen Barba story scroll')
 
-    # Subtle build number (B<N>) in top-right sky border ($203A, row 1 col 26..30).
-    upcoming_z2_build = next_build_number(HISTORY_FILE)
-    build_tag = f'B{upcoming_z2_build}'
-    build_tiles = bytes(
-        0xDB if ch == 'B' else 0xD0 + ord(ch) - ord('0')
-        for ch in build_tag
-    )
-    # Hook $AE9F (LDA $34; CMP #$07 -> JSR $BB83; NOP) -> Bank 5 $BB83 + $BBE2 pads.
-    tb_gate = 0xBB83
-    tb_draw = 0xBBE2
-    text_addr = tb_draw + 12
-    gate_code = bytes([
-        0xA5, 0x2B,             # LDA $2B
-        0xC9, 0x20,             # CMP #$20
-        0xD0, 0x07,             # BNE +7 (done)
-        0xC5, 0x2C,             # CMP $2C (A is already #$20)
-        0xD0, 0x03,             # BNE +3 (done)
-        0x20, tb_draw & 0xFF, tb_draw >> 8,  # JSR $BBE2
-        0xA5, 0x34,             # LDA $34
-        0xC9, 0x07,             # CMP #$07
-        0x60,                   # RTS
-    ])
-    draw_code = bytes([
-        0xA2, len(build_tiles) - 1,  # LDX #len-1
-        0xBD, text_addr & 0xFF, text_addr >> 8,  # LDA text,X
-        0x9D, 0x1F, 0x03,       # STA $031F,X ($0305 + 26)
-        0xCA,                   # DEX
-        0x10, 0xF7,             # BPL -9
-        0x60,                   # RTS
-    ]) + build_tiles
-    assert len(gate_code) <= 0xBB95 - tb_gate
-    assert len(draw_code) <= 0xBBF5 - tb_draw
-    overlay.prg(5, 0xAE9F, bytes([0x20, tb_gate & 0xFF, tb_gate >> 8, 0xEA]),
-                bytes.fromhex('a534c907'), 'Title build number hook')
-    overlay.prg(5, tb_gate, gate_code, b'\xff' * len(gate_code),
-                'Title build number gate')
-    overlay.prg(5, tb_draw, draw_code, b'\xff' * len(draw_code),
-                'Title build number draw')
     # Last two CHR banks are filler in the guarded input; dedicate them to overworld.
     world = bytearray(source[CHR_OFFSET+16*4096:CHR_OFFSET+18*4096])
     world[:len(ow)] = ow
@@ -1387,6 +1513,10 @@ def build(source_path: Path, output: Path, title_roar_wav: Path | None = ROOT/'a
     hook(1, 0x9C3D, 'GeldarmHits', 0x20, '20 40 de')
     # Fewer hits: West Hyrule HP table ($9421 + enemy $20, copied to $6D41) 8 -> 4.
     overlay.prg(1, 0x9441, b'\x04', b'\x08', 'Geldarm HP 8 -> 4')
+    # Vanilla Daira ($9D6B) has a stray STA $95E6 (typo for $05E6, harmless on MMC1).
+    # On MMC3/Mapper 176, writing $F5/$F6 to $95E6 sets $8000 bit 6 (PRG swap mode),
+    # swapping $8000-$9FFF out from under Bank 1 and crashing at $9D73. NOP it out.
+    overlay.prg(1, 0x9D6B, b'\xEA\xEA\xEA', b'\x8D\xE6\x95', 'NOP vanilla Daira stray STA $95E6 (MMC3 $8000)')
 
     # Reclaimed SpellMenu_Pane__SpellText ($9C1A..$9D31, 280 bytes) -> 18-spell / 2-col menu stubs.
     for fname, addr, limit, desc in [
@@ -1403,6 +1533,17 @@ def build(source_path: Path, output: Path, title_roar_wav: Path | None = ROOT/'a
     overlay.prg(1, 0xB234, spells_bank1, expected_spells, 'Bank 1 18-spell & 2-col menu routines')
     hook(0, 0x8CF4, 'ArcadeSideViewInit0', 0x20, '8d 6f 07')
     hook(0, 0x8DC6, 'ArcadeSpellHook0', 0x4C, '0d 24 05')
+    farcall = labels['FarCall0']
+    decoy_target = labels['DecoyTargetX0']
+    overlay.prg(
+        7,
+        0xDC93,
+        bytes([0x20, farcall & 255, farcall >> 8,
+               decoy_target & 255, decoy_target >> 8,
+               0xA5, 0x0F, 0x18, 0xEA, 0xEA, 0xEA, 0xEA]),
+        bytes.fromhex('a5 4d 69 08 48 a5 3b 69 00 85 0e 68'),
+        'Decoy aggro target redirect in $DC91',
+    )
     for ptr_addr, label_name, orig_hex in [
         (0x9D7D, 'LevelUpInit0', '47 a3'),
         (0x9DE6, 'SpellMenuInit0', '47 a3'),
@@ -1481,6 +1622,35 @@ def build(source_path: Path, output: Path, title_roar_wav: Path | None = ROOT/'a
     # enemy-slot restore and bypass their writes to the rotating sprite page.
     overlay.prg(4, 0x9C45, bytes.fromhex('4c 7a 9c'), bytes.fromhex('85 00 a0'), 'Palace boss meter moves to shadow OAM')
     overlay.prg(5, 0xA4E9, bytes.fromhex('4c 1e a5'), bytes.fromhex('85 00 a0'), 'Great Palace boss meter moves to shadow OAM')
+    # Dismounted Rebonack ($0A at $B23F) calls $EF11 (Display) and $E617 (Shield)
+    # right before $9C8C (Ironknuckle), which immediately calls $EF11 and $E617 again.
+    # Keep the extra hurt-flash ($040E,x) decrement and $0401,x write, skipping the duplicate pass.
+    overlay.prg(
+        4, 0xBFE0,
+        bytes.fromhex('bd 0e 04 f0 03 de 0e 04 a5 12 29 40 9d 01 04 4c 8c 9c'),
+        b'\xff' * 18,
+        'Dismounted Rebonack single-pass Ironknuckle prep helper ($BFE0)',
+    )
+    overlay.prg(
+        4, 0xB250,
+        bytes.fromhex('20 e0 bf 4c 60 b2'),
+        bytes.fromhex('20 11 ef 20 17 e6'),
+        'Dismounted Rebonack skips duplicate $EF11/$E617 pass ($B250)',
+    )
+    # Mounted Rebonack ($20 at $AFC6) draws at $AFCB ($EF11) and then calls $B003 ($B1E3),
+    # which runs $EF11 a second time before $B1E6 ($D6C1). Keep the extra $040E,x decay only.
+    overlay.prg(
+        4, 0xA7A9,
+        bytes.fromhex('bd 0e 04 f0 03 de 0e 04 4c e6 b1'),
+        b'\xff' * 11,
+        'Mounted Rebonack single-pass Display helper ($A7A9)',
+    )
+    overlay.prg(
+        4, 0xB003,
+        bytes.fromhex('20 a9 a7'),
+        bytes.fromhex('20 e3 b1'),
+        'Mounted Rebonack skips duplicate $EF11 draw ($B003)',
+    )
     # 48 HP takes three fireballs at Attack 7 (18 each). Six HP per pip is set in boss_meter.inc.
     overlay.prg(4, 0xA943, b'\x30', b'\x10', 'Carock HP (16 -> 48)')
     # Reflected bolts use Attack 8 damage (24) against Carock, with native damage for other targets.
@@ -1517,6 +1687,9 @@ def build(source_path: Path, output: Path, title_roar_wav: Path | None = ROOT/'a
         for address in addresses:
             overlay.prg(4, address, bytes([opcode, new_offset, 2]),
                         bytes([opcode, old_offset, 2]), f'Gooma weapon OAM at ${address:04X}')
+    # Update Gooma's weapon OAM index ($91,x) from $30 ($0240) to $90 ($02A0)
+    # so $E5F3 reads the moved ball OAM at $02A0/$02A3 for vanilla mace collision.
+    overlay.prg(4, 0xB729, b'\x90', b'\x30', 'Gooma weapon hitbox OAM index ($91,x)')
     # Hidden Red Jars ($05): allow breath as well as melee to reveal them.
     hook(5, 0xA525, 'HiddenJarHit', 0x20, '20 77 e6')
     overlay.prg(
@@ -1530,6 +1703,18 @@ def build(source_path: Path, output: Path, title_roar_wav: Path | None = ROOT/'a
 
     # Ending sequence (PRG bank 5): replace Link & half-Link chimera with full 24x48 Barba + Zelda,
     # update Zelda's wake-up dialogue, and add Barba Edition credits.
+    overlay.prg(
+        5, 0x8C05,
+        bytes.fromhex('8c d6 01 78 8c d6 41 80'),
+        bytes.fromhex('a0 d6 01 78 a0 d6 41 80'),
+        'Ending initial Triforce Y above Barba head ($8C)',
+    )
+    overlay.prg(
+        5, 0x8C75,
+        bytes.fromhex('8c'),
+        bytes.fromhex('a0'),
+        'Ending split Triforce start Y above Barba head ($8C)',
+    )
     overlay.prg(
         5, 0x8C0D,
         bytes.fromhex('b0 d8 22 80 b0 da 22 88 c0 dc 22 80 c0 de 22 88'),
@@ -1595,6 +1780,20 @@ def build(source_path: Path, output: Path, title_roar_wav: Path | None = ROOT/'a
         bytes.fromhex('20 88 c3 4c') + labels['EndingPalFix5'].to_bytes(2, 'little'),
         bytes.fromhex('20 88 c3 4c 50 8b'),
         'Ending reload Bank 5 palette before $8B50',
+    )
+    ending_drapes6 = labels['EndingDrapes6'] - 1
+    ending_drapes5_tail = labels['EndingDrapes5Tail']
+    overlay.prg(
+        5, 0x8B4A,
+        bytes([0xA9, ending_drapes6 >> 8, 0x48, 0x4C, ending_drapes5_tail & 0xFF, ending_drapes5_tail >> 8]),
+        b'\xff' * 6,
+        'Ending init left-side palace drapes trampoline ($8B4A -> EndingDrapes5Tail)',
+    )
+    overlay.prg(
+        5, 0x8BB0,
+        bytes.fromhex('4c 4a 8b'),
+        bytes.fromhex('4c 55 92'),
+        'Ending init left-side palace drapes hook ($8BB0 -> $8B4A)',
     )
     # L8CE3: keep the $074B awakening flash timer without clobbering Sprite Palette 0 ($3F10),
     # which turned Barba into a red silhouette when the split Triforce passed over him.
@@ -1706,7 +1905,7 @@ def build(source_path: Path, output: Path, title_roar_wav: Path | None = ROOT/'a
         [(0x22, 0x8B, 'NAKAZOO  '), (0x22, 0xCB, '        ')],
         [(0x22, 0x47, 'BARBA EDITION ')],
         [(0x22, 0x8B, 'JERBTRUNDLES')],
-        [(0x22, 0x47, 'LAVA RECLAIMED.  ')],
+        [(0x22, 0x47, '  LAVA RECLAIMED.')],
         [(0x22, 0x8B, 'PUSH START  '), (0x22, 0xCB, 'TO REPLAY')],
     ]
     credit_blob = bytearray()
@@ -1974,9 +2173,9 @@ def build(source_path: Path, output: Path, title_roar_wav: Path | None = ROOT/'a
                         f'CHR {bank:02X}: tall Waldo hat + puffball at $5E')
 
         # Cross-game cosmetic trophy OAM tiles: $78/$7A/$7C in non-town side-view banks,
-        # $F8/$FA/$FC in town bank 6 (keeping town $78/$7A/$7C shout glyphs untouched).
+        # $4E/$50/$52 in town bank 6 (keeping town $78/$7A/$7C shout glyphs and $F8-$FE Old Woman intact).
         trophy_tiles = (
-            (0x78, 0xF8, (
+            (0x78, 0x4E, (
                 '..1111..',
                 '.133331.',
                 '.123321.',
@@ -1986,7 +2185,7 @@ def build(source_path: Path, output: Path, title_roar_wav: Path | None = ROOT/'a
                 '.111111.',
                 '00000000',
             )),
-            (0x7A, 0xFA, (
+            (0x7A, 0x50, (
                 '..111...',
                 '.12321..',
                 '..121...',
@@ -1996,7 +2195,7 @@ def build(source_path: Path, output: Path, title_roar_wav: Path | None = ROOT/'a
                 '..121...',
                 '...1....',
             )),
-            (0x7C, 0xFC, (
+            (0x7C, 0x52, (
                 '00000000',
                 '.111111.',
                 '11233211',
@@ -2104,6 +2303,31 @@ def build(source_path: Path, output: Path, title_roar_wav: Path | None = ROOT/'a
         pair_off = town_cloud_bank_off + (0x0E + idx * 2) * 16
         ext_chr[pair_off:pair_off + 16] = _encode_2bpp(top_rows)
         ext_chr[pair_off + 16:pair_off + 32] = _encode_2bpp(bot_rows)
+    # Town-only R3 bank 182 ($40-$7F) and indoor R4 bank 183 ($80-$BF) + outdoor R4 bank 229:
+    # hold the 13 even-byte combo/shout glyphs without touching shared CHR bank 6.
+    town_r3_bank_off = (182 - 128) * 1024
+    town_r3_src_off = CHR_OFFSET + 6 * 4096 + 0x400
+    ext_chr[town_r3_bank_off:town_r3_bank_off + 1024] = overlay.target[town_r3_src_off:town_r3_src_off + 1024]
+    town_indoor_r4_off = (183 - 128) * 1024
+    ext_chr[town_indoor_r4_off:town_indoor_r4_off + 1024] = overlay.target[town_r4_off:town_r4_off + 1024]
+    for pair, data in town_even_glyphs.items():
+        if 0x40 <= pair < 0x80:
+            off = town_r3_bank_off + (pair - 0x40) * 16
+            ext_chr[off:off + 32] = data
+        elif 0x80 <= pair < 0xC0:
+            rel = (pair - 0x80) * 16
+            ext_chr[town_indoor_r4_off + rel:town_indoor_r4_off + rel + 32] = data
+            ext_chr[town_cloud_bank_off + rel:town_cloud_bank_off + rel + 32] = data
+        else:
+            raise ValueError(f'Unexpected town-only shout glyph pair 06:{pair:02X}')
+    # LOCK Duck Hunt crosshair at $9A in town-only R4 banks 183 (indoor) and 229 (outdoor).
+    ext_chr[town_indoor_r4_off + (0x9A - 0x80) * 16:town_indoor_r4_off + (0x9A - 0x80) * 16 + 32] = crosshair_half
+    ext_chr[town_cloud_bank_off + (0x9A - 0x80) * 16:town_cloud_bank_off + (0x9A - 0x80) * 16 + 32] = crosshair_half
+    # BARREL rolling barrel baseline at $68 in town-only R3 bank 182 and wobble at $82 in R4 banks 183/229
+    # so shared CHR bank 6 ($B8 Moa / $82) stays vanilla.
+    ext_chr[town_r3_bank_off + (0x68 - 0x40) * 16:town_r3_bank_off + (0x68 - 0x40) * 16 + 32] = barrel_half
+    ext_chr[town_indoor_r4_off + (0x82 - 0x80) * 16:town_indoor_r4_off + (0x82 - 0x80) * 16 + 32] = barrel_wobble_half
+    ext_chr[town_cloud_bank_off + (0x82 - 0x80) * 16:town_cloud_bank_off + (0x82 - 0x80) * 16 + 32] = barrel_wobble_half
 
     # R0 banks 230, 232, 234, 236 (2 KB each): overworld water/lava ($6E) and swamp ($6F).
     # Grass ($6D) and forest ($68/$6A) animate asynchronously per-tile via CHR 31 R1 ($9E..$AF).
@@ -2266,6 +2490,53 @@ def build(source_path: Path, output: Path, title_roar_wav: Path | None = ROOT/'a
         p_off = (pair_id - 0xC0) * 16
         title_r5[p_off:p_off + 16] = encode_tile(rows)
         title_r5[p_off + 16:p_off + 32] = b'\x00' * 16
+    # Fixed top-right V2.0 + B<N> micro-badge in pairs $C8/$CA/$CC (24x16 px, sprite pal 2).
+    badge_font = {
+        'V': ('10001', '10001', '10001', '01010', '00100'),
+        'B': ('1110', '1001', '1110', '1001', '1110'),
+        '0': ('0110', '1001', '1001', '1001', '0110'),
+        '1': ('010', '110', '010', '010', '111'),
+        '2': ('1110', '0001', '0110', '1000', '1111'),
+        '3': ('1110', '0001', '0110', '0001', '1110'),
+        '4': ('1001', '1001', '1111', '0001', '0001'),
+        '5': ('1111', '1000', '1110', '0001', '1110'),
+        '6': ('0111', '1000', '1110', '1001', '0110'),
+        '7': ('1111', '0001', '0010', '0100', '0100'),
+        '8': ('0110', '1001', '0110', '1001', '0110'),
+        '9': ('0110', '1001', '0111', '0001', '1110'),
+        '.': ('0', '0', '0', '0', '1'),
+    }
+    def _render_badge_tiles(bnum: int) -> bytes:
+        badge_canvas = [[0] * 24 for _ in range(16)]
+        def _draw_badge_line(text: str, y0: int, color: int) -> None:
+            width = sum(len(badge_font[ch][0]) for ch in text) + len(text) - 1
+            if width > 24:
+                raise ValueError(f'Title badge text too wide: {text!r}')
+            cx = 24 - width
+            for ch in text:
+                glyph = badge_font[ch]
+                for gy, row in enumerate(glyph):
+                    for gx, px in enumerate(row):
+                        if px == '1':
+                            badge_canvas[y0 + gy][cx + gx] = color
+                cx += len(glyph[0]) + 1
+        _draw_badge_line('V2.0', 0, 3)
+        _draw_badge_line(f'B{bnum}', 7, 2)
+        out_bytes = bytearray()
+        for idx in range(3):
+            top_rows = [''.join(str(badge_canvas[y][idx * 8 + x]) for x in range(8)) for y in range(8)]
+            bot_rows = [''.join(str(badge_canvas[y + 8][idx * 8 + x]) for x in range(8)) for y in range(8)]
+            out_bytes.extend(encode_tile(top_rows))
+            out_bytes.extend(encode_tile(bot_rows))
+        return bytes(out_bytes)
+
+    latest_z2 = latest_build_info(HISTORY_FILE) if release is None else None
+    upcoming_z2_build = (
+        latest_z2['build_number'] if latest_z2 is not None
+        else next_build_number(HISTORY_FILE)
+    )
+    badge_start = (0xC8 - 0xC0) * 16
+    title_r5[badge_start:badge_start + 96] = _render_badge_tiles(upcoming_z2_build)
     ext_chr[(154 - 128) * 1024:(155 - 128) * 1024] = title_r5
 
     # R2 bank 155 (side-view): Waldo-hat variants of Barba's head tiles.
@@ -2402,7 +2673,7 @@ def build(source_path: Path, output: Path, title_roar_wav: Path | None = ROOT/'a
         return found
     nmi_tail = 0xC19F if boss_meter == 'souls' else 0xC19D
     stray = [x for x in nmi_branches(target, nmi_tail + 1, 0xC1B5)
-             if not (boss_meter == 'souls' and x == (0xC196, 0xC1B3))]
+             if not (boss_meter == 'souls' and x == (0xC18F, 0xC1B4))]
     if [a for a, _ in nmi_branches(source, 0xC1A8, 0xC1A8)] != [0xC155, 0xC162, 0xC167] \
             or stray \
             or [t for _, t in nmi_branches(target, nmi_tail, nmi_tail)] != [nmi_tail] * 3:
@@ -2421,6 +2692,20 @@ def build(source_path: Path, output: Path, title_roar_wav: Path | None = ROOT/'a
             offset = CHR_OFFSET + bank*4096 + pair*16
             if target[offset:offset+32] != source[offset:offset+32]:
                 raise ValueError(f'Patch overwrote town sprite pair CHR {bank:02X}:{pair:02X}')
+            if bank == 6 and 0x80 <= pair < 0xC0:
+                for ext_bank in (183, 229):
+                    ext_off = CHR_OFFSET + ext_bank * 1024 + (pair - 0x80) * 16
+                    if target[ext_off:ext_off+32] != source[offset:offset+32]:
+                        raise ValueError(f'Patch overwrote town-only R4 pair CHR {ext_bank}:{pair:02X}')
+    for bank, pair in SHOUT_PAIR_SHA256:
+        if bank == 6 and pair != 0x6A:
+            offset = CHR_OFFSET + bank*4096 + pair*16
+            if target[offset:offset+32] != source[offset:offset+32]:
+                raise ValueError(f'Patch overwrote shared palace/town pair CHR {bank:02X}:{pair:02X}')
+    for bank in (0, 2, 4, 6, 8, 10, 12, 16, 18, 20, 22, 24):
+        offset = CHR_OFFSET + bank * 4096 + 0x72 * 16
+        if target[offset:offset + 32] != source[offset:offset + 32]:
+            raise ValueError(f'Patch overwrote P-Bag pair CHR {bank:02X}:72')
     # Dialogue glyphs: the box border, font and punctuation the town message box draws
     # must stay vanilla in the town BG bank (only TEXT_GLYPHS are added), and every
     # vanilla message byte must resolve to one of them. 2026-11-16: the town fire art
@@ -2440,7 +2725,7 @@ def build(source_path: Path, output: Path, title_roar_wav: Path | None = ROOT/'a
         import build_waldo
         import pack_waldo
         import portal_pool
-        waldo_bytes = build_waldo.build(count_build=False).read_bytes()
+        waldo_bytes = build_waldo.patch_waldo()
         assignments = portal_pool.build_portal_assignments(
             roms_dir=ROOT / 'roms',
         )
@@ -2455,6 +2740,35 @@ def build(source_path: Path, output: Path, title_roar_wav: Path | None = ROOT/'a
                                           portal_bank=bytes(portal_bank_buf))
         prg_16k = ((target[9] & 0x0F) << 8) | target[4]
         chr_base = CHR_OFFSET + prg_16k * 16384 - 128 * 1024
+    else:
+        # Standalone MMC3 build (256 KB PRG): keep Banks 0..6, place PORTAL_BANK (town/sign dialogue)
+        # at Bank 8 ($8000-$BFFF via SwapPRG A=8), and place Fixed Bank 7 at Bank 15 (last 16 KB).
+        portal_bank_raw = (output / 'barba-portal-bank.bin').read_bytes()
+        portal_bank_buf = portal_bank_raw.ljust(16384, b'\xFF')
+        hdr = bytearray(target[:16])
+        hdr[4] = 16  # 16 * 16 KB = 256 KB PRG
+        prg_orig = target[16 : 16 + 128 * 1024]
+        chr_orig = target[16 + 128 * 1024 :]
+        prg256 = bytearray(b'\xFF' * (256 * 1024))
+        prg256[0 : 7 * 16384] = prg_orig[0 : 7 * 16384]
+        prg256[7 * 16384 : 8 * 16384] = prg_orig[7 * 16384 : 8 * 16384]
+        prg256[8 * 16384 : 9 * 16384] = portal_bank_buf
+        prg256[15 * 16384 : 16 * 16384] = prg_orig[7 * 16384 : 8 * 16384]
+        target = bytes(hdr) + bytes(prg256) + chr_orig
+        chr_base = CHR_OFFSET + 128 * 1024
+    candidate_sha = hashlib.sha256(target).hexdigest()
+    is_new_build = not (
+        latest_z2 is not None
+        and release is None
+        and candidate_sha == latest_z2['output_sha256']
+    )
+    if is_new_build and latest_z2 is not None and release is None:
+        final_build_num = next_build_number(HISTORY_FILE)
+        r5_off = chr_base + 154 * 1024
+        assert target[r5_off : r5_off + 1024] == bytes(title_r5)
+        target_buf = bytearray(target)
+        target_buf[r5_off + badge_start : r5_off + badge_start + 96] = _render_badge_tiles(final_build_num)
+        target = bytes(target_buf)
     patch = encode(source, target, 'Zelda II - Barba Edition | development alpha',
                    [(chr_base+30*4096+len(ow), CHR_OFFSET+16*4096+len(ow), 0x60*16-len(ow)),
                     (chr_base+30*4096+0x64*16, CHR_OFFSET+16*4096+0x64*16, (0x68-0x64)*16),
@@ -2486,7 +2800,7 @@ def build(source_path: Path, output: Path, title_roar_wav: Path | None = ROOT/'a
     output_dir = output.resolve()
     if output_dir.is_relative_to(ROOT):
         output_dir = output_dir.relative_to(ROOT)
-    record_build(HISTORY_FILE, output, report, {
+    metadata = {
         'output_dir': output_dir.as_posix(),
         'bps_sha256': hashlib.sha256(patch).hexdigest(),
         'audio': 'sampled' if title_roar_wav else 'native',
@@ -2497,7 +2811,17 @@ def build(source_path: Path, output: Path, title_roar_wav: Path | None = ROOT/'a
         'git_commit': git_commit,
         'git_dirty': git_dirty,
         'release': release,
-    })
+    }
+    if is_new_build:
+        record_build(HISTORY_FILE, output, report, metadata)
+    else:
+        report.update(
+            build_number=latest_z2['build_number'],
+            completed_utc=latest_z2['completed_utc'],
+            historical_baseline=HISTORICAL_BASELINE,
+            **metadata,
+        )
+        (output / 'build-report.json').write_text(json.dumps(report, indent=2) + '\n', encoding='utf-8')
     if output.resolve() == (ROOT/'build').resolve():
         build_num = report['build_number']
         play_dir = ROOT/'play'
@@ -2508,7 +2832,8 @@ def build(source_path: Path, output: Path, title_roar_wav: Path | None = ROOT/'a
         package_bps.stamp_play_artifacts(
             ROOT,
             build_num,
-            get_all_subgame_build_numbers(HISTORY_FILE),
+            get_all_subgame_variant_build_numbers(HISTORY_FILE),
+            sha256_builds=get_subgame_sha256_builds(HISTORY_FILE),
         )
         parts = ['barba-bps']
         if release:

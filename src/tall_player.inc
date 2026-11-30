@@ -203,7 +203,7 @@ BarbaCeiling:
     sta GEO_CACHE_BANK
     lda $0707
     sta GEO_CACHE_WORLD
-    jsr TerrainBatch
+    jsr CheckSolidTiles0
     bcs @cache_tuck
     lda #$00
     beq @cache_result
@@ -233,6 +233,49 @@ BarbaCeiling:
     tay
     lda ($0E),y
     rts
+
+; Check $04..$07 against the area bank's solid-tile thresholds without swapping
+; to the area bank when all tiles are >= $40 and $0769 is in 1..5.
+CheckSolidTiles0:
+    lda $0769
+    sec
+    sbc #$01
+    cmp #$05
+    bcs @slow
+    tay
+    lda SolidBankOff0,y
+    sta $02
+    ldx #$03
+@loop:
+    lda $04,x
+    cmp #$40
+    beq @next
+    bcc @slow
+    pha
+    and #$C0
+    asl
+    rol
+    rol                     ; A = 1 ($40..$7F), 2 ($80..$BF), 3 ($C0..$FF); C = 0
+    adc $02
+    tay
+    pla
+    cmp SolidThreshTbl0-1,y
+    bcs @solid
+@next:
+    dex
+    bpl @loop
+    clc
+@solid:
+    rts
+@slow:
+    jmp TerrainBatch
+SolidBankOff0:
+    .byte 0, 0, 3, 6, 9
+SolidThreshTbl0:
+    .byte $52, $8F, $C9
+    .byte $53, $FF, $E5
+    .byte $4B, $85, $D1
+    .byte $4C, $88, $C5
 
 BarbaDisplay:
     lda #$F8
@@ -574,6 +617,45 @@ DownstabTorso1:
     lda GEOMETRY
     and #$04
     bne @open_ret_near
+    ; Precompute left/right metatile pointers and columns once across Y1..Y3.
+    lda $4D
+    clc
+    adc #$04
+    tax
+    jsr DownstabBandPtr3
+    lda $0E
+    sta $08
+    lda $0F
+    sta $09
+    txa
+    lsr
+    lsr
+    lsr
+    lsr
+    sta $0A
+    lda $4D
+    clc
+    adc #$1B
+    tax
+    bcc @r_same_ptr
+    jsr DownstabBandPtr3
+    lda $0E
+    sta $0B
+    lda $0F
+    sta $0C
+    bne @r_col_ready
+@r_same_ptr:
+    lda $08
+    sta $0B
+    lda $09
+    sta $0C
+@r_col_ready:
+    txa
+    lsr
+    lsr
+    lsr
+    lsr
+    sta $0D
     ; Probe Y1 = DRAW_TOP - $10, Y2 = -$20, Y3 = -$30 so the tail collapses
     ; cleanly under any ceiling instead of clipping into roof stone.
     lda DRAW_TOP
@@ -671,7 +753,8 @@ DownstabTorso1:
     rts
 
 .segment "BANK3_SIGN"
-; Input: A = screen Y of 16px band. Output: C=1 if offscreen/HUD or solid.
+; Input: A = screen Y of 16px band, $08/$09/$0A = left ptr/col, $0B/$0C/$0D = right ptr/col.
+; Output: C=1 if offscreen/HUD or solid.
 DownstabProbeBand3:
     cmp #$20
     bcc @band_solid
@@ -687,32 +770,72 @@ DownstabProbeBand3:
     sbc #$11
     and #$F0
     sta $01
-    lda $4D
-    clc
-    adc #$04
-    tax
-    jsr DownstabBandPtr3
-    jsr DownstabBandCol3
+    lda $0A
+    ora $00
+    tay
+    lda ($08),y
     sta $04
-    txa
+    lda $0A
     ora $01
     tay
-    lda ($0E),y
+    lda ($08),y
     sta $06
-    lda $4D
-    clc
-    adc #$1B
-    tax
-    bcc @band_same
-    jsr DownstabBandPtr3
-@band_same:
-    jsr DownstabBandCol3
+    lda $0D
+    ora $00
+    tay
+    lda ($0B),y
     sta $05
-    txa
+    lda $0D
     ora $01
     tay
-    lda ($0E),y
+    lda ($0B),y
     sta $07
+    ; Fast-path empty air ($40), else check solid thresholds inline in Bank 3.
+    lda $04
+    cmp #$40
+    bne @check_solid
+    cmp $05
+    bne @check_solid
+    cmp $06
+    bne @check_solid
+    cmp $07
+    bne @check_solid
+    clc
+    rts
+@check_solid:
+    lda $0769
+    sec
+    sbc #$01
+    cmp #$05
+    bcs @slow_probe
+    tay
+    lda SolidBankOff3,y
+    sta $02
+    ldx #$03
+@chk_loop:
+    lda $04,x
+    cmp #$40
+    beq @chk_next
+    bcc @slow_probe
+    pha
+    and #$C0
+    asl
+    rol
+    rol
+    adc $02
+    tay
+    pla
+    cmp SolidThreshTbl3-1,y
+    bcs @band_solid
+@chk_next:
+    dex
+    bpl @chk_loop
+    clc
+    rts
+@band_solid:
+    sec
+    rts
+@slow_probe:
     lda #$00
     sta $00
     lda #>(@after_probe - 1)
@@ -727,10 +850,14 @@ DownstabProbeBand3:
 @after_probe:
     lsr $00
     rts
-@band_solid:
-    sec
-    rts
 .segment "BANK3_DLG"
+SolidBankOff3:
+    .byte 0, 0, 3, 6, 9
+SolidThreshTbl3:
+    .byte $52, $8F, $C9
+    .byte $53, $FF, $E5
+    .byte $4B, $85, $D1
+    .byte $4C, $88, $C5
 DownstabBandPtr3:
     lda $3B
     adc #$00
@@ -740,17 +867,6 @@ DownstabBandPtr3:
     sta $0E
     lda $EAE4,y
     sta $0F
-    rts
-DownstabBandCol3:
-    txa
-    lsr
-    lsr
-    lsr
-    lsr
-    tax
-    ora $00
-    tay
-    lda ($0E),y
     rts
 .segment "BANK3_SIGN"
 DownstabWagAttr3:
@@ -762,9 +878,19 @@ DownstabWagAttr3:
     and #$7F
     rts
 
-.segment "BANK3_DLG"
-; Called from FinishSceneOam6 via Bank 3 hop. Return to Bank 6 via $FFCC.
-DrawDownstabTail3:
+.segment "BANK2_SMOKE"
+DownstabWagAttr2:
+    lda $12
+    and #$04
+    beq :+
+    lda #$40
+:   eor DRAW_ATTR
+    and #$7F
+    rts
+
+; Slow/fallback entry from DrawDownstabTailHop6: handles overworld sparkles ($05),
+; downstab tail ($51), and town chimney smoke before returning to Bank 6.
+DrawDownstabTailFrom6_2:
     lda $0736
     cmp #$05
     bne :+
@@ -778,6 +904,19 @@ DrawDownstabTail3:
     lda #$04
     jmp $FFCC
 :
+    jsr DrawDownstabTail2
+    lda $0707
+    beq @ret6
+    cmp #$03
+    bcs @ret6
+    lda SMOKE_COUNT
+    beq @ret6
+    jmp DrawTownSmoke2
+@ret6:
+    lda #$06
+    jmp $FFCC
+
+DrawDownstabTail2:
     lda DRAW_FRAME
     cmp #$51
     bne @tail_early
@@ -797,7 +936,7 @@ DrawDownstabTail3:
     jsr @find_free
     bcc :+
 @tail_early:
-    jmp @tail_ret
+    rts
 :
     lda DOWNSTAB_ROWS
     cmp #$02
@@ -814,7 +953,7 @@ DrawDownstabTail3:
     cmp #$F0
     bcs @tip
     jsr @next_free
-    bcs @tail_ret
+    bcs @tail_early
     lda $00
     sta $6500,x
     lda $6525
@@ -827,28 +966,27 @@ DrawDownstabTail3:
     lda $00
     sec
     sbc #$10
-    bcc @tail_ret
+    bcc @tail_early
     cmp #$20
-    bcc @tail_ret
+    bcc @tail_early
     sta $00
     jsr @next_free
-    bcs @tail_ret
+    bcs @tail_early
 @tip_at_00:
     lda $6523
     clc
     adc #$04
-    bcs @tail_ret
+    bcs @tail_early
     sta $01
     lda $00
     sta $6500,x
     lda #FALL_TAIL_TILE
     sta $6501,x
-    jsr DownstabWagAttr3
+    jsr DownstabWagAttr2
     sta $6502,x
     lda $01
     sta $6503,x
-@tail_ret:
-    jmp HopTownSmoke2
+    rts
 
 @next_free:
     txa

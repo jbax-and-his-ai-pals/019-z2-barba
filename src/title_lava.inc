@@ -13,16 +13,16 @@ TITLE_PART_RNG_LO = $6411   ; 1 byte (16-bit xorshift state)
 TITLE_PART_RNG_HI = $6412   ; 1 byte
 TITLE_PART_TMP    = $6413   ; 1 byte
 
-.segment "BANK2_SMOKE"
-.export TitleLavaChr2, TitleLavaParticles2
+.segment "BANK0"
+.export TitleLavaChr0
 
-TitleWriteChr2:
+TitleWriteChr0:
     stx $64D5
     stx $8000
     sta $8001
     rts
 
-TitleLavaChr2:
+TitleLavaChr0:
     bit $0100
     bvs @done
     lda $0726
@@ -38,10 +38,10 @@ TitleLavaChr2:
     tax
     lda @lava_bank,x
     ldx #$00
-    jsr TitleWriteChr2
+    jsr TitleWriteChr0
     lda #154
     ldx #$05
-    jsr TitleWriteChr2
+    jsr TitleWriteChr0
     lda #$01
     sta TITLE_LAVA_DIRTY
 @done:
@@ -54,13 +54,16 @@ TitleLavaChr2:
     sta TITLE_LAVA_DIRTY
     lda #$04
     ldx #$00
-    jsr TitleWriteChr2
+    jsr TitleWriteChr0
     lda #$03
     ldx #$05
-    jsr TitleWriteChr2
+    jsr TitleWriteChr0
     jmp @done
 @lava_bank:
     .byte 238, 240, 242, 244
+
+.segment "BANK2_SMOKE"
+.export TitleLavaParticles2
 
 ; Advance 16-bit xorshift (7, 9, 8) PRNG (period 65535) and return high byte in A.
 ; Preserves X and Y.
@@ -285,8 +288,25 @@ TitleLavaParticles2:
     sta $6500,y
 @next:
     dex
-    bmi @done
+    bmi @badge
     jmp @loop
+
+@badge:
+    ; Fixed top-right V2.0 / B<N> badge using trimmed cliff ($28/$2C) + 1 glint slot ($D4).
+    ldx #$02
+@badge_loop:
+    ldy TitleBadgeOam,x
+    lda #$08
+    sta $6500,y
+    lda TitleBadgeTile,x
+    sta $6501,y
+    lda #$02
+    sta $6502,y
+    lda TitleBadgeX,x
+    sta $6503,y
+    dex
+    bpl @badge_loop
+    bmi @done
 
 @off:
     lda #$00
@@ -299,3 +319,9 @@ TitlePartOamOff:
     .byte $48, $4C
 TitlePartInitDelay:
     .byte 10, 45
+TitleBadgeOam:
+    .byte $28, $2C, $D4
+TitleBadgeTile:
+    .byte $C9, $CB, $CD
+TitleBadgeX:
+    .byte $DC, $E4, $EC

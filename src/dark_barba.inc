@@ -4,9 +4,10 @@
 .export DarkBarbaDraw, DarkBarbaTriforcePose, HiddenJarHit
 
 DarkBarbaDraw:
-    ldx #$08
     lda $13
-    bne @loop
+    beq :+
+    rts
+:
     lda #$02
     sta $0753
     jsr $EC02
@@ -132,6 +133,17 @@ HiddenJarHit:
     rts
 
 .segment "BANK5"
+.ifdef SOULS_BOSS_METER
+.export DarkBarbaPreTriforce5
+; Phase 6 ($9B91): hop to Bank 2 to hold at $0512 == 2 for the Dark Barba defeat banner.
+DarkBarbaPreTriforce5:
+    lda #>(DarkBarbaPreTriforce2-1)
+    pha
+    lda #<(DarkBarbaPreTriforce2-1)
+    pha
+    lda #$02
+    jmp $FFCC
+.endif
 .ifdef SAMPLED_ROAR
 .export DarkBarbaVictory
 ; Phase 7 holds the Triforce during the victory fanfare and the full roar.
@@ -151,4 +163,69 @@ DarkBarbaVictory:
     sta ROAR_REQUEST
 @hold:
     jmp $9BB1          ; draw the Triforce pose even if the native timer expires
+.endif
+
+.export TitleSecondRoar5
+; Title screen 2nd roar ($05FA == 2, ROAR_TIMER > 0): shake, wag tail, and look up.
+TitleSecondRoar5:
+    lda $12
+    and #$02
+    sta LAIR_SHAKE_X
+    lda $12
+    and #$08
+    beq :+
+    dec $0244
+:
+    ldx #$04
+@loop:
+    ldy TitleUpOamOff5,x
+    lda TitleUpTiles5,x
+    sta $0200,y
+    dex
+    bpl @loop
+    rts
+
+.segment "BANK5_TITLE_PAD"
+TitleUpOamOff5:
+    .byte $1D, $21, $3D, $41, $59
+.segment "BANK5_SPLAT"
+TitleUpTiles5:
+    .byte $38, $3A, $3C, $40, $42
+
+.ifdef SOULS_BOSS_METER
+.segment "BANK2_SMOKE"
+; Entered from DarkBarbaPreTriforce5 (Bank 5 -> Bank 2).
+; Holds in Phase 6 until Vanquished banner finishes, then enters $9B74.
+DarkBarbaPreTriforce2:
+    lda VANQ_STATE
+    bmi @release
+    bne @hold
+    lda $0512
+    cmp #$02
+    bne @native
+    lda #$01
+    sta VANQ_STATE
+    lda #$00
+    sta VANQ_TIMER
+    lda #$07
+    sta VANQ_BOSS
+@hold:
+    lda #$05
+    jmp $FFCC
+@release:
+    lda #$00
+    sta VANQ_STATE
+    lda #>($9B74-1)
+    pha
+    lda #<($9B74-1)
+    pha
+    lda #$05
+    jmp $FFCC
+@native:
+    lda #>($9B98-1)
+    pha
+    lda #<($9B98-1)
+    pha
+    lda #$05
+    jmp $FFCC
 .endif

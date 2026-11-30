@@ -271,26 +271,51 @@ class TestDashboardBuilder(unittest.TestCase):
                 "scenes": [("s1", "S1", "Desc", 256, 224, 24, 12, "V", "M")],
             },
         ]
+        pub_html = build_dashboard.render_flavor(template, "public", subgames=synthetic_games)
+        self.assertIn('<nav class="tab-bar" aria-label="Workspace Views">', pub_html)
+        self.assertNotIn('<div class="tab-row', pub_html)
+
         loc_html = build_dashboard.render_flavor(template, "local", subgames=synthetic_games)
-        nav_match = re.search(r'<nav class="tab-bar"[^>]*>(.*?)</nav>', loc_html, re.DOTALL)
+        nav_match = re.search(r'<nav class="tab-bar tab-bar-grouped"[^>]*>(.*?)</nav>', loc_html, re.DOTALL)
         self.assertIsNotNone(nav_match)
-        tab_ids = re.findall(r'data-tab="([^"]+)"', nav_match.group(1))
+        rows = re.findall(r'<div class="tab-row[^"]*"[^>]*>(.*?)</div>', nav_match.group(1), re.DOTALL)
+        self.assertEqual(len(rows), 2)
+        pub_row_ids = re.findall(r'data-tab="([^"]+)"', rows[0])
+        loc_row_ids = re.findall(r'data-tab="([^"]+)"', rows[1])
         self.assertEqual(
-            tab_ids,
+            pub_row_ids,
             [
                 "overview",
+                "releases",
                 "fe",
                 "sub-pubgame",
-                "sub-locgame",
-                "z2strings",
-                "owtiles",
-                "waldo",
-                "feud",
-                "duck",
-                "sub-archgame",
                 "titles",
             ],
         )
+        self.assertEqual(
+            loc_row_ids,
+            [
+                "sub-locgame",
+                "owtiles",
+                "feud",
+                "duck",
+                "barrel",
+                "doublefire",
+                "z2strings",
+                "waldo",
+                "sub-archgame",
+            ],
+        )
+        for dev_id in ("owtiles", "feud", "duck"):
+            self.assertRegex(
+                rows[1],
+                rf'class="tab-btn is-local-only"[^>]*data-tab="{dev_id}"[^>]*>.*?<span class="tab-local-pill">Local</span></button>',
+            )
+        for dev_id in ("barrel", "doublefire", "z2strings", "waldo"):
+            self.assertRegex(
+                rows[1],
+                rf'class="tab-btn is-local-only"[^>]*data-tab="{dev_id}"[^>]*>.*?<span class="tab-local-pill">Local</span><span class="tab-archived-pill">Archived</span></button>',
+            )
 
     def test_stage_pages_bundle_excludes_local_only_files_and_previews(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -301,6 +326,8 @@ class TestDashboardBuilder(unittest.TestCase):
             self.assertTrue((stage_dir / "subgames_data.js").is_file())
             self.assertTrue((stage_dir / "catalog.js").is_file())
             self.assertTrue((stage_dir / "title_review_data.js").is_file())
+            self.assertTrue((stage_dir / "release_notes_data.js").is_file())
+            self.assertTrue((stage_dir / "release_notes_ui.js").is_file())
             self.assertTrue((stage_dir / "previews" / "subgames" / "waldo_title_modded.png").is_file())
 
             # Local-only HTML/JS and dev tools must never be staged
@@ -526,6 +553,16 @@ class TestTitleBuildResolution(unittest.TestCase):
                     "base_rom": "Zelda II: The Adventure of Link (USA PRG0)",
                 },
                 {
+                    "id": "dk",
+                    "game": "dk",
+                    "tier": "subgames",
+                    "title": "Donkey Barba",
+                    "filename": "dk-b27.bps",
+                    "size_bytes": 294269,
+                    "mapper": "NES 2.0 Mapper 176",
+                    "base_rom": "Donkey Kong (USA / Rev A)",
+                },
+                {
                     "id": "dk-compat",
                     "game": "dk",
                     "tier": "compat",
@@ -541,14 +578,25 @@ class TestTitleBuildResolution(unittest.TestCase):
         self.assertIn("Pending Upload", pending_html)
         self.assertIn("barba-bps-v2.0.0-b825.zip", pending_html)
         self.assertIn("barba-b825.bps", pending_html)
+        self.assertIn("dk-b27.bps", pending_html)
         self.assertIn("dk-compat-b27.bps", pending_html)
+        self.assertIn("release-combined-card", pending_html)
+        self.assertIn("release-game-row", pending_html)
+        self.assertIn("previews/titles/z2_modded_title.png", pending_html)
+        self.assertIn("previews/titles/dk_modded_title.png", pending_html)
+        self.assertIn("353489a57f24a429572e76bd455bc51d821f7036", pending_html)
+        self.assertIn("d8dfacbfec34cdc871d73c901811551fe1706923", pending_html)
+        self.assertNotIn("What&apos;s in This Dashboard", pending_html)
         self.assertNotIn("releases/download/v2.0.0/", pending_html)
 
         published_manifest = dict(sample_manifest, published=True)
         live_html = build_dashboard.render_flavor(template, "public", release_manifest=published_manifest)
         self.assertIn("https://github.com/jbax-and-his-ai-pals/019-z2-barba/releases/download/v2.0.0/barba-bps-v2.0.0-b825.zip", live_html)
         self.assertIn("https://github.com/jbax-and-his-ai-pals/019-z2-barba/releases/download/v2.0.0/barba-b825.bps", live_html)
+        self.assertIn("https://github.com/jbax-and-his-ai-pals/019-z2-barba/releases/download/v2.0.0/dk-b27.bps", live_html)
         self.assertIn("https://github.com/jbax-and-his-ai-pals/019-z2-barba/releases/download/v2.0.0/dk-compat-b27.bps", live_html)
+        self.assertLess(live_html.index("release-combined-card"), live_html.index("release-game-row"))
+        self.assertLess(live_html.index("release-game-row"), live_html.index("release-zips-grid"))
         self.assertNotIn("Pending Upload", live_html)
 
 

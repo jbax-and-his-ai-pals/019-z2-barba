@@ -15,6 +15,7 @@ local pending,base,wantLoad=false,nil,false
 local startPtr,captured=nil,false
 local slot=nil
 local talkFrame,splitMatches,scrolledReads,missingSplits=false,false,0,0
+local talkBodyFrames,talkBodyMissing=0,0
 local cases={{room=0x00,kind=0x22,talk=0x98,name='Rauru entrance ($22)'},
     {room=0x09,kind=0x21,talk=0x80,name='room $09 ($21)'}}
 local ci=1
@@ -90,6 +91,14 @@ local function talkTo(target)
             talks[#talks+1]=-1;talkStep=3
         end
     elseif talkStep==2 then
+        local bendOk=r(0x6519)==0x35 and (r(0x6515)==0x37 or r(0x651D)==0x37)
+        local seen={}
+        for off=0x50,0xFC,4 do
+            if r(0x6500+off)<0xF0 then seen[r(0x6500+off+1)]=true end
+        end
+        local tailOk=seen[0x15] and seen[0x3F] and seen[0x45] and seen[0x31]
+        talkBodyFrames=talkBodyFrames+1
+        if not (bendOk and tailOk) then talkBodyMissing=talkBodyMissing+1 end
         -- advance/close the box with B presses until the dialogue ends
         -- the letter pointer moves off its stale value once the new text starts
         if not captured and ptr()~=startPtr then
@@ -99,7 +108,17 @@ local function talkTo(target)
         end
         -- wait for the text to finish printing (pointer stops moving), then close it
         if ptr()~=lastPtr then lastPtr=ptr();stable=0 else stable=stable+1 end
-        if captured and stable==60 and #talks==2 and not shotText then shotText=true;screenshot('sign-burn-text') end
+        if captured and stable==60 and #talks==2 and not shotText then
+            shotText=true;screenshot('sign-burn-text')
+            local bendOk=r(0x6519)==0x35 and (r(0x6515)==0x37 or r(0x651D)==0x37)
+            check(bendOk,'burned sign dialogue keeps curved lower-back bend')
+            local seen={}
+            for off=0x50,0xFC,4 do
+                if r(0x6500+off)<0xF0 then seen[r(0x6500+off+1)]=true end
+            end
+            check(seen[0x15] and seen[0x3F] and seen[0x45] and seen[0x31],
+                'burned sign dialogue keeps all four horizontal tail sprites')
+        end
         want=(captured and stable>=60 and age%6<2) and {b=true} or nil
         if not talking() then
             if not captured then
@@ -176,7 +195,11 @@ emu.addEventCallback(function()
                 check(scrolledReads>0 and missingSplits==0,string.format(
                     '%s: dialogue keeps the camera scroll at the HUD split (%d/%d frames)',
                     cases[ci].name,scrolledReads-missingSplits,scrolledReads))
+                check(talkBodyFrames>0 and talkBodyMissing==0,string.format(
+                    '%s: dialogue keeps full body and tail on every frame (%d/%d frames)',
+                    cases[ci].name,talkBodyFrames-talkBodyMissing,talkBodyFrames))
                 scrolledReads,missingSplits=0,0
+                talkBodyFrames,talkBodyMissing=0,0
                 f:write("frame "..frame.." -> phase 4\n");phase=4;age=0
             end
         end
