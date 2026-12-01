@@ -17,6 +17,48 @@ local lockCrosshairSeen=false
 local lockSteered=false
 local lockY0=nil
 local decoyPopFlipBad=false
+local blastAttackFrame,blastTailFrame,blastTailPitch,emptyBlastCastSound=nil,nil,false,false
+local crowdPhases={}
+local trailPhases={}
+local crowdFrame=false
+local function checkCrowdOrder()
+    local y=r(0x6687)-16
+    local earlyFace,earlyBody,lateRoom,roomCount=0,0,0,0
+    for slot=0x6550,0x65FC,4 do
+        local tile,x=r(slot+1),r(slot+3)
+        if slot<0x65D0 and r(slot+2)==0x42 and ((r(slot)==y+16 and (tile==7 or tile==9))
+            or (r(slot)==y+32 and (tile==13 or tile==15))) then earlyBody=earlyBody+1 end
+        if r(slot)==y then
+            if slot<0x65D0 and tile<=5 and r(slot+2)==0x42 then earlyFace=earlyFace+1 end
+            if x>=200 and x<=232 and (x-200)%8==0 and tile==0xC1+((x-200)//8)*2 then
+                roomCount=roomCount+1
+                if slot>=0x65D0 then lateRoom=lateRoom+1 end
+            end
+        end
+    end
+    local phase=r(0x12)&1
+    local ok=roomCount==5 and ((phase==0 and earlyFace==3 and earlyBody==4 and lateRoom==5)
+        or (phase==1 and earlyFace==0 and earlyBody==0))
+    crowdPhases[phase]=ok and crowdPhases[phase]~=false
+    local trail=trailSlots()
+    local fullTrail=trail.near and trail.outer and trail.tip and trail.far
+    trailPhases[phase]=fullTrail and trailPhases[phase]~=false and true or false
+end
+local function decoyHatPart(tile,dx)
+    local head,lastHead=nil,0
+    for slot=0x2D0,0x2E0,4 do
+        if r(slot)<0xF0 and r(slot+1)<=0x04 then
+            lastHead=slot
+            if r(slot+1)==0x02 then head=slot end
+        end
+    end
+    if not head then return false end
+    for slot=lastHead+4,0x2FC,4 do
+        if r(slot)==r(head)-5 and r(slot+1)==tile
+            and r(slot+2)==r(head+2) and r(slot+3)==r(head+3)+dx then return true end
+    end
+    return false
+end
 -- DECOY digit lives only in a 1 KB R4 variant bank over the XP popup '7' pair $A6.
 local ppu=emu.memType.nesPpuMemory
 local DECOY_BASE={[0]=104,[2]=107,[4]=107,[8]=107,[10]=107,[12]=107,[16]=110,[18]=107,[20]=107,[22]=113,[24]=107}
@@ -33,7 +75,7 @@ local function input()
     local b=newGameInput(frame)
     if t0 then
         local dt=frame-t0
-        b.select=(dt>=2 and dt<5) or (dt>=85 and dt<88) or (dt>=110 and dt<113)
+        b.select=(dt>=2 and dt<5) or (dt>=85 and dt<88) or (dt>=110 and dt<113) or dt==142
         b.b=(dt>=114 and dt<117)
     end
     emu.setInput(b,0)
@@ -64,6 +106,10 @@ local function tick()
         return
     end
     local dt=frame-t0
+    if crowdFrame then
+        checkCrowdOrder()
+        crowdFrame=false
+    end
     if dt==1 then sevenVanilla=pairBytes() end
     if dt==6 then
         -- Move Barba right of Bot (X=160, no camera scroll) while Decoy is left of Bot (X=120)
@@ -74,6 +120,18 @@ local function tick()
         if r(0x60+1)==2 then decoyAggroLeft=true end
     end
     if dt==12 then w(0x4E+1,120); w(0x2A+1,176); w(0x71+1,0); w(0x057E+1,0) end
+    if dt==14 then
+        check(decoyHatPart(0x1C,-4) and decoyHatPart(0x5E,-11),'DECOY copies both Waldo Hat pieces facing right, behind all three head columns in OAM')
+        w(0x669A,0)
+    end
+    if dt==15 then
+        check(decoyHatPart(0x1C,4) and decoyHatPart(0x5E,11),'DECOY mirrors both Waldo Hat pieces facing left')
+        w(0x648F,0x80)
+    end
+    if dt==16 then
+        check(not decoyHatPart(0x1C,4) and not decoyHatPart(0x5E,11),'DECOY respects the unequipped Waldo Hat')
+        w(0x648F,0x81); w(0x669A,0x40)
+    end
     if dt==20 then
         -- Overlapping Bot during initial quiet second does NOT pop Decoy, and digit $02F4 is hidden
         if (r(0x6680)&0x01)~=0 and r(0x6684)>180 and r(0x2F4)>=0xF0 and r(0xB6+1)==1 then
@@ -83,7 +141,7 @@ local function tick()
     end
     local base=decoyBase()
     if dt==24 then
-        if r(0x2F4)<=140 and r(0x2F5)==0xA6 and base and r(0x6757)==base+2 then decoyCount3=true end
+        if r(0x2F4)==r(0x6687)-41 and r(0x2F5)==0xA6 and base and r(0x6757)==base+2 then decoyCount3=true end
         f:write(string.format('INFO $076E=%02X base=%s cur=%d r4=%d\n',r(0x76E),tostring(base),r(0x6757),r4Bank()))
         w(0x6684,122)
     end
@@ -122,7 +180,9 @@ local function tick()
         check(decoySpriteSeen,'DECOY draws sprite in OAM $02E0')
         check(decoyAggroLeft,'DECOY redirects enemy facing ($DC91) toward Decoy instead of Barba')
         check(decoyQuietSurvive,'DECOY survives overlap during initial quiet second ($02F4 hidden)')
-        check(decoyCount3 and decoyCount2 and decoyCount1,'DECOY displays 3, 2, 1 countdown in OAM $02F4 ($A6 + digit R4 variant)')
+        check(crowdPhases[0] and crowdPhases[1],'DECOY face and torso share priority with five room sprites and preserve all entries')
+        check(trailPhases[0] and trailPhases[1],'crowded frames keep both player torso columns and both tail-tip columns in OAM')
+        check(decoyCount3 and decoyCount2 and decoyCount1,'DECOY displays the raised 3, 2, 1 countdown in OAM $02F4 ($A6 + digit R4 variant)')
         check(digitMapped,'DECOY digit R4 variant is mapped at $1800 while the digit shows')
         check(popupHidesDigit,'DECOY digit sits out while a 70 XP popup uses the $A6 glyph')
         check(popupSevenIntact,'XP popup $A6 glyph stays vanilla during the countdown')
@@ -152,7 +212,7 @@ local function tick()
     end
     if dt==128 then w(0x4E+1,190); w(0x2A+1,130) end
     if dt>=114 and dt<136 then
-        if r(0x2E8)<0xF0 and r(0x2EC)<0xF0 and r(0x2E9)==0x82 and r(0x2ED)==0x82 and (r(0x2EE)&0x40)~=0 then
+        if r(0x6500)<0xF0 and r(0x6500)==r(0x6504) and r(0x6501)==0x93 and r(0x6505)==0x93 and r(0x6506)==0x41 then
             lockCrosshairSeen=true
         end
     end
@@ -165,12 +225,45 @@ local function tick()
     if dt==138 then
         check(lockClearedBarrel,'LOCK clears active BARREL on cast (single-active exclusivity)')
         check(r(0x668E)>0,'LOCK acquires active enemy slot')
-        check(lockCrosshairSeen,'LOCK draws 16x16 Duck Hunt crosshair in OAM $02E8/$02EC')
+        check(lockCrosshairSeen,'LOCK draws both crosshair halves ahead of enemy sprites')
         check(lockSteered,'LOCK steers fireball toward locked enemy Y')
+        for s=0,5 do w(0xB6+s,0) end
+        w(0x749,8); w(0x74A,0)
+    end
+    if dt==148 then
+        check((r(0x6680)&1)~=0,'DECOY casts again in the empty room')
+        w(0x6684,2)
+    end
+    if dt==190 then
+        check(blastAttackFrame and blastTailFrame and blastTailFrame-blastAttackFrame==31
+            and blastTailPitch and not emptyBlastCastSound and r(0x635E)==0,
+            'Empty DECOY detonation plays 32 frames of noise with a fading low tail')
         f:write('RESULT '..(errors==0 and 'PASS' or 'FAIL')..'\n'); f:close()
         emu.stop(errors==0 and 0 or 1)
     end
 end
 
+emu.addMemoryCallback(function()
+    if not t0 or frame-t0<16 or frame-t0>=20 or r(0x0728)~=0 then return end
+    crowdFrame=true
+    for i=0,4 do
+        local slot=0x6550+i*4
+        w(slot,r(0x6687)-16); w(slot+1,0xC1+i*2); w(slot+2,0); w(slot+3,200+i*8)
+    end
+    for slot=0x6538,0x6540,4 do
+        w(slot,r(0x6518)); w(slot+1,0x89); w(slot+2,0); w(slot+3,240)
+    end
+end,emu.callbackType.exec,assert(LABELS.DrawSceneSprites2))
+emu.addMemoryCallback(function(_,v)
+    if not t0 or frame-t0<148 or (r(0x635E)&0x80)==0 then return end
+    if v==0x3F then blastAttackFrame=blastAttackFrame or frame end
+    if v==0x31 then blastTailFrame=frame end
+end,emu.callbackType.write,0x400C)
+emu.addMemoryCallback(function(_,v)
+    if t0 and frame-t0>=148 and r(0x635E)==0x80 and v==15 then blastTailPitch=true end
+end,emu.callbackType.write,0x400E)
+emu.addMemoryCallback(function(_,v)
+    if t0 and frame-t0>=148 and r(0x66D4)>0 and v==0x04 then emptyBlastCastSound=true end
+end,emu.callbackType.write,0xEC)
 emu.addEventCallback(input,emu.eventType.inputPolled)
 emu.addEventCallback(tick,emu.eventType.endFrame)

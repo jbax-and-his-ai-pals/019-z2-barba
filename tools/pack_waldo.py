@@ -209,14 +209,16 @@ def pack_combined(barba: bytes, restore_addr: int, waldo: bytes,
     assert w_prg[e000_off + 0x00E9 : e000_off + 0x00EC] == bytes.fromhex('20 45 a0')
     w_prg[e000_off + 0x00E9 : e000_off + 0x00EC] = bytes.fromhex('ea ea ea')
 
-    # Skip Waldo's difficulty selection screen ($E114: JSR $AB85 -> JSR $F6BD)
+    # Skip Waldo's difficulty selection screen ($E114: JSR $AB85 -> JSR $F69B)
     # and explicitly set $0600 = 0 (Easy) and $0603 = 0 (normal game) since
-    # Waldo's RESET only clears $0000-$05FF (leaving Zelda II WRAM at $0600 stale).
+    # Waldo's RESET only clears $0000-$05FF (leaving Zelda II WRAM at $0600 stale),
+    # plus call $E557 with A=$09 (which $AB8F did) so sprite CHR banks R2-R5
+    # ($09/$0A/$0B/$19) are mapped for the Ticket screen's 4-digit timer ($D0-$F7).
     assert w_prg[e000_off + 0x0114 : e000_off + 0x0117] == bytes.fromhex('20 85 ab')
-    w_prg[e000_off + 0x0114 : e000_off + 0x0117] = bytes.fromhex('20 bd f6')
-    diff_init = bytes.fromhex('a9 00 8d 00 06 8d 03 06 18 60')
-    assert all(x == 0 for x in w_prg[e000_off + 0x16BD : e000_off + 0x16BD + len(diff_init)])
-    w_prg[e000_off + 0x16BD : e000_off + 0x16BD + len(diff_init)] = diff_init
+    w_prg[e000_off + 0x0114 : e000_off + 0x0117] = bytes.fromhex('20 9b f6')
+    diff_init = bytes.fromhex('a9 00 8d 00 06 8d 03 06 a9 09 20 57 e5 18 60')
+    assert all(x == 0 for x in w_prg[e000_off + 0x169B : e000_off + 0x169B + len(diff_init)])
+    w_prg[e000_off + 0x169B : e000_off + 0x169B + len(diff_init)] = diff_init
 
     # Replace Title Screen's JSR $E79C at $A025 (Bank 3) with JSR $C881 (Bank 16 trampoline -> Bank 17 $D000)
     assert w_prg[0x06025:0x06028] == bytes.fromhex('20 9c e7')

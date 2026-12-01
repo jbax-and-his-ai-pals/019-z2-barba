@@ -110,6 +110,7 @@
     .b-coupled { background: rgba(255, 107, 53, 0.14); color: var(--ember); border: 1px solid rgba(255, 107, 53, 0.35); }
     .b-planned { background: rgba(244, 162, 97, 0.14); color: var(--amber); border: 1px solid rgba(244, 162, 97, 0.35); }
     .b-local { background: rgba(168, 85, 247, 0.22); color: var(--local-text); border: 1px solid var(--local-border); }
+    .b-unfinished { background: rgba(91, 192, 235, 0.2); color: #b8e8fc; border: 1px solid rgba(91, 192, 235, 0.55); }
     .b-archived { background: rgba(244, 162, 97, 0.2); color: #ffd6a5; border: 1px solid rgba(244, 162, 97, 0.55); }
 
     .local-only-card {
@@ -132,6 +133,13 @@
       vertical-align: middle;
     }
     .tab-btn.active .tab-local-pill { background: #1d1030; color: var(--local-text); border-color: #1d1030; }
+    .tab-unfinished-pill {
+      display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 999px;
+      font-size: 0.65rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em;
+      background: rgba(91, 192, 235, 0.22); color: #b8e8fc; border: 1px solid rgba(91, 192, 235, 0.55);
+      vertical-align: middle;
+    }
+    .tab-btn.active .tab-unfinished-pill { background: #0b2430; color: #b8e8fc; border-color: #0b2430; }
     .tab-archived-pill {
       display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 999px;
       font-size: 0.65rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em;
@@ -141,6 +149,12 @@
     .tab-btn.active .tab-archived-pill { background: #2d1b0a; color: #ffd6a5; border-color: #2d1b0a; }
 
     .grid { display: grid; grid-template-columns: 1fr; gap: 18px; margin-top: 16px; }
+    .ar-booths-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+      gap: 14px;
+      margin-top: 12px;
+    }
     .card {
       background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
       padding: 16px; display: flex; flex-direction: column; gap: 12px;
@@ -862,6 +876,92 @@
     }
     .rn-preview-canvas { width: 100%; max-width: 320px; }
     .rn-preview figcaption { font-size: 0.74rem; color: var(--muted); text-align: center; }
+    .owt-workbench {
+      background: var(--card); border: 1px solid var(--border); border-radius: 10px;
+      padding: 14px; margin-bottom: 16px; display: flex; flex-direction: column; gap: 12px;
+    }
+    .owt-wb-head {
+      display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
+      border-bottom: 1px solid var(--border); padding-bottom: 10px;
+    }
+    .owt-wb-head h2 { margin: 0; font-size: 1.02rem; }
+    .owt-wb-main { display: grid; grid-template-columns: minmax(280px, auto) 1fr; gap: 16px; align-items: start; }
+    @media (max-width: 860px) { .owt-wb-main { grid-template-columns: 1fr; } }
+    .owt-wb-stage { display: flex; gap: 14px; align-items: flex-start; flex-wrap: wrap; }
+    .owt-wb-controls { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+    .owt-ctrl-box {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+      padding: 8px 10px; display: flex; flex-direction: column; gap: 6px;
+    }
+    .owt-ctrl-label {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
+      font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); font-weight: 700;
+    }
+    .owt-pill-group { display: flex; gap: 5px; flex-wrap: wrap; }
+    .owt-pill {
+      background: var(--card); color: var(--muted); border: 1px solid var(--border);
+      border-radius: 999px; padding: 3px 9px; font-size: 0.74rem; cursor: pointer;
+    }
+    .owt-pill.active { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 600; }
+    .owt-slider-row {
+      display: grid; grid-template-columns: 88px 1fr auto; gap: 8px; align-items: center;
+      font-size: 0.76rem; color: var(--muted);
+    }
+    .owt-thumb-strip { display: flex; gap: 8px; flex-wrap: wrap; }
+    .owt-thumb {
+      display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 8px;
+      background: var(--bg); border: 1px solid var(--border); color: var(--text);
+      cursor: pointer; text-align: left; max-width: 240px;
+    }
+    .owt-thumb.active { border-color: var(--accent); background: rgba(99, 102, 241, 0.14); }
+    .owt-thumb-meta { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+    .owt-thumb-title { font-size: 0.75rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .owt-thumb-badges { display: flex; gap: 4px; align-items: center; }
+    .owt-settled-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
+      gap: 16px;
+      margin-top: 12px;
+    }
+    .owt-settled-card {
+      background: linear-gradient(160deg, #181d28 0%, var(--panel) 100%);
+      border: 1px solid var(--border); border-radius: 12px;
+      padding: 14px; display: flex; flex-direction: column; gap: 12px;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03), 0 4px 14px rgba(0, 0, 0, 0.18);
+      transition: border-color 0.15s, transform 0.12s;
+    }
+    .owt-settled-card:hover {
+      border-color: rgba(91, 192, 235, 0.45);
+      transform: translateY(-1px);
+    }
+    .owt-settled-card h3 { margin: 0; font-size: 0.96rem; letter-spacing: -0.01em; }
+    .owt-settled-stage {
+      display: flex; gap: 14px; align-items: flex-start; flex-wrap: wrap;
+      background: #0b0d13; border: 1px solid var(--border); border-radius: 10px;
+      padding: 12px;
+    }
+    .owt-preview-col {
+      display: flex; flex-direction: column; gap: 5px; align-items: flex-start;
+    }
+    .owt-preview-label {
+      font-size: 0.68rem; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.06em; color: var(--muted);
+    }
+    .owt-canvas {
+      image-rendering: pixelated; image-rendering: crisp-edges;
+      border: 1px solid var(--border); border-radius: 6px; display: block;
+      background: #080a0f;
+    }
+    .owt-settled-meta {
+      display: flex; flex-direction: column; gap: 4px;
+      font-size: 0.78rem; color: var(--muted); line-height: 1.4;
+      border-top: 1px solid rgba(42, 49, 66, 0.7); padding-top: 8px;
+    }
+    .owt-settled-meta strong { color: var(--text); font-weight: 600; }
+    .owt-scene-stage {
+      background: #0b0d13; border: 1px solid var(--border); border-radius: 10px;
+      padding: 12px; display: inline-block; max-width: 100%;
+    }
   </style>
 </head>
 <body>
@@ -898,7 +998,7 @@
             <span class="badge b-built">5-Subgame Arcade</span>
           </div>
         </div>
-        <div class="release-combined-card"><img class="release-game-thumb" src="previews/titles/z2_modded_title.png" alt="Barba I - The Adventure of Barba title screen" width="256" height="240" loading="lazy"><div class="release-combined-info"><h3>Main Game Patch</h3><p>Full Zelda II: The Adventure of Link overhaul starring Barba (24×48 dragon movement, 5-shot diagonal fire breath, dragon spells, fleeing/burning townsfolk, and MMC3 scanline-IRQ scenery), plus all 5 crossover subgame ROM hacks accessible in-game with persistent rewards unlocked back in Hyrule.</p></div><div class="release-game-actions"><span class="release-dl-btn primary is-pending" aria-disabled="true" title="Pending upload: barba-b962.bps"><span class="release-dl-title">Combined .bps (barba-b962.bps)</span><span class="release-dl-meta">5.90 MB &middot; NES 2.0 Mapper 176 (FK23C)</span><span class="release-dl-note">Full flagship build with extras &amp; all 5 subgames.</span></span><span class="release-dl-btn is-pending" aria-disabled="true" title="Pending upload: barba-z2-compat-b955.bps"><span class="release-dl-title">Compat .bps (barba-z2-compat-b955.bps)</span><span class="release-dl-meta">406 KB &middot; Mapper 4 (MMC3)</span><span class="release-dl-note">For EverDrives &amp; older emulators.<br>Contains fewer extras and no subgames.</span></span></div></div>
+        <div class="release-combined-card"><img class="release-game-thumb" src="previews/titles/z2_modded_title.png" alt="Barba I - The Adventure of Barba title screen" width="256" height="240" loading="lazy"><div class="release-combined-info"><h3>Main Game Patch</h3><p>Full Zelda II: The Adventure of Link overhaul starring Barba (24×48 dragon movement, 5-shot diagonal fire breath, dragon spells, fleeing/burning townsfolk, and MMC3 scanline-IRQ scenery), plus all 5 crossover subgame ROM hacks accessible in-game with persistent rewards unlocked back in Hyrule.</p></div><div class="release-game-actions"><span class="release-dl-btn is-pending" aria-disabled="true" title="Pending upload: barba-z2-compat-b1185.bps"><span class="release-dl-title">Compat .bps (barba-z2-compat-b1185.bps)</span><span class="release-dl-meta">409 KB &middot; Mapper 4 (MMC3)</span><span class="release-dl-note">For EverDrives &amp; older emulators.<br>Contains fewer extras and no subgames.</span></span></div></div>
         <div class="overview-bullets">
           <div class="overview-pill-box">
             <strong>Dragon Combat &amp; Spells</strong>
@@ -967,19 +1067,19 @@
       <section class="overview-releases" aria-label="Individual Standalone Subgames">
 <h2>Individual Standalone Subgames (.bps &amp; Compat .bps)</h2>
 <div class="release-game-list">
-<div class="release-game-row"><img class="release-game-thumb" src="previews/titles/waldo_modded_title.png" alt="There&#x27;s Barba! title screen" width="256" height="240" loading="lazy"><div class="release-game-info"><div class="release-game-head"><strong>There&#x27;s Barba!</strong></div><p class="release-game-changes">Replaces Waldo with Barba across the postcard title, Wyrmling Skill Select cursor, fleeing and shouting crowds, The Subway maze (Barba, Link &amp; Flame), and the Rocket Slots Moon ending. Completing it unlocks Barba&#x27;s Waldo Hat &amp; Glasses in Zelda II.</p></div><div class="release-base-subcard"><div class="release-base-subcard-head"><strong>Base ROM Verification</strong><span class="release-base-subcard-rom">Where&#x27;s Waldo? (USA)</span><span class="release-base-subcard-spec">Headered iNES (<code>.nes</code>)</span></div><div class="release-base-subcard-hashes"><span>CRC32: <code>e9d532af</code></span><span>SHA-1: <code>caae9aa835c70d5ee3a376d9dcc461eb039a5df0</code></span><span>SHA-256: <code>b0f637d804eeaf86946783323ed48e6a46617fc6190db30eb9ae4a83603bc305</code></span></div></div><div class="release-game-actions"><span class="release-dl-btn is-pending" aria-disabled="true" title="Pending upload: waldo-b73.bps"><span class="release-dl-title">.bps (waldo-b73.bps)</span><span class="release-dl-meta">401 KB &middot; NES 2.0 Mapper 176</span></span><span class="release-dl-btn is-pending" aria-disabled="true" title="Pending upload: waldo-compat-b74.bps"><span class="release-dl-title">Compat .bps (waldo-compat-b74.bps)</span><span class="release-dl-meta">401 KB &middot; Mapper 4 (MMC3)</span></span><button type="button" class="release-explore-btn" data-jump-tab="sub-waldo">View Showcase &rarr;</button></div></div>
-<div class="release-game-row"><img class="release-game-thumb" src="previews/titles/feud_modded_s1.png" alt="Barba&#x27;s Beef title screen" width="256" height="240" loading="lazy"><div class="release-game-info"><div class="release-game-head"><strong>Barba&#x27;s Beef</strong></div><p class="release-game-changes">Barba variants square off against Zelda II bosses, enemies, and villagers across randomized stage lineups, Z2 survey questions, ordinal FIRST–FIFTH FEUD floor banners, and Fast Money.</p></div><div class="release-base-subcard"><div class="release-base-subcard-head"><strong>Base ROM Verification</strong><span class="release-base-subcard-rom">Family Feud (USA)</span><span class="release-base-subcard-spec">Headered iNES (<code>.nes</code>)</span></div><div class="release-base-subcard-hashes"><span>CRC32: <code>e985fe6c</code></span><span>SHA-1: <code>c346f0df6332e288fb4216ba320b2a6b91699668</code></span><span>SHA-256: <code>a36c35369e58ceda939a45393587cb5ce5cb0e352de0ee158625eaeea0dff904</code></span></div></div><div class="release-game-actions"><span class="release-dl-btn is-pending" aria-disabled="true" title="Pending upload: feud-b80.bps"><span class="release-dl-title">.bps (feud-b80.bps)</span><span class="release-dl-meta">755 KB &middot; NES 2.0 Mapper 176</span></span><span class="release-dl-btn is-pending" aria-disabled="true" title="Pending upload: feud-compat-b87.bps"><span class="release-dl-title">Compat .bps (feud-compat-b87.bps)</span><span class="release-dl-meta">495 KB &middot; Mapper 4 (MMC3)</span></span><button type="button" class="release-explore-btn" data-jump-tab="sub-feud">View Showcase &rarr;</button></div></div>
+<div class="release-game-row"><img class="release-game-thumb" src="previews/titles/waldo_modded_title.png" alt="There&#x27;s Barba! title screen" width="256" height="240" loading="lazy"><div class="release-game-info"><div class="release-game-head"><strong>There&#x27;s Barba!</strong></div><p class="release-game-changes">Replaces Waldo with Barba across the postcard title, Wyrmling Skill Select cursor, fleeing and shouting crowds, The Subway maze (Barba, Link &amp; Flame), and the Rocket Slots Moon ending. Completing it unlocks Barba&#x27;s Waldo Hat &amp; Glasses in Zelda II.</p></div><div class="release-base-subcard"><div class="release-base-subcard-head"><strong>Base ROM Verification</strong><span class="release-base-subcard-rom">Where&#x27;s Waldo? (USA)</span><span class="release-base-subcard-spec">Headered iNES (<code>.nes</code>)</span></div><div class="release-base-subcard-hashes"><span>CRC32: <code>e9d532af</code></span><span>SHA-1: <code>caae9aa835c70d5ee3a376d9dcc461eb039a5df0</code></span><span>SHA-256: <code>b0f637d804eeaf86946783323ed48e6a46617fc6190db30eb9ae4a83603bc305</code></span></div></div><div class="release-game-actions"><span class="release-dl-btn is-pending" aria-disabled="true" title="Pending upload: waldo-b76.bps"><span class="release-dl-title">.bps (waldo-b76.bps)</span><span class="release-dl-meta">401 KB &middot; NES 2.0 Mapper 176</span></span><span class="release-dl-btn is-pending" aria-disabled="true" title="Pending upload: waldo-compat-b75.bps"><span class="release-dl-title">Compat .bps (waldo-compat-b75.bps)</span><span class="release-dl-meta">401 KB &middot; Mapper 4 (MMC3)</span></span><button type="button" class="release-explore-btn" data-jump-tab="sub-waldo">View Showcase &rarr;</button></div></div>
+<div class="release-game-row"><img class="release-game-thumb" src="previews/titles/feud_modded_s1.png" alt="Barba&#x27;s Beef title screen" width="256" height="240" loading="lazy"><div class="release-game-info"><div class="release-game-head"><strong>Barba&#x27;s Beef</strong></div><p class="release-game-changes">Barba variants square off against Zelda II bosses, enemies, and villagers across randomized stage lineups, Z2 survey questions, ordinal FIRST–FIFTH FEUD floor banners, and Fast Money.</p></div><div class="release-base-subcard"><div class="release-base-subcard-head"><strong>Base ROM Verification</strong><span class="release-base-subcard-rom">Family Feud (USA)</span><span class="release-base-subcard-spec">Headered iNES (<code>.nes</code>)</span></div><div class="release-base-subcard-hashes"><span>CRC32: <code>e985fe6c</code></span><span>SHA-1: <code>c346f0df6332e288fb4216ba320b2a6b91699668</code></span><span>SHA-256: <code>a36c35369e58ceda939a45393587cb5ce5cb0e352de0ee158625eaeea0dff904</code></span></div></div><div class="release-game-actions"><span class="release-dl-btn is-pending" aria-disabled="true" title="Pending upload: feud-b91.bps"><span class="release-dl-title">.bps (feud-b91.bps)</span><span class="release-dl-meta">755 KB &middot; NES 2.0 Mapper 176</span></span><span class="release-dl-btn is-pending" aria-disabled="true" title="Pending upload: feud-compat-b89.bps"><span class="release-dl-title">Compat .bps (feud-compat-b89.bps)</span><span class="release-dl-meta">495 KB &middot; Mapper 4 (MMC3)</span></span><button type="button" class="release-explore-btn" data-jump-tab="sub-feud">View Showcase &rarr;</button></div></div>
 <div class="release-game-row"><img class="release-game-thumb" src="previews/titles/dk_modded_title.png" alt="Barba Kong title screen" width="256" height="240" loading="lazy"><div class="release-game-info"><div class="release-game-head"><strong>Barba Kong</strong></div><p class="release-game-changes">Lil&#x27; Barba climbs construction girders to rescue Princess Zelda from Big Bad Link, wielding Flame Fury dragon breath against Z2 Shields, Bombs, and Bubbles. Completing it unlocks Barba&#x27;s Red Necktie in Zelda II.</p></div><div class="release-base-subcard"><div class="release-base-subcard-head"><strong>Base ROM Verification</strong><span class="release-base-subcard-rom">Donkey Kong (USA / Rev A)</span><span class="release-base-subcard-spec">Headered iNES (<code>.nes</code>)</span></div><div class="release-base-subcard-hashes"><span>CRC32: <code>e40b593b</code></span><span>SHA-1: <code>d8dfacbfec34cdc871d73c901811551fe1706923</code></span><span>SHA-256: <code>f9f026fd3560eeb03be9f6d1efa329b4c71d562caf06d4a5a691e5342f8da8e6</code></span></div></div><div class="release-game-actions"><span class="release-dl-btn is-pending" aria-disabled="true" title="Pending upload: dk-b36.bps"><span class="release-dl-title">.bps (dk-b36.bps)</span><span class="release-dl-meta">287 KB &middot; NES 2.0 Mapper 176</span></span><span class="release-dl-btn is-pending" aria-disabled="true" title="Pending upload: dk-compat-b37.bps"><span class="release-dl-title">Compat .bps (dk-compat-b37.bps)</span><span class="release-dl-meta">287 KB &middot; Mapper 4 (MMC3)</span></span><button type="button" class="release-explore-btn" data-jump-tab="sub-dk">View Showcase &rarr;</button></div></div>
-<div class="release-game-row"><img class="release-game-thumb" src="previews/titles/duck_modded_title.png" alt="Barba&#x27;s Hunt title screen" width="256" height="240" loading="lazy"><div class="release-game-info"><div class="release-game-head"><strong>Barba&#x27;s Hunt</strong></div><p class="release-game-changes">Zelda II forest, grass, and desert biomes replace the meadow while flying villagers, Fokka, Octoroks, and Moas take flight—plus smooth D-pad fireball bursts, Barba P-Bag catches, and Villainous Link laughs.</p></div><div class="release-base-subcard"><div class="release-base-subcard-head"><strong>Base ROM Verification</strong><span class="release-base-subcard-rom">Duck Hunt (World)</span><span class="release-base-subcard-spec">Headered iNES (<code>.nes</code>)</span></div><div class="release-base-subcard-hashes"><span>CRC32: <code>4644085e</code></span><span>SHA-1: <code>8e18068823635a115e2fc0925ff3bda209ec6a42</code></span><span>SHA-256: <code>ca0d31e6f3aa70204fa5af67803c6533851a28fa48a133e15d772d3667fa675a</code></span></div></div><div class="release-game-actions"><span class="release-dl-btn is-pending" aria-disabled="true" title="Pending upload: duck-b30.bps"><span class="release-dl-title">.bps (duck-b30.bps)</span><span class="release-dl-meta">320 KB &middot; NES 2.0 Mapper 176</span></span><span class="release-dl-btn is-pending" aria-disabled="true" title="Pending upload: duck-compat-b44.bps"><span class="release-dl-title">Compat .bps (duck-compat-b44.bps)</span><span class="release-dl-meta">320 KB &middot; Mapper 4 (MMC3)</span></span><button type="button" class="release-explore-btn" data-jump-tab="sub-duck">View Showcase &rarr;</button></div></div>
-<div class="release-game-row"><img class="release-game-thumb" src="previews/titles/wheel_modded_s2.png" alt="Wheel of Barba title screen" width="256" height="240" loading="lazy"><div class="release-game-info"><div class="release-game-head"><strong>Wheel of Barba</strong></div><p class="release-game-changes">Full-body Barba hosts against Dark Link across Zelda II trivia puzzles, with custom Hyrule Palace Studios credits and 6 Zelda II bonus prizes.</p></div><div class="release-base-subcard"><div class="release-base-subcard-head"><strong>Base ROM Verification</strong><span class="release-base-subcard-rom">Wheel of Fortune (USA)</span><span class="release-base-subcard-spec">Headered iNES (<code>.nes</code>)</span></div><div class="release-base-subcard-hashes"><span>CRC32: <code>f0359ee1</code></span><span>SHA-1: <code>cbe5eaaf9a37c7f6e1e7dfcb79c48a50dee815d9</code></span><span>SHA-256: <code>6bc57133445291f69874af4b7539b96906369a3c50e50512985b43147fbe1e17</code></span></div></div><div class="release-game-actions"><span class="release-dl-btn is-pending" aria-disabled="true" title="Pending upload: wheel-b58.bps"><span class="release-dl-title">.bps (wheel-b58.bps)</span><span class="release-dl-meta">1017 KB &middot; NES 2.0 Mapper 176</span></span><span class="release-dl-btn is-pending" aria-disabled="true" title="Pending upload: wheel-compat-b64.bps"><span class="release-dl-title">Compat .bps (wheel-compat-b64.bps)</span><span class="release-dl-meta">186 KB &middot; Mapper 4 (MMC3)</span></span><button type="button" class="release-explore-btn" data-jump-tab="sub-wheel">View Showcase &rarr;</button></div></div>
+<div class="release-game-row"><img class="release-game-thumb" src="previews/titles/duck_modded_title.png" alt="Barba&#x27;s Hunt title screen" width="256" height="240" loading="lazy"><div class="release-game-info"><div class="release-game-head"><strong>Barba&#x27;s Hunt</strong></div><p class="release-game-changes">Zelda II forest, grass, and desert biomes replace the meadow while flying villagers, Fokka, Octoroks, and Moas take flight—plus smooth D-pad fireball bursts, Barba P-Bag catches, and Villainous Link laughs.</p></div><div class="release-base-subcard"><div class="release-base-subcard-head"><strong>Base ROM Verification</strong><span class="release-base-subcard-rom">Duck Hunt (World)</span><span class="release-base-subcard-spec">Headered iNES (<code>.nes</code>)</span></div><div class="release-base-subcard-hashes"><span>CRC32: <code>4644085e</code></span><span>SHA-1: <code>8e18068823635a115e2fc0925ff3bda209ec6a42</code></span><span>SHA-256: <code>ca0d31e6f3aa70204fa5af67803c6533851a28fa48a133e15d772d3667fa675a</code></span></div></div><div class="release-game-actions"><span class="release-dl-btn is-pending" aria-disabled="true" title="Pending upload: duck-b45.bps"><span class="release-dl-title">.bps (duck-b45.bps)</span><span class="release-dl-meta">320 KB &middot; NES 2.0 Mapper 176</span></span><span class="release-dl-btn is-pending" aria-disabled="true" title="Pending upload: duck-compat-b46.bps"><span class="release-dl-title">Compat .bps (duck-compat-b46.bps)</span><span class="release-dl-meta">320 KB &middot; Mapper 4 (MMC3)</span></span><button type="button" class="release-explore-btn" data-jump-tab="sub-duck">View Showcase &rarr;</button></div></div>
+<div class="release-game-row"><img class="release-game-thumb" src="previews/titles/wheel_modded_s2.png" alt="Wheel of Barba title screen" width="256" height="240" loading="lazy"><div class="release-game-info"><div class="release-game-head"><strong>Wheel of Barba</strong></div><p class="release-game-changes">Full-body Barba hosts against Dark Link across Zelda II trivia puzzles, with custom Hyrule Palace Studios credits and 6 Zelda II bonus prizes.</p></div><div class="release-base-subcard"><div class="release-base-subcard-head"><strong>Base ROM Verification</strong><span class="release-base-subcard-rom">Wheel of Fortune (USA)</span><span class="release-base-subcard-spec">Headered iNES (<code>.nes</code>)</span></div><div class="release-base-subcard-hashes"><span>CRC32: <code>f0359ee1</code></span><span>SHA-1: <code>cbe5eaaf9a37c7f6e1e7dfcb79c48a50dee815d9</code></span><span>SHA-256: <code>6bc57133445291f69874af4b7539b96906369a3c50e50512985b43147fbe1e17</code></span></div></div><div class="release-game-actions"><span class="release-dl-btn is-pending" aria-disabled="true" title="Pending upload: wheel-b65.bps"><span class="release-dl-title">.bps (wheel-b65.bps)</span><span class="release-dl-meta">1017 KB &middot; NES 2.0 Mapper 176</span></span><span class="release-dl-btn is-pending" aria-disabled="true" title="Pending upload: wheel-compat-b64.bps"><span class="release-dl-title">Compat .bps (wheel-compat-b64.bps)</span><span class="release-dl-meta">186 KB &middot; Mapper 4 (MMC3)</span></span><button type="button" class="release-explore-btn" data-jump-tab="sub-wheel">View Showcase &rarr;</button></div></div>
 </div>
 </section>
 <section class="overview-releases" aria-label="Combined Patch Bundles">
 <h2>Combined Patch Bundles (.zip)</h2>
 <div class="release-zips-grid">
-<div class="release-zip-card"><div><h3>Complete BPS Collection</h3><p>Zelda II: Barba Edition + all standalone subgames (Flagship + MMC3 Compat).</p></div><div class="release-meta"><code>barba-bps-v2.0.0.zip</code> &middot; 11 patches &middot; 949 KB</div><span class="btn-link is-pending" aria-disabled="true" title="Upload release assets to enable direct download" style="align-self:flex-start;">Pending Upload</span></div>
-<div class="release-zip-card"><div><h3>Standalone Subgames</h3><p>All 5 standalone Barba subgame .bps patches (Mapper 176).</p></div><div class="release-meta"><code>barba-subgames-bps-v2.0.0.zip</code> &middot; 5 patches &middot; 493 KB</div><span class="btn-link is-pending" aria-disabled="true" title="Upload release assets to enable direct download" style="align-self:flex-start;">Pending Upload</span></div>
-<div class="release-zip-card"><div><h3>Standalone Subgames (Compat)</h3><p>Universal Mapper 4 / MMC3 compatibility .bps patches for standalone subgames.</p></div><div class="release-meta"><code>barba-compat-bps-v2.0.0.zip</code> &middot; 6 patches &middot; 457 KB</div><span class="btn-link is-pending" aria-disabled="true" title="Upload release assets to enable direct download" style="align-self:flex-start;">Pending Upload</span></div>
+<div class="release-zip-card"><div><h3>Complete BPS Collection</h3><p>Zelda II: Barba Edition + all standalone subgames (Flagship + MMC3 Compat).</p></div><div class="release-meta"><code>barba-bps.zip</code> &middot; 11 patches &middot; 961 KB</div><span class="btn-link is-pending" aria-disabled="true" title="Upload release assets to enable direct download" style="align-self:flex-start;">Pending Upload</span></div>
+<div class="release-zip-card"><div><h3>Standalone Subgames</h3><p>All 5 standalone Barba subgame .bps patches (Mapper 176).</p></div><div class="release-meta"><code>barba-subgames-bps.zip</code> &middot; 5 patches &middot; 494 KB</div><span class="btn-link is-pending" aria-disabled="true" title="Upload release assets to enable direct download" style="align-self:flex-start;">Pending Upload</span></div>
+<div class="release-zip-card"><div><h3>Standalone Subgames (Compat)</h3><p>Universal Mapper 4 / MMC3 compatibility .bps patches for standalone subgames.</p></div><div class="release-meta"><code>barba-compat-bps.zip</code> &middot; 6 patches &middot; 467 KB</div><span class="btn-link is-pending" aria-disabled="true" title="Upload release assets to enable direct download" style="align-self:flex-start;">Pending Upload</span></div>
 </div>
 </section>
 

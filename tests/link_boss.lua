@@ -232,8 +232,7 @@ emu.addEventCallback(function()
                 shakeFrames=shakeFrames+1
                 shakeLeft=shakeLeft or offset<0
                 shakeRight=shakeRight or offset>0
-                matchedBands=matchedBands and math.abs(offset)<=4 and r(0x64D7)==2
-                    and r(0x64DC)==r(0x64DD) and r(0x64E0)==r(0x64E1)
+                matchedBands=matchedBands and math.abs(offset)<=4 and r(0x64D7)==1
                 local pixels=emu.getScreenBuffer()
                 local hudMatches=hudReference~=nil
                 local hudMoves=false
@@ -320,9 +319,8 @@ emu.addEventCallback(function()
         check(not sawFlame,'Lava Link did not spawn Barba flame (04)')
         check(bossStartHp~=nil and bossMinHp<bossStartHp,'Barba fireballs damaged Lava Link')
         check(bossHits>0 and hurtSfx==bossHits,'Link hurt sound once per boss hit (hits '..bossHits..', sounds '..hurtSfx..')')
-        check(lavaIrqCount>0 and lavaIrqMin==207 and lavaIrqMax==207,
-            string.format('lava red-emphasis IRQ stays on scanline 207 during fight (count=%d, min=%d, max=%d)',
-                lavaIrqCount,lavaIrqMin,lavaIrqMax))
+        check(lavaIrqCount==0,
+            string.format('lava red-emphasis IRQ removed (count=%d)', lavaIrqCount))
         report:write('RESULT '..(errors==0 and 'PASS' or 'FAIL')..'\n')
         report:close()
         stopScenario(errors==0 and 0 or 1)

@@ -100,7 +100,7 @@ emu.addEventCallback(function()
         end
     elseif phase == 'fury_check' then
         local pf = frame - phaseStart
-        if pf >= 150 and pf < 160 then
+        if pf >= 100 and pf < 110 then
             emu.setInput({left = true}, 0)
         else
             emu.setInput({}, 0)
@@ -222,14 +222,14 @@ emu.addEventCallback(function()
                 local vy = read(base + 4)
                 local sx = vx >= 128 and vx - 256 or vx
                 local sy = vy >= 128 and vy - 256 or vy
-                if pf < 150 and facing == 1 then
+                if pf < 100 and facing == 1 then
                     furyTotalShots = furyTotalShots + 1
                     if sy == 0 and sx == 3 then furyStraightShots = furyStraightShots + 1 end
                     if sx < 0 then furyBackwardRight = furyBackwardRight + 1 end
                     if sy < 0 then furyUpSeen = true end
                     if sy == 0 then furyFwdSeen = true end
                     if sy > 0 then furyDownSeen = true end
-                elseif pf >= 165 and facing ~= 1 then
+                elseif pf >= 115 and facing ~= 1 then
                     if sx > 0 then furyBackwardLeft = furyBackwardLeft + 1 end
                     if sx < 0 then furyLeftShotSeen = true end
                 end
@@ -298,7 +298,7 @@ emu.addEventCallback(function()
 
     elseif phase == 'fury_check' then
         local pf = frame - phaseStart
-        if pf >= 150 and pf < 160 then
+        if pf >= 100 and pf < 110 then
             emu.setInput({left = true}, 0)
         else
             emu.setInput({}, 0)

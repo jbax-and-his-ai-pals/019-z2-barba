@@ -286,7 +286,38 @@ CopyAndFinishScene6:
     cmp #$02                  ; town dialogue ($074C = 2) keeps Barba on screen
     bne @skip
 @finish:
-    jmp FinishSceneOam6
+    jsr FinishSceneOam6
+.ifdef WALDO_PORTAL
+    lda $0707
+    cmp #$01
+    bne @not_arc_oam
+    lda $056B
+    bne @not_arc_oam
+    lda $0561
+    cmp #$1C
+    beq @tail8
+@not_arc_oam:
+    lda DRAW_FRAME
+    cmp #$51                  ; downstab: SceneTail8 adds the Waldo hat
+    beq @tail8
+.endif
+    lda ARCADE_ACTIVE_LO
+    and #$20
+    beq @skip
+.ifdef WALDO_PORTAL
+@tail8:
+    lda #>(SceneTail8-1)
+    pha
+    lda #<(SceneTail8-1)
+    pha
+.else
+    lda #>(DrawLockReticle8-1)
+    pha
+    lda #<(DrawLockReticle8-1)
+    pha
+.endif
+    lda #$08
+    jmp $FFCC
 @skip:
     rts
 
@@ -622,7 +653,6 @@ IrqSetup6:
 
 ; Palaces ($0707 >= 3):
 ;   31+:   full camX (preserves palace walls, curtains, doors, and bricks; lava animates via R1 CHR)
-;   207+ (when ROOM_HAS_LAVA != 0): warm red emphasis ($2001 bit 5) over the bottom lava rows (no X wobble)
 @palace_setup:
     lda IS_CLOUD_ROOM
     bne :+
@@ -631,7 +661,7 @@ IrqSetup6:
     jsr UpdateLavaRoomFlag6
     jsr FullCamx6
     jsr ShakeLavaCamera6
-    jmp LavaHazeSetup6
+    jmp CheckDarkBarbaLetterbox6
 
 FullCamx6:
     lda $FD
@@ -1268,7 +1298,7 @@ DrawPalaceClouds6:
     cmp #$03
     bcs :+
     ldx #$21                    ; town: behind BG + palette 1
-    ldy #$89                    ; town: left=$89, mid=$8B, right=$8D
+    ldy #$8D                    ; town: left=$8D, mid=$8F, right=$91 ($8C/$8E/$90)
 :
     sty $03
     iny
@@ -1426,19 +1456,48 @@ DrawPalaceClouds6:
     .byte 72,  80, 1            ; (X=336, Y=73)
     .byte 0
 
-.segment "BANK6_HAZE"
-
 ; DECOY countdown digit: DrawDecoy8 queues a one-shot R4 bank (a digit variant
 ; while the digit shows, the area's normal bank once it hides). Apply it in
 ; VBlank alongside the OAM it was chosen for, then fall into the scenery swaps
 ; (towns still set their own R4 there).
 DecoyChrApply6:
     lda DECOY_R4_WANT
-    beq UpdateSceneryChr6
+    beq @to_scenery
+    ldy $0736
+    cpy #$0B
+    bne @clear_decoy_r4
     ldx #$04
     jsr WriteChrReg6
     lda #$00
     sta DECOY_R4_WANT
+    beq @to_scenery
+@clear_decoy_r4:
+    lda #$00
+    sta DECOY_R4_WANT
+    sta DECOY_R4_CUR
+@to_scenery:
+    jmp UpdateSceneryChr6
+
+RestorePauseR4_6:
+    lda $0524
+    beq @done
+    lda DECOY_R4_CUR
+    beq @done
+    lda $076E
+    and #$FE
+    asl
+    asl
+    ora #$02
+    ldx #$04
+    jsr WriteChrReg6
+    lda #$00
+    sta DECOY_R4_CUR
+    sta DECOY_R4_WANT
+@done:
+    rts
+
+.segment "BANK6_HAZE"
+
 ; Encounter water and palace lava share surface patterns $98/$99. Swap R1
 ; during VBlank so bridges, shorelines and walls on the same lines stay still.
 UpdateSceneryChr6:
@@ -1458,6 +1517,7 @@ UpdateSceneryChr6:
     jmp OwFoliageHop6
 @chr_active:
     jsr UpdateCastleFlameChr6
+    jsr RestorePauseR4_6
     lda $0707
     beq @encounter_surfaces
     lda IS_CLOUD_ROOM
@@ -1496,6 +1556,8 @@ UpdateSceneryChr6:
     lda $076E
     and #$FE
     cmp #$08
+    beq SceneryChrBase6
+    cmp #$10                ; Great Palace ($10): no liquid; 176..181 hold Souls R5 / Spell R4
     beq SceneryChrBase6
     cmp #$12                ; Rebonack ($12): no liquid; banks 182-183 hold town R3/R4
     beq SceneryChrBase6
@@ -1656,23 +1718,6 @@ WriteChrReg6:
     rts
 
 .segment "BANK6"
-; Warm red emphasis ($2001 bit 5) over the bottom lava rows (scanline 207+)
-; without altering X scroll so adjacent bricks and ledges stay rock-solid.
-LavaHazeSetup6:
-    lda ROOM_HAS_LAVA
-    beq @done
-    lda #207
-    jsr SetDeltaLine6
-    lda IRQ_X
-    sta IRQ_X,y
-    lda IRQ_CTRL
-    sta IRQ_CTRL,y
-    lda $FE
-    ora #$20
-    sta IRQ_MASK,y
-    iny
-@done:
-    jmp CheckDarkBarbaLetterbox6
 .segment "BANK6_PAD"
 ; All three Saria street rooms use the same native town graphics ($076E=$06).
 ; The $7F liquid metatile picks palette 1 as each nametable column is drawn.
@@ -1682,6 +1727,14 @@ TownFoulWaterChr6:
     jsr WriteChrReg6
     dey                     ; Y = $0707 from UpdateSceneryChr6
     bne @not_saria
+.ifdef WALDO_PORTAL
+    lda #>(ArcadeTownChr8 - 1)
+    pha
+    lda #<(ArcadeTownChr8 - 1)
+    pha
+    lda #$08
+    jmp $FFCC
+.else
     lda $056B
     cmp #$02
     bne @not_saria
@@ -1698,6 +1751,7 @@ TownFoulWaterChr6:
     tax
     lda FoulWaterBanks6,x
     jmp SceneryChrWrite6
+.endif
 @not_saria:
     jmp SceneryChrBase6
 

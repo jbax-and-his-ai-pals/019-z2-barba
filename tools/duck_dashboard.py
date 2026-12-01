@@ -620,7 +620,7 @@ def generate_duck_tiles_dashboard(
 
     sprites: list[dict] = []
 
-    # 1. Ported Duck Hunt Flying Enemies (36 enemies across 5 themed R0 banks)
+    # 1. Ported Duck Hunt Flying Enemies (34 enemies across 6 themed R0 banks)
     global_idx = 0
     for r0_id, bank_key, bank_label, specs in art['preview_grids']['villager_banks']:
         for name, pal_idx, f0, f1 in specs:

@@ -32,6 +32,7 @@ Whenever adding a new player transformation or visual accessory to Barba, audit 
 | Screen / Mode / Pose | Where handled | What to check |
 | --- | --- | --- |
 | **Side-view standard (`$0736 == $0B`)** | `BarbaDisplay` (`tall_player.inc`), `FinishBossOam6` | Idle, walk (`walk0/1/2`), jump, fall, `windup`, `attack`, `hurt`, `crouch`, `crouch-attack`, `up` (`$3B` head sits 5 px lower in `$3A/$3C`), and `down` (downstab). |
+| **Downstab (`DRAW_FRAME == $51`)** | `SceneTail8` / `DownstabHat8` (`waldo_portal.inc`), R2 bank 254 | The turned head's tiles (`$4A-$5C`) live in per-area R3, so a head accessory goes into a downstab-only R2 variant instead: remap the OAM tiles (`$4B/$4D` → `$39/$3B`), add the trailing tip `$3D`, and raise `DOWNSTAB_HAT_WANT` (`$6759`) so VBlank maps bank 254 for that exact OAM. Bank 254 reuses the look-up pairs `$38/$3A/$3C`; Dark Barba draws those, so it is skipped in the Great Palace. |
 | **Villager shouts** | `ShoutOamPriority6` (`scanline_irq.inc`) | Swaps Barba's center head from `$654C` to `$6500`. Any OAM overlay must check `$654C`, `$6500`, and `$650C` (crouch) and scan forward from `$20` so shouts never drop the accessory. |
 | **Corridor crouch** | `BarbaCorridorCrouch` (`tall_player.inc`) | Head sits in `$650C` instead of `$654C`. |
 | **Item pickup / Gem / Lava Link roars** | `palace_roar.inc`, `sampled_roar.inc`, `ShakeLavaOam6` | Uses `pose 8` (`$3B` upturned head). `ShakeLavaOam6` shifts `$6500` X before `FinishSceneOam6`, so overlays reading `$6503,y` shake in sync automatically. |

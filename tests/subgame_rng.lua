@@ -23,9 +23,9 @@ end
 
 -- Cases: dk twice (to verify re-entry changes RNG), plus waldo inside Barba's Arcade ($1C).
 local cases = {
-    {id='dk_1',     town=0, room=0x1C, page=1, x=0x20, nmi=0x7840},
-    {id='dk_2',     town=0, room=0x1C, page=1, x=0x20, nmi=0x7840, reuse=true},
-    {id='waldo',    town=0, room=0x1C, page=0, x=0x50, nmi=0xF8FB},
+    {id='dk_1',     town=0, room=0x1C, page=1, x=0xC0, nmi=0x7840},
+    {id='dk_2',     town=0, room=0x1C, page=1, x=0xC0, nmi=0x7840, reuse=true},
+    {id='waldo',    town=0, room=0x1C, page=0, x=0x68, nmi=0xF8FB},
 }
 
 local frame = 0

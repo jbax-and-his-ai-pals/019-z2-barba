@@ -271,21 +271,34 @@ Launch **play/cmd/Test Fireballs.cmd** (`./tools/launch.ps1 -NoRebuild -TestPack
 | F9 | Palace 2 crowded corridor | 5-shot volley load governor and multi-target fireball hits. |
 | F10 | Great Palace approach | Full volleys, `INFERNO`, `METEOR`, and `HEAVY` against late-game enemies. |
 
+### barrel
+
+Launch `play/cmd/zelda 2 - barrel spell.cmd`. Both checkpoints have BARREL selected and face right. Press Space to cast.
+
+| Slot | Checkpoint | What to watch |
+|---|---|---|
+| F1 | Palace 2 dry step-down (room `$17`, page 1) | The barrel drops off the shelf onto the lower floor. The first three rebounds peak at 10, 8, and 4 pixels above the floor. |
+| F2 | Palace 6 ledge over lava (room `$33`, page 0) | The barrel rolls off the ledge, splashes, bobs, and sinks. |
+
 ### lock
 
 Launch **play/cmd/zelda 2 - lock spell.cmd** (`./tools/launch.ps1 -NoRebuild -TestPack -CheckpointSet lock`). Every checkpoint has `LOCK` selected and all spells, so press Space to cast. `tests/lock_target.lua` runs the same 10 rooms headless.
 
+The crosshair is white inside a dark outline. Blue and purple targets get a red outline, and every other target gets a dark blue or black one.
+
+Once LOCK has a target, tap Space again to cycle through eligible on-screen enemies for free. A manually selected enemy stays locked until you cycle again or it becomes ineligible, at which point LOCK resumes picking the closest enemy.
+
 | Key | Where | What to look for |
 | --- | --- | --- |
 | F1 | Palace 2 crowded corridor | Crosshair on the nearest enemy, never on the ceiling drip that spawns Bots. |
-| F2 | Palace 5 two-Mago room | Crosshair moves to whichever Mago is closer; the ceiling spawner is never targeted. |
+| F2 | Palace 5 two-Mago room | Cast LOCK and wait for both Magos to be on screen. Tap Space to swap between them. The ceiling spawner is skipped. |
 | F3 | Palace 6 Wizzrobe hall | Walk back and forth: the nearer enemy takes the lock within about half a second. |
-| F4 | Palace 3 Ironknuckles | Walk left until the Ironknuckle leaves the screen: the lock leaves it at once. |
-| F5 | Great Palace corridor | The crosshair is only ever on an on-screen enemy; with none in view, shots fly straight. |
-| F6 | Palace 6 lava ledge | Only a drip and a bubble: no crosshair, straight shots. |
+| F4 | Palace 3 Ironknuckles | Cast and breathe from the front. Shots clang on a raised shield and land when it leaves an opening. Walk left until the Ironknuckle leaves the screen to see the reticle release. |
+| F5 | Great Palace bubble corridor | Cast and breathe at the small bubbles. The crosshair tracks an on-screen target as you move. |
+| F6 | Palace 6 lava ledge | Cast from the ledge. Watch the crosshair stay centered as the bubble passes above Barba, then breathe to see the shots follow it. |
 | F7 | West Hyrule water bridge | Bago Bagos are locked only while on screen; the water spawner never is. |
 | F8 | Valley of Death wall ledges | Shots home in on the nearest high-ledge Lizalfos. |
-| F9 | Old Kasuto Moa street | The crosshair follows the nearest Moa. |
+| F9 | Old Kasuto Moa street | The crosshair stays centered over the nearest Moa, with both halves visible over its sprite. |
 | F10 | Rauru town street | Villagers are never targets: no crosshair, straight shots. |
 
 ### items
@@ -307,20 +320,20 @@ Launch **play/cmd/zelda 2 - key items.cmd** (`./tools/launch.ps1 -NoRebuild -Tes
 
 ### spells
 
-Launch **play/cmd/Test All Spells.cmd** (`./tools/launch.ps1 -NoRebuild -TestPack -CheckpointSet spells`) for 10 tailored rooms (F1–F10) with all 18 spells (8 Hyrule + 10 Arcade), all 8 key items, and Magic-8/Life-8 meters. Each slot pre-selects a fitting spell (press **Space** to cast immediately, or **Enter** to pick another):
+Launch **play/cmd/zelda 2 - all spells.cmd** (`./tools/launch.ps1 -NoRebuild -TestPack -CheckpointSet spells`) for 10 tailored rooms (F1–F10) with all 18 spells (8 Hyrule + 10 Arcade), all 8 key items, and Magic-8/Life-8 meters. Each slot pre-selects a fitting spell (press **Space** to cast immediately, or **Enter** to pick another).
 
 | Key | Where | Pre-selected | Look for |
 | --- | --- | --- | --- |
-| F1 | Palace 2 Green Palace (world 3, room $14, entry 1) | `BARREL` | Inspect the 2-column pause menu over green bricks, or cast `BARREL`, `BLADE`, `STAR`, or `METEOR` down the crowded corridor. |
+| F1 | Palace 2 Green Palace (world 3, room $14, entry 1) | `BARREL` | Select `DECOY`, cast on the floor near the Bots, and step aside. Nearby ground enemies should take damage when the countdown hits zero. You can also inspect the 2-column menu or try `BARREL`, `BLADE`, `STAR`, or `METEOR` in the corridor. |
 | F2 | Palace 3 Ironknuckles (world 4, room $0D, entry 1) | `HEAVY` | Test `HEAVY` (2× damage + shield bypass), `AXE`, `DECOY`, or `BLADE` against Ironknuckles and breakable blocks. |
-| F3 | Palace 6 lava ledge (world 4, room $33, entry 0) | `WYRMLNG` | Cast `WYRMLNG` to fly over the lava, or `JUMP` to leap the gap. |
+| F3 | Palace 6 lava ledge (world 4, room $33, entry 0) | `WYRMLNG` | Select `DECOY` and cast once on the ledge, then reload and cast while standing in the lava. Step aside after each cast. Both blasts should start at the decoy's chest, with the lava blast spreading upward and sideways. Watch Barba and the submerged decoy as a bubble rises through their torso rows. |
 | F4 | Palace 5 two-Mago room (world 3, room $3E, entry 0) | `CLOCK` | Freeze both teleporting Magos with `CLOCK`, or switch to `LOCK` for homing fireballs. |
 | F5 | Carock boss room (world 4, room $1C, entry 0) | `REFLECT` | Cast `REFLECT` and walk right to bounce Carock's bolts back, or test `SCALES` / `HEAVY`. |
 | F6 | Palace 6 Wizzrobe hall (world 4, room $3C, entry 1) | `LOCK` | Track the phasing Wizzrobe with `LOCK`, or cast `DOUBLE` for 2× XP. |
 | F7 | Old Kasuto Moa street (world 2, room $15, entry 1) | `INFERNO` | Clear the swarming Moas with `INFERNO`, or test `STAR`, `AXE`, `DOUBLE`, and `LUCKY`. |
 | F8 | Palace 1 low-HP approach (world 3, room $0C, entry 0) | `LIFE` | Starts at low health (~2.5 hearts): cast `LIFE` to heal, or test `SCALES` and `LUCKY` ahead. |
 | F9 | Great Palace Thunderbird (world 5, room $35, entry 0) | `METEOR` | Cast `METEOR` and walk right to fight Thunderbird, or test `INFERNO`, `AXE`, and `SPELL`. |
-| F10 | Rauru town street (world 1, room $00, entry 1) | `DECOY` | Cast `DECOY` in town, `JUMP` onto roofs, or test `SPELL`, `METEOR`, and `INFERNO` around villagers. |
+| F10 | Rauru town street (world 1, room $00, entry 1) | `DECOY` | Press **Space**, step aside, and watch the countdown above the full Waldo Hat. Listen for the sharp blast and fading rumble at zero. Reload and face the other way to check the mirrored hat. |
 
 ### palaces
 
@@ -373,7 +386,7 @@ itself (no door to walk through) with that boss's pre-boss loadout. Reload the k
 
 ### 2.0 Hardening Scenario Sets (`overworld`, `town_npcs`, `gear`, `arcade_hub`)
 
-- **Overworld & Terrain (`play/cmd/zelda 2 - overworld & terrain.cmd`, `overworld`):** F1 Hidden Kasuto forest burn, F2 West Hyrule swamp submerge (`GEOMETRY` bit 2), F3 West Hyrule graveyard wisps, F4 East Hyrule grass encounter, F5 West Hyrule desert encounter, F6 outside North Castle.
+- **Overworld & Terrain (`play/cmd/zelda 2 - overworld & terrain.cmd`, `overworld`):** F1 Hidden Kasuto forest burn, F2 West Hyrule swamp submerge (`GEOMETRY` bit 2), F3 West Hyrule graveyard wisps, F4 East Hyrule grass encounter, F5 West Hyrule desert encounter, F6 outside North Castle, F7 West Hyrule forest encounter (Moblins and Deelers, all spells; check jar drops and lag while casting, and reload F7 rather than walking out).
 - **Towns & NPCs (`play/cmd/zelda 2 - towns & npcs.cmd`, `town_npcs`):** F1 Rauru entrance sign burn/rotation, F2 Rauru far-west street/door redraw, F3 Rauru Sage basement (`"WAIT."` + 5-box sequence), F4 North Castle Sleeping Zelda (`"OOPS..."`), F5 Rauru healing lady (`$17`) house-opener + heal.
 - **Progression & Gear (`play/cmd/zelda 2 - progression & gear.cmd`, `gear`):** F1 2 XP from `BREATH` level-up, F2 Waldo Hat auto-equip + `Select` Gear Bar toggle, F3 Hockey Mask + deeper DMC roar, F4 Mega Helmet + `BLADE` palette + Necktie + Championship Belt.
 - **Arcade Hub (`play/cmd/zelda 2 - arcade hub.cmd`, `arcade_hub`):** F1 Barba's Arcade fresh file (only *Where's Barba?* lit), F2 Barba's Arcade all 5 booths discovered & cleared (`" CLEAR!"` marquees).

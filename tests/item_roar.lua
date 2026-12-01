@@ -45,7 +45,7 @@ emu.addMemoryCallback(function(_,value)
     end
 end,emu.callbackType.write,0x5EE)
 emu.addMemoryCallback(function(_,value)
-    if loaded and r(0x5EE)==0x8A and value==136 then sampleStarts=sampleStarts+1 end
+    if loaded and r(0x5EE)==0x8A and (value==136 or value==132) then sampleStarts=sampleStarts+1 end
 end,emu.callbackType.write,0x4013)
 emu.addEventCallback(function()
     frame=frame+1

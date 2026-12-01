@@ -49,6 +49,8 @@ DECOY_R4_VARIANTS = {0: 104, 2: 107, 4: 107, 8: 107, 10: 107, 12: 107,
 # Each variant overwrites only this pair: the XP popup '7' glyph, drawn only by
 # 70/700 XP popups (DrawDecoy8 hides the digit while one is on screen).
 DECOY_DIGIT_PAIR = 0xA6
+# WRAM enemy face target (DECOY_TGT_LO/HI in src/arcade_spells.inc, asserted there).
+DECOY_TGT = 0x66FD
 # DECOY parting-pop R4 banks (one per window, mapped only during the 16-frame pop):
 # diagonal shockwave crescent over $A6, left half of the upward arch over $9E.
 # Must match DecoyPopBank8.
@@ -149,6 +151,11 @@ def build(source_path: Path, output: Path, title_roar_wav: Path | None = ROOT/'a
     # Asset compilation emits the tile-index include consumed by ca65. Complete
     # it before assembling so the ROM and renderer always share one layout.
     mapping, graphics, ow, _ = compile_assets(ROOT, source_path)
+    from arcade_booth_art import compile_arcade_booth_art, write_arcade_booths_inc
+    _, _, _arcade_tbl = compile_arcade_booth_art(
+        source[CHR_OFFSET + 7 * 4096 : CHR_OFFSET + 8 * 4096]
+    )
+    write_arcade_booths_inc(_arcade_tbl)
     labels = assemble(output, bool(title_roar_wav), waldo_portal, boss_meter == 'souls')
     overlay = Overlay(source)
     # FarCall0 identifies the ACTUAL mapped bank without touching the native
@@ -595,8 +602,6 @@ def build(source_path: Path, output: Path, title_roar_wav: Path | None = ROOT/'a
                     "Rauru $01 page 1 enters Barba's Arcade page 0", group='crossover_portals')
         overlay.prg(3, 0x878B, b'\x05', b'\x00',
                     "Barba's Arcade page 0 left exit returns to Rauru $01", group='crossover_portals')
-        overlay.prg(3, 0x878E, b'\x05', b'\x09',
-                    "Barba's Arcade page 3 right exit returns to Rauru $01", group='crossover_portals')
         mini_arcade = labels['MiniArcadeArea'].to_bytes(2, 'little')
         # 4 open town Mini-Arcade houses (Ruto dk, Saria feud, Mido duck, Nabooru wheel)
         for name, door_addr, ddst_addr, ddst_new, dst_room, ap_addr, ap_orig, ep_addr, ep_orig, conn_addr, back_conn in (
@@ -757,10 +762,6 @@ def build(source_path: Path, output: Path, title_roar_wav: Path | None = ROOT/'a
         '00000111',
     )
     barrel_half = encode_tile(barrel_rows[:8]) + encode_tile(barrel_rows[8:])
-    for bank in (0, 2, 4, 8, 10, 12, 16, 18, 20, 22, 24):
-        barrel_off = CHR_OFFSET + bank * 4096 + 0x7E * 16
-        overlay.put(barrel_off, barrel_half, source[barrel_off:barrel_off + 32],
-                    f'CHR {bank:02X}: rolling barrel half at $7E')
     barrel_wobble_rows = (
         '00000111',
         '00011111',
@@ -780,18 +781,31 @@ def build(source_path: Path, output: Path, title_roar_wav: Path | None = ROOT/'a
         '00000111',
     )
     barrel_wobble_half = encode_tile(barrel_wobble_rows[:8]) + encode_tile(barrel_wobble_rows[8:])
-    for bank in (0, 2, 4, 8, 10, 12, 16, 18, 20, 22, 24):
-        barrel_off = CHR_OFFSET + bank * 4096 + 0x80 * 16
-        overlay.put(barrel_off, barrel_wobble_half, source[barrel_off:barrel_off + 32],
-                    f'CHR {bank:02X}: rolling barrel wobble half at $80')
     # LOCK Arcade spell: 8x16 left-half Duck Hunt crosshair at $82 across non-town
     # side-view sprite banks (and $9A in town-only R4 banks 183/229), keeping P-Bag
     # tile $72 intact across all 12 banks.
-    crosshair_half = encode_tile(CROSSHAIR_TILES[0]) + encode_tile(CROSSHAIR_TILES[2])
-    for bank in (0, 2, 4, 8, 10, 12, 16, 18, 20, 22, 24):
-        ch_off = CHR_OFFSET + bank * 4096 + 0x82 * 16
-        overlay.put(ch_off, crosshair_half, source[ch_off:ch_off + 32],
-                    f'CHR {bank:02X}: LOCK Duck Hunt crosshair at $82')
+    # Bold white strokes inside a dark outline (colors 3 and 1), so the reticle
+    # reads on light and dark targets. DrawLockReticle8 picks the palette that
+    # contrasts with the target. The right half is this tile H-flipped.
+    lock_crosshair = (
+        '11111100',
+        '13333100',
+        '13111100',
+        '13100000',
+        '13100000',
+        '11100000',
+        '00000011',
+        '00000013',
+        '00000013',
+        '00000011',
+        '11100000',
+        '13100000',
+        '13100000',
+        '13111100',
+        '13333100',
+        '11111100',
+    )
+    crosshair_half = encode_tile(list(lock_crosshair[:8])) + encode_tile(list(lock_crosshair[8:]))
     # DECOY 3..2..1 countdown digits live only in the R4 variant banks built
     # after all other CHR edits (see DECOY_R4_VARIANTS below); the shared side-view
     # banks keep their flame ($4E-$53) and XP popup ($60, $9C-$A7) tiles.
@@ -843,57 +857,13 @@ def build(source_path: Path, output: Path, title_roar_wav: Path | None = ROOT/'a
         '00000000',
     ])
     glow_chr = cave_glow_top + cave_glow_bot
-    for bank in (0, 2, 4, 6, 8, 10, 12, 16, 18, 20, 22, 24):
-        glow_off = CHR_OFFSET + bank * 4096 + 0x86 * 16
+    for bank in (0, 2, 4, 8, 10, 12, 16, 18, 20, 22, 24):
+        glow_off = CHR_OFFSET + bank * 4096 + 0x78 * 16
         overlay.put(glow_off, glow_chr, source[glow_off:glow_off + 32],
-                    f'CHR {bank:02X}: DOUBLE fireball corner sparks ($86/$87)')
-    # BARREL lava splash: 8x16 erupting crown ($8A, mirrored right half via H-flip)
-    # and staggered molten droplets ($8C) across side-view sprite banks.
-    splash_crown_chr = encode_tile([
-        '00000000',
-        '00300000',
-        '02320000',
-        '01200032',
-        '00000232',
-        '00000120',
-        '00230000',
-        '01232002',
-    ]) + encode_tile([
-        '01232023',
-        '00221232',
-        '00122321',
-        '02322220',
-        '12332210',
-        '12232221',
-        '22222322',
-        '12222222',
-    ])
-    splash_drop_chr = encode_tile([
-        '00000000',
-        '00023000',
-        '00233200',
-        '00122100',
-        '00011000',
-        '00000000',
-        '00200000',
-        '00000000',
-    ]) + encode_tile([
-        '00000000',
-        '00000000',
-        '00002300',
-        '00023200',
-        '00012100',
-        '00001000',
-        '00000000',
-        '00000000',
-    ])
-    for bank in (0, 2, 4, 6, 8, 10, 12, 16, 18, 20, 22, 24):
-        sc_off = CHR_OFFSET + bank * 4096 + 0x8A * 16
-        overlay.put(sc_off, splash_crown_chr, source[sc_off:sc_off + 32],
-                    f'CHR {bank:02X}: BARREL lava splash crown ($8A)')
-        sd_off = CHR_OFFSET + bank * 4096 + 0x8C * 16
-        overlay.put(sd_off, splash_drop_chr, source[sd_off:sd_off + 32],
-                    f'CHR {bank:02X}: BARREL lava splash droplets ($8C)')
+                    f'CHR {bank:02X}: DOUBLE fireball corner sparks ($78/$79)')
+    # BARREL lava splash draws existing art (TickLavaSplash8): the $88 burst debris
+    # as its crown and the $86 DOUBLE sparks above as droplets. It owns no tiles:
+    # $8A/$8C are the native jar and Candle items (see the item-tile guard below).
     # Ending ash tiles ($5E/$62 in CHR 0E only; $62 is Geldarm's head in overworld banks).
     for dst_tile, src_tile in ((0x5E, ASH_TILES[0]), (0x62, ASH_TILES[1])):
         ash_off = CHR_OFFSET + 14*4096 + dst_tile*16
@@ -1553,14 +1523,16 @@ def build(source_path: Path, output: Path, title_roar_wav: Path | None = ROOT/'a
     overlay.prg(1, 0xB234, spells_bank1, expected_spells, 'Bank 1 18-spell & 2-col menu routines')
     hook(0, 0x8CF4, 'ArcadeSideViewInit0', 0x20, '8d 6f 07')
     hook(0, 0x8DC6, 'ArcadeSpellHook0', 0x4C, '0d 24 05')
-    farcall = labels['FarCall0']
-    decoy_target = labels['DecoyTargetX0']
+    # Enemies face DECOY_TGT (X+8 of the DECOY while it is out, else Barba), which
+    # ArcadeTick2 writes once per frame before the enemy loop. A plain WRAM read
+    # replaces the old per-check FarCall0 (~450 cycles per enemy per frame).
     overlay.prg(
         7,
         0xDC93,
-        bytes([0x20, farcall & 255, farcall >> 8,
-               decoy_target & 255, decoy_target >> 8,
-               0xA5, 0x0F, 0x18, 0xEA, 0xEA, 0xEA, 0xEA]),
+        bytes([0xAD, (DECOY_TGT + 1) & 255, (DECOY_TGT + 1) >> 8,   # LDA DECOY_TGT_HI
+               0x85, 0x0E,                                          # STA $0E
+               0xAD, DECOY_TGT & 255, DECOY_TGT >> 8,               # LDA DECOY_TGT_LO
+               0x18, 0xEA, 0xEA, 0xEA]),                            # CLC (SBC below borrows 1, as before)
         bytes.fromhex('a5 4d 69 08 48 a5 3b 69 00 85 0e 68'),
         'Decoy aggro target redirect in $DC91',
     )
@@ -2192,48 +2164,25 @@ def build(source_path: Path, output: Path, title_roar_wav: Path | None = ROOT/'a
             overlay.put(hat_off, sv_hat_tall, source[hat_off:hat_off + 32],
                         f'CHR {bank:02X}: tall Waldo hat + puffball at $5E')
 
-        # Cross-game cosmetic trophy OAM tiles: $78/$7A/$7C in non-town side-view banks,
-        # $4E/$50/$52 in town bank 6 (keeping town $78/$7A/$7C shout glyphs and $F8-$FE Old Woman intact).
-        trophy_tiles = (
-            (0x78, 0x4E, (
-                '..1111..',
-                '.133331.',
-                '.123321.',
-                '11222211',
-                '12222221',
-                '12233221',
-                '.111111.',
-                '00000000',
-            )),
-            (0x7A, 0x50, (
-                '..111...',
-                '.12321..',
-                '..121...',
-                '..121...',
-                '.12221..',
-                '.12221..',
-                '..121...',
-                '...1....',
-            )),
-            (0x7C, 0x52, (
-                '00000000',
-                '.111111.',
-                '11233211',
-                '11222211',
-                '11233211',
-                '.111111.',
-                '00000000',
-                '00000000',
-            )),
+        # Cross-game cosmetic trophy OAM tiles: Red Necktie at $7A in non-town side-view banks
+        # (and $52 in town-only R3 bank 182 so shared CHR 06:$4E/$50 stay vanilla for Ache/Bat).
+        necktie_rows = (
+            '..111...',
+            '.12321..',
+            '..121...',
+            '..121...',
+            '.12221..',
+            '.12221..',
+            '..121...',
+            '...1....',
         )
         blank8 = ('00000000',) * 8
-        for sv_pair, town_pair, rows8 in trophy_tiles:
-            norm_rows = tuple(r.replace('.', '0') for r in rows8)
-            tile_bytes = encode_tile(norm_rows) + encode_tile(blank8)
-            for bank, pair_id in [(b, sv_pair) for b in (0, 2, 4, 8, 10, 12, 16, 18, 20, 22, 24)] + [(6, town_pair)]:
-                t_off = CHR_OFFSET + bank * 4096 + pair_id * 16
-                overlay.put(t_off, tile_bytes, source[t_off:t_off + 32],
-                            f'CHR {bank:02X}: cosmetic trophy tile at ${pair_id:02X}')
+        norm_rows = tuple(r.replace('.', '0') for r in necktie_rows)
+        necktie_bytes = encode_tile(norm_rows) + encode_tile(blank8)
+        for bank in (0, 2, 4, 8, 10, 12, 16, 18, 20, 22, 24):
+            t_off = CHR_OFFSET + bank * 4096 + 0x7A * 16
+            overlay.put(t_off, necktie_bytes, source[t_off:t_off + 32],
+                        f'CHR {bank:02X}: cosmetic trophy tile at $7A')
 
     # R3 banks 214..227 are shimmer variants of the candle flame ($52/$53):
     # 214..220 from 1 KB bank 9 (identical to 41, 49, 57, 73, 81, 97) and
@@ -2303,8 +2252,9 @@ def build(source_path: Path, output: Path, title_roar_wav: Path | None = ROOT/'a
     town_cloud_bank_off = (229 - 128) * 1024
     town_r4_off = CHR_OFFSET + 6 * 4096 + 0x800
     ext_chr[town_cloud_bank_off:town_cloud_bank_off + 1024] = overlay.target[town_r4_off:town_r4_off + 1024]
-    ext_chr[town_cloud_bank_off + 0x08 * 16:town_cloud_bank_off + 0x0E * 16] = cloud_tiles
-    # Smoke puff 8x16 sprite pairs ($8E/$8F, $90/$91, $92/$93) in R4 bank 229.
+    ext_chr[town_cloud_bank_off + 0x0C * 16:town_cloud_bank_off + 0x12 * 16] = cloud_tiles
+    # Smoke puff 8x16 sprite pairs ($92/$93, $B2/$B3, $B4/$B5) in outdoor-only R4 bank 229
+    # so $88/$8A (death puff / Magic Jar) stay vanilla and indoor 183 keeps $B2/$B4 Bot intact.
     smoke_puffs = (
         (
             ('........', '........', '........', '........', '...OO...', '..OOOO..', '..#OO#..', '...##...'),
@@ -2319,8 +2269,8 @@ def build(source_path: Path, output: Path, title_roar_wav: Path | None = ROOT/'a
             ('........', '..##....', '...#....', '........', '........', '........', '........', '........'),
         ),
     )
-    for idx, (top_rows, bot_rows) in enumerate(smoke_puffs):
-        pair_off = town_cloud_bank_off + (0x0E + idx * 2) * 16
+    for pair_id, (top_rows, bot_rows) in zip((0x92, 0xB2, 0xB4), smoke_puffs):
+        pair_off = town_cloud_bank_off + (pair_id - 0x80) * 16
         ext_chr[pair_off:pair_off + 16] = _encode_2bpp(top_rows)
         ext_chr[pair_off + 16:pair_off + 32] = _encode_2bpp(bot_rows)
     # Town-only R3 bank 182 ($40-$7F) and indoor R4 bank 183 ($80-$BF) + outdoor R4 bank 229:
@@ -2343,11 +2293,21 @@ def build(source_path: Path, output: Path, title_roar_wav: Path | None = ROOT/'a
     # LOCK Duck Hunt crosshair at $9A in town-only R4 banks 183 (indoor) and 229 (outdoor).
     ext_chr[town_indoor_r4_off + (0x9A - 0x80) * 16:town_indoor_r4_off + (0x9A - 0x80) * 16 + 32] = crosshair_half
     ext_chr[town_cloud_bank_off + (0x9A - 0x80) * 16:town_cloud_bank_off + (0x9A - 0x80) * 16 + 32] = crosshair_half
-    # BARREL rolling barrel baseline at $68 in town-only R3 bank 182 and wobble at $82 in R4 banks 183/229
-    # so shared CHR bank 6 ($B8 Moa / $82) stays vanilla.
-    ext_chr[town_r3_bank_off + (0x68 - 0x40) * 16:town_r3_bank_off + (0x68 - 0x40) * 16 + 32] = barrel_half
+    # BARREL rolling barrel baseline at $6C and Red Necktie at $52 in town-only R3 bank 182,
+    # and BARREL wobble at $82 in R4 banks 183/229 so shared CHR 06 ($4E/$50 Ache, $68/$6A Wyrmling, $B8 Moa) stays vanilla.
+    ext_chr[town_r3_bank_off + (0x6C - 0x40) * 16:town_r3_bank_off + (0x6C - 0x40) * 16 + 32] = barrel_half
+    if waldo_portal:
+        ext_chr[town_r3_bank_off + (0x52 - 0x40) * 16:town_r3_bank_off + (0x52 - 0x40) * 16 + 32] = necktie_bytes
     ext_chr[town_indoor_r4_off + (0x82 - 0x80) * 16:town_indoor_r4_off + (0x82 - 0x80) * 16 + 32] = barrel_wobble_half
     ext_chr[town_cloud_bank_off + (0x82 - 0x80) * 16:town_cloud_bank_off + (0x82 - 0x80) * 16 + 32] = barrel_wobble_half
+
+    # Barba's Arcade (Rauru $1C) dedicated 2 KB R0 (128/129) and 2 KB R1 (130/131)
+    # cloned from patched Town BG bank 7 so TEXT_GLYPHS ($33/$35) & TOWN_FIRE stay intact.
+    arcade_r0, arcade_r1, _ = compile_arcade_booth_art(
+        bytes(overlay.target[CHR_OFFSET + 7 * 4096 : CHR_OFFSET + 8 * 4096])
+    )
+    ext_chr[0:2048] = arcade_r0
+    ext_chr[2048:4096] = arcade_r1
 
     # R0 banks 230, 232, 234, 236 (2 KB each): overworld water/lava ($6E) and swamp ($6F).
     # Grass ($6D) and forest ($68/$6A) animate asynchronously per-tile via CHR 31 R1 ($9E..$AF).
@@ -2394,43 +2354,51 @@ def build(source_path: Path, output: Path, title_roar_wav: Path | None = ROOT/'a
         overlay.put(ow_r1_off + (tid - 0x80) * 16, _shift_ow_tile(0x6D, rs, wrap=True),
                     b'\xFF' * 16, f'Overworld grass R1 variant ${tid:02X}')
 
-    forest_tl_variants = (
-        {0: 1, 1: 1},          # $A4: upper crown shifts right
-        {1: -1, 2: -1},        # $A5: upper canopy shifts left
-        {4: -1, 6: -1},        # $A6: mid/lower leaves shift left
-        {4: 1, 6: 1},          # $A7: mid/lower leaves shift right
-        {0: 1, 1: 1, 4: 1},    # $A8: upper-mid breeze right
-        {2: -1, 3: -1, 6: -1}, # $A9: canopy breeze left
-    )
-    for idx, rs in enumerate(forest_tl_variants):
-        tid = 0xA4 + idx
-        overlay.put(ow_r1_off + (tid - 0x80) * 16, _shift_ow_tile(0x68, rs, wrap=False),
-                    b'\xFF' * 16, f'Overworld forest-TL R1 variant ${tid:02X}')
+    # Forest B7 (Whole-Crown Lean, Rows 0..7, Edge-Kept): shift full 16px TL+TR
+    # crown +1px right across the mid-crown seam while keeping outer col 0 (TL)
+    # and col 7 (TR) silhouette pixels anchored.
+    def _decode_2bpp(tile_bytes: bytes) -> list[list[int]]:
+        rows: list[list[int]] = []
+        for r in range(8):
+            p0, p1 = tile_bytes[r], tile_bytes[8 + r]
+            rows.append([((p0 >> (7 - c)) & 1) | (((p1 >> (7 - c)) & 1) << 1) for c in range(8)])
+        return rows
 
-    def _forest_tr_tile(overrides: dict[int, str], shift_rows: dict[int, int]) -> bytes:
-        base = bytearray(overlay.target[ow_r0_off + 0x6A * 16:ow_r0_off + 0x6B * 16])
-        for row, shift in shift_rows.items():
-            for plane in (0, 8):
-                val = base[plane + row]
-                base[plane + row] = ((val >> shift) if shift > 0 else (val << -shift)) & 0xFF
-        for row, pat in overrides.items():
-            enc = _encode_2bpp((pat,) + ('........',) * 7)
-            base[row] = enc[0]
-            base[8 + row] = enc[8]
-        return bytes(base)
+    def _encode_2bpp_rows(rows: list[list[int]]) -> bytes:
+        out = bytearray(16)
+        for r in range(8):
+            b0 = b1 = 0
+            for c in range(8):
+                v = rows[r][c] & 3
+                b0 = (b0 << 1) | (v & 1)
+                b1 = (b1 << 1) | ((v >> 1) & 1)
+            out[r] = b0
+            out[8 + r] = b1
+        return bytes(out)
 
-    forest_tr_variants = (
-        ({1: 'O..*OOO*', 2: 'OO.*OOO*'}, {}),       # $AA: upper canopy rustle
-        ({3: 'OO..OOO.'}, {4: 1}),                 # $AB: mid-crown leaf shift
-        ({}, {4: 1, 5: -1}),                       # $AC: counter-sway middle leaves
-        ({6: 'OO.OO*O*', 7: 'O..OOO.*'}, {}),      # $AD: lower canopy rustle
-        ({1: 'O..*OOO*', 3: 'OO..OOO.'}, {4: 1}),  # $AE: upper+mid breeze
-        ({2: 'OO.*OOO*', 7: 'O..OOO.*'}, {5: -1}), # $AF: cross-canopy twitch
-    )
-    for idx, (overrides, rs) in enumerate(forest_tr_variants):
-        tid = 0xAA + idx
-        overlay.put(ow_r1_off + (tid - 0x80) * 16, _forest_tr_tile(overrides, rs),
-                    b'\xFF' * 16, f'Overworld forest-TR R1 variant ${tid:02X}')
+    tl_base_rows = _decode_2bpp(overlay.target[ow_r0_off + 0x68 * 16:ow_r0_off + 0x69 * 16])
+    tr_base_rows = _decode_2bpp(overlay.target[ow_r0_off + 0x6A * 16:ow_r0_off + 0x6B * 16])
+    tl_b7_rows: list[list[int]] = []
+    tr_b7_rows: list[list[int]] = []
+    for r in range(8):
+        wide = tl_base_rows[r] + tr_base_rows[r]
+        shifted = [2] + wide[:-1]
+        tl_r = shifted[:8]
+        tr_r = shifted[8:]
+        tl_r[0] = tl_base_rows[r][0]
+        tr_r[7] = tr_base_rows[r][7]
+        tl_b7_rows.append(tl_r)
+        tr_b7_rows.append(tr_r)
+    forest_tl_b7 = _encode_2bpp_rows(tl_b7_rows)
+    forest_tr_b7 = _encode_2bpp_rows(tr_b7_rows)
+
+    for idx in range(6):
+        tid_tl = 0xA4 + idx
+        overlay.put(ow_r1_off + (tid_tl - 0x80) * 16, forest_tl_b7,
+                    b'\xFF' * 16, f'Overworld forest-TL B7 R1 variant ${tid_tl:02X}')
+        tid_tr = 0xAA + idx
+        overlay.put(ow_r1_off + (tid_tr - 0x80) * 16, forest_tr_b7,
+                    b'\xFF' * 16, f'Overworld forest-TR B7 R1 variant ${tid_tr:02X}')
 
     # R0 banks 238, 240, 242, 244 (2 KB each): ripple the open lava and carry
     # the same texture through the original water masks in the forest edge.
@@ -2640,24 +2608,67 @@ def build(source_path: Path, output: Path, title_roar_wav: Path | None = ROOT/'a
     sv_r2[0x1C * 16:0x1E * 16] = encode_tile(sv_hat_front_rows[:8]) + encode_tile(sv_hat_front_rows[8:])
     ext_chr[(155 - 128) * 1024:(156 - 128) * 1024] = sv_r2
 
-    # R2 bank 181 (side-view): Friday the 13th Hockey Mask over Barba's snout/face.
-    # Color 3 = white mask plate, 1 = dark eye/air holes & outline, 2 = red chevrons.
-    sv_hockey_mask = (
-        '..1111111..',
-        '.133233231.',
-        '.131131131.',
-        '1333333331.',
-        '1323131321.',
-        '1333333331.',
-        '.131313131.',
-        '..1111111..',
+    # R2 bank 254 (side-view, downstab only): bank 155 with the look-up head pairs
+    # $38/$3A/$3C (never drawn in pose $51) replaced by hat-painted copies of the
+    # turned downstab head (crown $4A -> $38, eye $4C -> $3A) and the floppy cone
+    # + puffball that trails up from the crown ($3C). The downstab head is the
+    # standing head turned 90 degrees counter-clockwise, so the crown faces forward
+    # (left in this unflipped art). DownstabHat8 (waldo_portal.inc) remaps the
+    # OAM tiles and requests this bank for exactly the frames it draws.
+    ds_hat_crown = (
+        '1111131.',
+        '1111113.',
+        '11113333',
+        '.1133333',
+        '.1133333',
+        '.1113333',
+        '..113333',
+        '..113333',
+        '...13333',
+        '....3333',
+        '.....333',
     )
-    sv_r2_mask = bytearray(overlay.target[CHR_OFFSET:CHR_OFFSET + 1024])
-    _overlay_hat_8x16(sv_r2_mask, (0x02, 0x04), 0, 4, sv_hockey_mask)
-    _overlay_hat_8x16(sv_r2_mask, (0x1C,), 0, 4, tuple(r[:8] for r in sv_hockey_mask))
-    _overlay_hat_8x16(sv_r2_mask, (0x20,), 0, 4, tuple(r[:8] for r in sv_hockey_mask))
-    _overlay_hat_8x16(sv_r2_mask, (0x3A, 0x3C), 1, 9, sv_hockey_mask)
-    ext_chr[(181 - 128) * 1024:(182 - 128) * 1024] = sv_r2_mask
+    ds_hat_tip = (
+        '........',
+        '........',
+        '..11....',
+        '.1111...',
+        '.1111...',
+        '..11....',
+        '...1....',
+        '...13...',
+        '...131..',
+        '..1331..',
+        '..1311..',
+        '.11131..',
+        '.13331..',
+        '.11113..',
+        '.11111..',
+        '1133311.',
+    )
+    # sv_glasses turned 90 degrees counter-clockwise like the head (arm points up).
+    ds_glasses = tuple(''.join(row[len(row) - 1 - x] for row in sv_glasses)
+                       for x in range(len(sv_glasses[0])))
+    ds_r2 = bytearray(sv_r2)
+    for dst, src in ((0x38, 0x4A), (0x3A, 0x4C)):
+        src_off = CHR_OFFSET + src * 16
+        ds_r2[dst * 16:dst * 16 + 32] = overlay.target[src_off:src_off + 32]
+    _overlay_hat_8x16(ds_r2, (0x38,), 0, 0, ds_hat_crown)
+    _overlay_hat_8x16(ds_r2, (0x3A,), 0, 6, ds_glasses)
+    ds_r2[0x3C * 16:0x3E * 16] = (encode_tile(tuple(r.replace('.', '0') for r in ds_hat_tip[:8]))
+                                  + encode_tile(tuple(r.replace('.', '0') for r in ds_hat_tip[8:])))
+    if any(ext_chr[(254 - 128) * 1024:(255 - 128) * 1024]):
+        raise ValueError('CHR bank 254 is already allocated')
+    ext_chr[(254 - 128) * 1024:(255 - 128) * 1024] = ds_r2
+
+    # Dynamic R4 spell banks (132, 133, 181, 255) for BARREL ($8E/$90) and LOCK ($92)
+    # so shared side-view banks keep Acheman ($7C-$83) 100% vanilla.
+    for src_bank, ext_bank in ((0x00, 132), (0x02, 133), (0x10, 181), (0x16, 255)):
+        r4_buf = bytearray(overlay.target[CHR_OFFSET + src_bank * 4096 + 0x800:CHR_OFFSET + src_bank * 4096 + 0xC00])
+        r4_buf[0x0E * 16:0x10 * 16] = barrel_half
+        r4_buf[0x10 * 16:0x12 * 16] = barrel_wobble_half
+        r4_buf[0x12 * 16:0x14 * 16] = crosshair_half
+        ext_chr[(ext_bank - 128) * 1024:(ext_bank - 127) * 1024] = r4_buf
     if boss_meter == 'souls':
         ext_chr[(156 - 128) * 1024:(158 - 128) * 1024] = compile_souls_bar_chr()
         # R5 banks 175-180: odd-bank ($076E+1) sprite pairs ($08..$2E -> $C1..$E7,
@@ -2773,11 +2784,13 @@ def build(source_path: Path, output: Path, title_roar_wav: Path | None = ROOT/'a
                 raise ValueError(f'Patch overwrote town sprite pair CHR {bank:02X}:{pair:02X}')
             if bank == 6 and 0x80 <= pair < 0xC0:
                 for ext_bank in (183, 229):
+                    if ext_bank == 229 and pair in (0xB2, 0xB4):
+                        continue
                     ext_off = CHR_OFFSET + ext_bank * 1024 + (pair - 0x80) * 16
                     if target[ext_off:ext_off+32] != source[offset:offset+32]:
                         raise ValueError(f'Patch overwrote town-only R4 pair CHR {ext_bank}:{pair:02X}')
     for bank, pair in SHOUT_PAIR_SHA256:
-        if bank == 6 and pair != 0x6A:
+        if bank == 6 and pair not in (0x74, 0x76, 0xA8):
             offset = CHR_OFFSET + bank*4096 + pair*16
             if target[offset:offset+32] != source[offset:offset+32]:
                 raise ValueError(f'Patch overwrote shared palace/town pair CHR {bank:02X}:{pair:02X}')
@@ -2785,10 +2798,15 @@ def build(source_path: Path, output: Path, title_roar_wav: Path | None = ROOT/'a
         offset = CHR_OFFSET + bank * 4096 + 0x72 * 16
         if target[offset:offset + 32] != source[offset:offset + 32]:
             raise ValueError(f'Patch overwrote P-Bag pair CHR {bank:02X}:72')
+        # Native item drops ($EE7F table): Key $66, jars $8A, Candle..Magic Key $8C-$9A.
+        for lo, hi in ((0x66, 0x68), (0x8A, 0x9C)):
+            offset = CHR_OFFSET + bank * 4096
+            if target[offset + lo * 16:offset + hi * 16] != source[offset + lo * 16:offset + hi * 16]:
+                raise ValueError(f'Patch overwrote native item tiles CHR {bank:02X}:{lo:02X}-{hi - 1:02X}')
     # Candle/torch flames ($4E-$53) and XP score popup glyphs ($60, $9C-$A7) are
     # drawn by vanilla code in every non-town side-view sprite bank.
     for bank in DECOY_R4_VARIANTS:
-        for lo, hi in ((0x4E, 0x54), (0x60, 0x62), (0x9C, 0xA8)):
+        for lo, hi in ((0x4E, 0x54), (0x60, 0x62), (0x7C, 0x84), (0x86, 0x8A), (0x9C, 0xA8)):
             offset = CHR_OFFSET + bank * 4096
             if target[offset + lo * 16:offset + hi * 16] != source[offset + lo * 16:offset + hi * 16]:
                 raise ValueError(f'Patch overwrote flame/XP glyph tiles CHR {bank:02X}:{lo:02X}-{hi - 1:02X}')

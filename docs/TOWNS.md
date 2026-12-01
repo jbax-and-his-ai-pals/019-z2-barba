@@ -198,7 +198,7 @@ Fireballs no longer delete town buildings. Each live fireball samples the
 street ground (`$50..$5F`, `Y < $C0`) qualify; when a fireball passes through
 sky (`$40`) just above ground (`Y + $10`), the ground metatile below it also
 ignites. Sky `$40`, doorways `$89..$8C`/`$91`, clouds `$C4..$C6`, and sub-street
-rows (`Y >= $C0`) never do. The room's metatile buffer (`$6000+`, which is also
+rows (`Y >= $C0`) never do. `SetScorch725` yields `$0725 = 1` whenever PPU buffer 0 (`$0301`) is non-empty so scroll columns and Arcade/Hyrule marquee signs flush ahead of burn clutter. The room's metatile buffer (`$6000+`, which is also
 its collision) is never written. Instead the hit queues a 2x2 **flame** into the
 nametable through the native PPU buffer (`$0362`, skipped when the buffer is
 past `$28`). In towns, flames stay lit for `SCORCH_TOWN_TIME * 4` = 600 updates

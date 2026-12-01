@@ -49,15 +49,16 @@ NES_PALETTE: list[list[int]] = [
     [160, 214, 228], [160, 162, 160], [0, 0, 0], [0, 0, 0],
 ]
 
-# Authentic Zelda II Overworld BG & Sprite palettes (index 0..3).
+# Authentic Zelda II Overworld BG & Sprite palettes (index 0..3) from prg7.asm $C458.
 OVERWORLD_PALETTES: dict[str, dict[str, Any]] = {
-    "west_foliage": {"label": "West Hyrule Foliage (BG0)", "colors": [0x36, 0x0F, 0x2A, 0x1A]},
-    "east_foliage": {"label": "East Hyrule Foliage (BG0)", "colors": [0x36, 0x0F, 0x29, 0x19]},
-    "water_desert": {"label": "Water & Desert (BG3)", "colors": [0x36, 0x30, 0x27, 0x12]},
-    "mountain_grave": {"label": "Mountain & Graveyard (BG1)", "colors": [0x36, 0x0F, 0x30, 0x17]},
-    "saria_swamp": {"label": "Swamp / Foul Water (BG0)", "colors": [0x36, 0x0F, 0x2A, 0x1A]},
-    "spr0": {"label": "Overworld Sprite Pal 0 (Glint/Ember/Bubble)", "colors": [0x36, 0x16, 0x27, 0x30]},
-    "spr2": {"label": "Overworld Sprite Pal 2 (Water Crest)", "colors": [0x36, 0x30, 0x21, 0x0F]},
+    "west_foliage": {"label": "Overworld Foliage (BG0)", "colors": [0x0F, 0x30, 0x29, 0x19]},
+    "east_foliage": {"label": "East Hyrule Foliage (BG0)", "colors": [0x0F, 0x30, 0x29, 0x19]},
+    "water_desert": {"label": "Water & Desert (BG3)", "colors": [0x0F, 0x30, 0x36, 0x21]},
+    "mountain_grave": {"label": "Mountain & Graveyard (BG1)", "colors": [0x0F, 0x30, 0x28, 0x17]},
+    "road": {"label": "Road (BG2)", "colors": [0x0F, 0x30, 0x28, 0x00]},
+    "saria_swamp": {"label": "Swamp / Foul Water (BG0)", "colors": [0x0F, 0x30, 0x29, 0x19]},
+    "spr0": {"label": "Overworld Sprite Pal 0 (Glint/Ember/Bubble)", "colors": [0x0F, 0x16, 0x27, 0x30]},
+    "spr2": {"label": "Overworld Sprite Pal 2 (Water Crest)", "colors": [0x0F, 0x30, 0x16, 0x0F]},
 }
 
 
@@ -248,11 +249,11 @@ def _build_grass_possibilities(base_flat: list[int], rom_variants: dict[str, lis
             "id": "grass_rom_current",
             "name": "Current ROM (Nametable Swap $9E-$A3)",
             "status": "current",
-            "mechanism": "CHR 31 R1 nametable tile-swap (6 async slots, 12-43f/step, wrap=True)",
+            "mechanism": "CHR 31 R1 nametable tile-swap (5 async slots, 52-67f/step, wrap=True)",
             "pros": "Already wired in ow_foliage.inc; async meadow breeze",
             "notes": "Uses _ror8 wrap=True, which can wrap edge blades across tile seams.",
             "mode": "async_meadow",
-            "frames_per_step": 18,
+            "frames_per_step": 60,
             "tiles": {
                 "base": base_flat,
                 **rom_variants,
@@ -361,6 +362,53 @@ def _build_grass_possibilities(base_flat: list[int], rom_variants: dict[str, lis
             ],
             "sequences": [["base"]],
         },
+        {
+            "id": "grass_tuft_thicken",
+            "name": "Option F: Sparse Tuft Thicken / Slim (1px <-> 2px)",
+            "status": "candidate",
+            "mechanism": "Single 1px grass tuft widens to 2px and slims back to 1px across sparse slots",
+            "pros": "Smallest possible organic pulse; zero edge-wrap or horizontal jitter",
+            "notes": "Each variant widens just one 1x2 blade to 2x2 and returns to base.",
+            "mode": "sparse_meadow",
+            "frames_per_step": 18,
+            "tiles": {
+                "base": base_flat,
+                "thicken_a": _recolor_pixels({(0, 5): 3, (1, 5): 3}),
+                "thicken_b": _recolor_pixels({(2, 3): 3, (3, 3): 3}),
+                "thicken_c": _recolor_pixels({(2, 7): 3, (3, 7): 3}),
+                "thicken_d": _recolor_pixels({(5, 2): 3, (6, 2): 3}),
+            },
+            "sequences": [
+                ["thicken_a", "base"],
+                ["thicken_b", "base"],
+                ["thicken_c", "base"],
+                ["thicken_d", "base"],
+            ],
+        },
+        {
+            "id": "grass_tuft_sway",
+            "name": "Option G: Sparse Tuft Sway (L <-> Center <-> R)",
+            "status": "candidate",
+            "mechanism": "Single grass blade tip sways 1px left, center, 1px right, center",
+            "pros": "Clean individual-blade breeze without shifting the whole tile or wrapping seams",
+            "notes": "Each slot sways one interior blade tip +/-1px around its center.",
+            "mode": "sparse_meadow",
+            "frames_per_step": 15,
+            "tiles": {
+                "base": base_flat,
+                "sway_l1": _recolor_pixels({(2, 2): 2, (2, 1): 3}),
+                "sway_r1": _recolor_pixels({(2, 2): 2, (2, 3): 3}),
+                "sway_l2": _recolor_pixels({(2, 6): 2, (2, 5): 3}),
+                "sway_r2": _recolor_pixels({(2, 6): 2, (2, 7): 3}),
+                "sway_l3": _recolor_pixels({(0, 4): 2, (0, 3): 3}),
+                "sway_r3": _recolor_pixels({(0, 4): 2, (0, 5): 3}),
+            },
+            "sequences": [
+                ["sway_l1", "base", "sway_r1", "base"],
+                ["sway_l2", "base", "sway_r2", "base"],
+                ["sway_l3", "base", "sway_r3", "base"],
+            ],
+        },
     ]
 
 
@@ -394,32 +442,112 @@ def _build_forest_possibilities(
             rows[r_idx][x_idx] = val
         return _rows_to_flat(rows)
 
-    # Option A: Interior-only leaf rustle (preserves outer trunk/crown silhouette)
-    tl_int_a = _recolor_rows(tl_rows, {(3, 4): 2, (4, 3): 2, (5, 4): 2})
-    tl_int_b = _recolor_rows(tl_rows, {(2, 3): 2, (4, 5): 2, (6, 4): 2})
-    tr_int_a = _recolor_rows(tr_rows, {(2, 4): 2, (3, 5): 2, (5, 3): 2})
-    tr_int_b = _recolor_rows(tr_rows, {(1, 5): 2, (4, 4): 2, (6, 4): 2})
+    def _shift_rows_seam(
+        src_tl: list[list[int]],
+        src_tr: list[list[int]],
+        row_shifts: dict[int, int],
+        fill: int = 0,
+    ) -> tuple[list[int], list[int]]:
+        """Shift full 16px (TL+TR) crown rows together so TL col 7 flows across the seam."""
+        tl_out = [list(r) for r in src_tl]
+        tr_out = [list(r) for r in src_tr]
+        for r_idx, sh in row_shifts.items():
+            wide = list(src_tl[r_idx]) + list(src_tr[r_idx])
+            dst = [fill] * 16
+            for x in range(16):
+                nx = x + sh
+                if 0 <= nx < 16:
+                    dst[nx] = wide[x]
+            tl_out[r_idx] = dst[:8]
+            tr_out[r_idx] = dst[8:]
+        return _rows_to_flat(tl_out), _rows_to_flat(tr_out)
 
-    # Option B: Top-crown 1px gentle breeze (top 2 rows only)
+    def _shift_rows_seam_edge_kept(
+        src_tl: list[list[int]],
+        src_tr: list[list[int]],
+        row_shifts: dict[int, int],
+        fill: int = 2,
+    ) -> tuple[list[int], list[int]]:
+        """Shift 16px (TL+TR) rows while keeping outer left/right silhouette columns anchored."""
+        tl_f, tr_f = _shift_rows_seam(src_tl, src_tr, row_shifts, fill=fill)
+        tl_r = _flat_to_rows(tl_f)
+        tr_r = _flat_to_rows(tr_f)
+        for r_idx in row_shifts:
+            tl_r[r_idx][0] = src_tl[r_idx][0]
+            tr_r[r_idx][7] = src_tr[r_idx][7]
+        return _rows_to_flat(tl_r), _rows_to_flat(tr_r)
+
+    # Baseline (Option B): Top-crown 1px gentle breeze (top 2 rows only)
     tl_top = _shift_rows_zero(tl_rows, {0: 1, 1: 1})
     tr_top = _shift_rows_zero(tr_rows, {0: 1, 1: 1})
 
-    # Option C: Dappled sunlight (bright green highlight spots shifting across crown)
-    tl_sun_1 = _recolor_rows(tl_rows, {(1, 2): 2, (1, 3): 2, (2, 2): 2})
-    tl_sun_2 = _recolor_rows(tl_rows, {(4, 4): 2, (5, 4): 2, (5, 5): 2})
-    tr_sun_1 = _recolor_rows(tr_rows, {(1, 5): 2, (2, 5): 2, (2, 6): 2})
-    tr_sun_2 = _recolor_rows(tr_rows, {(4, 3): 2, (4, 4): 2, (5, 3): 2})
+    # B1: Full-Crown Wave (top 2 lead -> rows 0..5 follow)
+    tl_b1_lead, tr_b1_lead = _shift_rows_seam(tl_rows, tr_rows, {0: 1, 1: 1}, fill=0)
+    tl_b1_wave, tr_b1_wave = _shift_rows_seam(tl_rows, tr_rows, {0: 1, 1: 1, 2: 1, 3: 1, 4: 1, 5: 1}, fill=0)
+
+    # B2: Tapered Canopy Lean (rows 0..1 +1px seam + rows 2..5 interior rustle)
+    tl_b2 = _recolor_rows(
+        _flat_to_rows(tl_b1_lead),
+        {(2, 2): 2, (2, 4): 2, (3, 4): 2, (3, 5): 3, (4, 3): 2, (4, 4): 2, (5, 3): 2, (5, 5): 2},
+    )
+    tr_b2 = _recolor_rows(
+        _flat_to_rows(tr_b1_lead),
+        {(2, 4): 2, (2, 6): 3, (3, 5): 2, (4, 2): 2, (4, 4): 2, (5, 3): 2, (5, 4): 2},
+    )
+
+    # B3: Full 8-Row Crown Sway (rows 0..3 +1px seam + rows 4..7 interior ripple)
+    tl_b3_top, tr_b3_top = _shift_rows_seam(tl_rows, tr_rows, {0: 1, 1: 1, 2: 1, 3: 1}, fill=0)
+    tl_b3 = _recolor_rows(
+        _flat_to_rows(tl_b3_top),
+        {(4, 3): 2, (4, 5): 2, (5, 4): 2, (6, 4): 2, (6, 5): 2, (7, 3): 2, (7, 4): 2},
+    )
+    tr_b3 = _recolor_rows(
+        _flat_to_rows(tr_b3_top),
+        {(4, 2): 2, (4, 4): 2, (5, 3): 2, (6, 3): 2, (6, 4): 2, (7, 4): 2, (7, 5): 2},
+    )
+
+    # B4: Deep Pendulum (-1 <-> 0 <-> +1 across rows 0..4)
+    tl_b4_l, tr_b4_l = _shift_rows_seam(tl_rows, tr_rows, {0: -1, 1: -1, 2: -1, 3: -1, 4: -1}, fill=0)
+    tl_b4_r, tr_b4_r = _shift_rows_seam(tl_rows, tr_rows, {0: 1, 1: 1, 2: 1, 3: 1, 4: 1}, fill=0)
+
+    # B5: Rolling Gust Cascade (0..2 -> 2..5 -> 4..7)
+    tl_b5_1, tr_b5_1 = _shift_rows_seam(tl_rows, tr_rows, {0: 1, 1: 1, 2: 1}, fill=0)
+    tl_b5_2, tr_b5_2 = _shift_rows_seam(tl_rows, tr_rows, {2: 1, 3: 1, 4: 1, 5: 1}, fill=0)
+    tl_b5_3, tr_b5_3 = _shift_rows_seam_edge_kept(tl_rows, tr_rows, {4: 1, 5: 1, 6: 1, 7: 1}, fill=2)
+
+    # B6: Top-2 Breeze + Deep Dappled Canopy (rows 0..1 +1px + rows 2..7 2-step sun/shadow)
+    tl_b6_a = _recolor_rows(
+        _flat_to_rows(tl_b1_lead),
+        {(2, 2): 2, (3, 4): 2, (4, 3): 2, (5, 4): 2, (6, 5): 2, (7, 3): 2},
+    )
+    tl_b6_b = _recolor_rows(
+        _flat_to_rows(tl_b1_lead),
+        {(2, 3): 2, (3, 5): 2, (4, 4): 2, (5, 5): 2, (6, 4): 2, (7, 4): 2},
+    )
+    tr_b6_a = _recolor_rows(
+        _flat_to_rows(tr_b1_lead),
+        {(2, 4): 2, (3, 5): 2, (4, 2): 2, (5, 3): 2, (6, 4): 2, (7, 5): 2},
+    )
+    tr_b6_b = _recolor_rows(
+        _flat_to_rows(tr_b1_lead),
+        {(2, 5): 2, (3, 6): 2, (4, 4): 2, (5, 4): 2, (6, 3): 2, (7, 4): 2},
+    )
+
+    # B7: Whole-Crown Gentle Lean (all 8 rows 0..7 +1px seam, outer edges anchored)
+    tl_b7, tr_b7 = _shift_rows_seam_edge_kept(
+        tl_rows, tr_rows, {0: 1, 1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1, 7: 1}, fill=2
+    )
 
     return [
         {
             "id": "forest_rom_current",
             "name": "Current ROM (Nametable Swap $A4-$AF)",
             "status": "current",
-            "mechanism": "CHR 31 R1 nametable swap ($68->$A4..$A9, $6A->$AA..$AF, 6 async slots, 10-32f)",
+            "mechanism": "CHR 31 R1 nametable swap ($68->$A4..$A9, $6A->$AA..$AF, 6 async slots, 26-33f)",
             "pros": "Already wired in ow_foliage.inc; independent per-tree timing",
             "notes": "Only animates top-left ($68) and top-right ($6A); bottom ($69/$6B) stay static.",
             "mode": "async_forest",
-            "frames_per_step": 16,
+            "frames_per_step": 30,
             "base": {"tl": tl_flat, "bl": bl_flat, "tr": tr_flat, "br": br_flat},
             "tl_variants": rom_tl,
             "tr_variants": rom_tr,
@@ -427,27 +555,12 @@ def _build_forest_possibilities(
             "tr_sequences": [["$AA", "$AB", "base"], ["$AC", "$AD", "$AA", "base"], ["$AE", "$AF", "base"]],
         },
         {
-            "id": "forest_interior_rustle",
-            "name": "Option A: Interior Leaf Rustle (Silhouette Locked)",
-            "status": "candidate",
-            "mechanism": "Swaps only interior canopy pixels (2<->3) while outer outline never moves",
-            "pros": "Tree silhouettes stay crisp and rock-solid; zero edge clipping",
-            "notes": "Easy to tune in CHR 31 R1 ($A4-$AF) without touching ow_foliage.inc.",
-            "mode": "async_forest",
-            "frames_per_step": 18,
-            "base": {"tl": tl_flat, "bl": bl_flat, "tr": tr_flat, "br": br_flat},
-            "tl_variants": {"tl_a": tl_int_a, "tl_b": tl_int_b},
-            "tr_variants": {"tr_a": tr_int_a, "tr_b": tr_int_b},
-            "tl_sequences": [["tl_a", "tl_b", "base"], ["tl_b", "base"]],
-            "tr_sequences": [["tr_a", "tr_b", "base"], ["tr_b", "base"]],
-        },
-        {
             "id": "forest_crown_breeze",
-            "name": "Option B: Gentle Top-Crown Breeze",
-            "status": "candidate",
+            "name": "Baseline (Opt B): Gentle Top-Crown Breeze",
+            "status": "baseline",
             "mechanism": "Shifts only top 2 rows of crown 1px right, keeping trunk & sides still",
             "pros": "Clear wind motion without breaking tree-to-tree alignment",
-            "notes": "Simpler 2-frame cadence; less noisy in dense forests.",
+            "notes": "Selected baseline for new forest candidates.",
             "mode": "async_forest",
             "frames_per_step": 22,
             "base": {"tl": tl_flat, "bl": bl_flat, "tr": tr_flat, "br": br_flat},
@@ -457,40 +570,109 @@ def _build_forest_possibilities(
             "tr_sequences": [["tr_top", "base"]],
         },
         {
-            "id": "forest_dappled_sun",
-            "name": "Option C: Dappled Sunlight Shimmer",
+            "id": "forest_b_full_wave",
+            "name": "Option B1: Full-Crown Wave (Rows 0..5)",
             "status": "candidate",
-            "mechanism": "Highlights shift between upper and mid canopy as clouds pass",
-            "pros": "Very atmospheric; pairs naturally with overworld clouds/breeze",
-            "notes": "Zero pixel shifting; pure 2-bit shade cycling on select leaves.",
+            "mechanism": "Top 2 rows lead +1px right, then rows 0..5 lean together across the 16px seam",
+            "pros": "Extends Option B's breeze into the mid-canopy without losing the top-down wind feel",
+            "notes": "2 variants per top tile; rows 6-7 & trunks stay anchored.",
+            "mode": "async_forest",
+            "frames_per_step": 18,
+            "base": {"tl": tl_flat, "bl": bl_flat, "tr": tr_flat, "br": br_flat},
+            "tl_variants": {"lead": tl_b1_lead, "wave": tl_b1_wave},
+            "tr_variants": {"lead": tr_b1_lead, "wave": tr_b1_wave},
+            "tl_sequences": [["lead", "wave", "base"]],
+            "tr_sequences": [["lead", "wave", "base"]],
+        },
+        {
+            "id": "forest_b_tapered_lean",
+            "name": "Option B2: Tapered Canopy Lean (Rows 0..5)",
+            "status": "candidate",
+            "mechanism": "Rows 0..1 shift +1px seam-linked while rows 2..5 rustle interior leaves (2<->3)",
+            "pros": "Top 6 rows all participate without shifting the mid-crown outer silhouette",
+            "notes": "Single variant per top tile; same CHR budget as Option B.",
             "mode": "async_forest",
             "frames_per_step": 20,
             "base": {"tl": tl_flat, "bl": bl_flat, "tr": tr_flat, "br": br_flat},
-            "tl_variants": {"sun1": tl_sun_1, "sun2": tl_sun_2},
-            "tr_variants": {"sun1": tr_sun_1, "sun2": tr_sun_2},
-            "tl_sequences": [["sun1", "sun2", "base"]],
-            "tr_sequences": [["sun1", "sun2", "base"]],
+            "tl_variants": {"tl_b2": tl_b2},
+            "tr_variants": {"tr_b2": tr_b2},
+            "tl_sequences": [["tl_b2", "base"]],
+            "tr_sequences": [["tr_b2", "base"]],
         },
         {
-            "id": "forest_falling_leaf",
-            "name": "Option D: Falling Leaf / Canopy Mote (OAM)",
+            "id": "forest_b_eight_row_sway",
+            "name": "Option B3: Full 8-Row Crown Sway",
             "status": "candidate",
-            "mechanism": "Sparse OAM leaf sprite drifting down from canopy (ow_sparkle.inc)",
-            "pros": "Leaves BG tiles 100% static; matches Desert/Swamp/Mountain particle feel",
-            "notes": "Needs 2 CHR sprite tiles and 1 entry in OwTerrainKind.",
-            "mode": "oam_forest",
-            "frames_per_step": 8,
+            "mechanism": "Rows 0..3 shift +1px seam-linked while rows 4..7 ripple interior foliage",
+            "pros": "Every row of TL & TR moves in one cohesive gust while lower edges stay clean",
+            "notes": "Single variant per top tile; strong canopy presence.",
+            "mode": "async_forest",
+            "frames_per_step": 20,
             "base": {"tl": tl_flat, "bl": bl_flat, "tr": tr_flat, "br": br_flat},
-            "tl_variants": {},
-            "tr_variants": {},
-            "oam_frames": [
-                [0, 0, 2, 0, 0, 0, 0, 0,
-                 0, 2, 3, 2, 0, 0, 0, 0] + [0] * 48,
-                [0, 0, 0, 0, 0, 0, 0, 0,
-                 0, 0, 2, 3, 0, 0, 0, 0] + [0] * 48,
-            ],
-            "tl_sequences": [["base"]],
-            "tr_sequences": [["base"]],
+            "tl_variants": {"tl_b3": tl_b3},
+            "tr_variants": {"tr_b3": tr_b3},
+            "tl_sequences": [["tl_b3", "base"]],
+            "tr_sequences": [["tl_b3", "base"]],
+        },
+        {
+            "id": "forest_b_deep_pendulum",
+            "name": "Option B4: Deep Pendulum (Rows 0..4)",
+            "status": "candidate",
+            "mechanism": "Top 5 crown rows sway -1px left, center, +1px right across the 16px seam",
+            "pros": "Full upper-canopy pendulum motion instead of a thin 2-row cap",
+            "notes": "Uses 2 variants per top tile (4 CHR slots total).",
+            "mode": "async_forest",
+            "frames_per_step": 20,
+            "base": {"tl": tl_flat, "bl": bl_flat, "tr": tr_flat, "br": br_flat},
+            "tl_variants": {"left": tl_b4_l, "right": tl_b4_r},
+            "tr_variants": {"left": tr_b4_l, "right": tr_b4_r},
+            "tl_sequences": [["left", "base", "right", "base"]],
+            "tr_sequences": [["left", "base", "right", "base"]],
+        },
+        {
+            "id": "forest_b_rolling_cascade",
+            "name": "Option B5: Rolling Gust Cascade (0..7)",
+            "status": "candidate",
+            "mechanism": "Wind wave travels down the crown: rows 0..2 -> rows 2..5 -> rows 4..7 -> base",
+            "pros": "Organic top-to-bottom canopy ripple involving all 8 rows sequentially",
+            "notes": "Uses 3 variants per top tile (6 CHR slots, fits existing $A4-$AF budget!).",
+            "mode": "async_forest",
+            "frames_per_step": 14,
+            "base": {"tl": tl_flat, "bl": bl_flat, "tr": tr_flat, "br": br_flat},
+            "tl_variants": {"g1": tl_b5_1, "g2": tl_b5_2, "g3": tl_b5_3},
+            "tr_variants": {"g1": tr_b5_1, "g2": tr_b5_2, "g3": tr_b5_3},
+            "tl_sequences": [["g1", "g2", "g3", "base"]],
+            "tr_sequences": [["g1", "g2", "g3", "base"]],
+        },
+        {
+            "id": "forest_b_deep_dappled",
+            "name": "Option B6: Top-2 Breeze + Deep Dappled Canopy",
+            "status": "candidate",
+            "mechanism": "Rows 0..1 lean +1px while rows 2..7 cycle two dappled-light leaf patterns",
+            "pros": "Full 8-row atmospheric shimmer anchored by Option B's top-2 sway",
+            "notes": "2 variants per top tile; zero mid/lower edge clipping.",
+            "mode": "async_forest",
+            "frames_per_step": 20,
+            "base": {"tl": tl_flat, "bl": bl_flat, "tr": tr_flat, "br": br_flat},
+            "tl_variants": {"s1": tl_b6_a, "s2": tl_b6_b},
+            "tr_variants": {"s1": tr_b6_a, "s2": tr_b6_b},
+            "tl_sequences": [["s1", "s2", "base"]],
+            "tr_sequences": [["s1", "s2", "base"]],
+        },
+        {
+            "id": "forest_b_whole_crown_lean",
+            "name": "Option B7: Whole-Crown Lean (Rows 0..7, Edge-Kept)",
+            "status": "candidate",
+            "mechanism": "All 8 rows of TL+TR shift +1px across the seam while outer left/right edges stay anchored",
+            "pros": "Maximum canopy involvement with rock-solid outer tree silhouettes",
+            "notes": "Single variant per top tile; same CHR budget as Option B.",
+            "mode": "async_forest",
+            "frames_per_step": 22,
+            "base": {"tl": tl_flat, "bl": bl_flat, "tr": tr_flat, "br": br_flat},
+            "tl_variants": {"tl_b7": tl_b7},
+            "tr_variants": {"tr_b7": tr_b7},
+            "tl_sequences": [["tl_b7", "base"]],
+            "tr_sequences": [["tr_b7", "base"]],
         },
     ]
 
@@ -515,6 +697,7 @@ def collect_ow_tiles_data() -> dict[str, Any]:
     swamp_frames = [r0_tile(0x6F, b) for b in water_banks]
 
     desert_base = r0_tile(0x6C)
+    road_tile = r1_tile(0xFE)
     grass_base = r0_tile(0x6D)
     forest_tl = r0_tile(0x68)
     forest_bl = r0_tile(0x69)
@@ -683,11 +866,11 @@ def collect_ow_tiles_data() -> dict[str, Any]:
             "id": "forest",
             "name": "Forest",
             "tile_ids": "$68 TL, $69 BL, $6A TR, $6B BR (Terrain $06)",
-            "status": "iterating",
+            "status": "settled",
             "pal": "west_foliage",
-            "mechanism": "CHR 31 R1 Nametable Swap ($A4-$AF) across 6 async slots (6..11)",
-            "timing": "10..32 frames/step · 3 TL + 3 TR patterns",
-            "notes": "Not settled yet — compare current ROM vs candidate options below.",
+            "mechanism": "CHR 31 R1 Nametable Swap ($A4-$AF) across 6 async slots (5..10)",
+            "timing": "26..33 frames/step (~2 fps) · 3 TL + 3 TR patterns",
+            "notes": "Top canopy tiles ($68/$6A) sway across 6 async slots; bottom trunks stay anchored; settled.",
             "kind": "forest",
             "frames": [forest_tl, forest_bl, forest_tr, forest_br],
             "variants_tl": forest_tl_rom_variants,
@@ -698,11 +881,11 @@ def collect_ow_tiles_data() -> dict[str, Any]:
             "id": "grass",
             "name": "Grass",
             "tile_ids": "$6D (Terrain $05)",
-            "status": "iterating",
+            "status": "settled",
             "pal": "west_foliage",
-            "mechanism": "CHR 31 R1 Nametable Swap ($9E-$A3) across 6 async slots (0..5)",
-            "timing": "12..43 frames/step · 4 patterns",
-            "notes": "Not settled yet — compare current ROM vs candidate options below.",
+            "mechanism": "CHR 31 R1 Nametable Swap ($9E-$A3) across 5 async slots (0..4)",
+            "timing": "52..67 frames/step (~1 fps) · 4 patterns",
+            "notes": "Async meadow breeze across 6 slots with subtle pollen specks; settled.",
             "kind": "grass",
             "frames": [grass_base],
             "variants": grass_rom_variants,
@@ -715,6 +898,7 @@ def collect_ow_tiles_data() -> dict[str, Any]:
         "source": chr_data["source"],
         "nes_palette": NES_PALETTE,
         "palettes": OVERWORLD_PALETTES,
+        "road_tile": road_tile,
         "particles": particles,
         "environments": environments,
         "grass_possibilities": _build_grass_possibilities(grass_base, grass_rom_variants),

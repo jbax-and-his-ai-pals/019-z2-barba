@@ -16,10 +16,21 @@ local phases={
     {name='high shield yields to crouching shot',sh=1,duck=true,ex=156,expectHit=true},
     {name='low shield blocks crouching shot',sh=0,duck=true,ex=156,expectHit=false},
     {name='low shield yields to standing shot',sh=0,duck=false,ex=156,expectHit=true},
+    {name='high shield blocks a LOCK-guided frontal shot',sh=1,ex=156,lock=true,expectHit=false},
+    {name='low shield leaves an opening for a LOCK-guided shot',sh=0,ex=156,lock=true,expectHit=true},
     {name='airborne bank shot kills a Bot behind Barba',sh=1,duck=false,ex=156,bot=97,jump=true},
 }
-local hitSeen,launchY,peakY,fell,botKilled,airSlot,airShotEnded,bankShotHit
+local hitSeen,launchY,peakY,fell,botKilled,airSlot,airShotEnded,bankShotHit,lockClang,lockGuided
 local botSlot=2
+emu.addMemoryCallback(function()
+    local p=phases[phase]
+    local fire=r(0x11)
+    if p and p.lock and emu.getState()['cpu.x']==slot and r(0x668E)==slot+1
+        and r(0x8D+fire)==1 and r(0x7D+fire)==0 and (r(0x5FC+fire)&0xC0)==0xC0 then
+        lockClang=true
+        lockGuided=true
+    end
+end,emu.callbackType.exec,0xE646)
 emu.addMemoryCallback(function()
     if phases[phase] and phases[phase].bot and r(0x0B)==1 and emu.getState()['cpu.x']==botSlot then
         bankShotHit=not airShotEnded and r(0x11)==airSlot and r(0x7D+airSlot)==0xC8
@@ -31,6 +42,7 @@ local function setupPhase()
     local p=phases[phase]
     age=0;hitSeen=false;launchY=nil;peakY=nil;fell=false;botKilled=false
     airSlot=nil;airShotEnded=false;bankShotHit=false
+    lockClang=false;lockGuided=false
     for s=0,5 do if r(0xB6+s)==1 and r(0xA1+s)~=0x02 then w(0xB6+s,0) end end
     w(0xB6+slot,1);w(0xA1+slot,0x18)
     w(0x4E+slot,p.ex);w(0x3C+slot,0);w(0x2A+slot,176)
@@ -39,6 +51,7 @@ local function setupPhase()
     w(0x4D,120);w(0x3B,0);w(0x29,176);w(0x9F,1);w(0x5F,1)
     w(0x76F,0x10);w(0x777,4)
     w(0x8D,0);w(0x8E,0)
+    if p.lock then w(0x6680,0x20);w(0x668E,0) end
     if p.bot then
         w(0xB6+botSlot,1);w(0xA1+botSlot,4);w(0xC2+botSlot,4)
         w(0x4E+botSlot,p.bot);w(0x3C+botSlot,0);w(0x2A+botSlot,160)
@@ -88,6 +101,9 @@ emu.addEventCallback(function()
     w(0x4E+slot,p.ex);w(0x71+slot,0);w(0x0444+slot,p.sh)
     if r(0xC2+slot)<0x10 or r(0xB6+slot)==0 or r(0x040E+slot)>0 then hitSeen=true end
     for fire=0,1 do
+        if p.lock and r(0x668E)==slot+1 and r(0x8D+fire)==1 and r(0x7D+fire)==0 then
+            lockGuided=true
+        end
         if not airSlot and r(0x8D+fire)==1 and r(0x7D+fire)==0x20 and r(0x479)~=0 then airSlot=fire end
         if r(0x8D+fire)==1 and r(0x7D+fire)==0xC8 and (not p.bot or (fire==airSlot and not airShotEnded)) then
             local y=r(0x36+fire)
@@ -103,7 +119,11 @@ emu.addEventCallback(function()
     end
     if age==(p.bot and 75 or 35) then
         local rose=peakY~=nil and peakY<launchY
-        if p.expectHit then
+        if p.lock then
+            check(lockGuided and (p.expectHit and hitSeen or not p.expectHit and lockClang and not hitSeen),
+                p.name..' (guided='..tostring(lockGuided)..', clang='..tostring(lockClang)
+                ..', hp='..r(0xC2+slot)..')')
+        elseif p.expectHit then
             check(hitSeen,p.name..' (hp='..r(0xC2+slot)..')')
         elseif p.bot then
             check(not hitSeen and airSlot~=nil and rose and fell and botKilled,

@@ -52,7 +52,7 @@ end
 local function hasHaloFor(fb)
     for off=0x60,0xFC,4 do
         local hy=r(0x6500+off)
-        if hy<0xF0 and r(0x6501+off)==0x87 and (r(0x6502+off)%64)==0x22 then
+        if hy<0xF0 and r(0x6501+off)==0x79 and (r(0x6502+off)%64)==0x22 then
             local hx=r(0x6503+off)
             if math.abs(hx-fb.x)<=1 and math.abs(hy-fb.y)<=1 then
                 return true

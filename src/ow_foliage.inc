@@ -8,8 +8,8 @@
 ; read-verify-write (~150-230 cycles, finishing well before scanline 261),
 ; while all timer math, RNG, and nametable coordinate staging run after sound.
 
-OW_FOL_SLOTS     = 12
-OW_FOL_GRASS_END = 6
+OW_FOL_SLOTS     = 11
+OW_FOL_GRASS_END = 5
 
 OW_FOL_HI     = $6360   ; 12 bytes: PPU addr hi ($00 = free, else $20..$23/$28..$2B)
 OW_FOL_LO     = $636C   ; 12 bytes: PPU addr lo
@@ -59,25 +59,32 @@ OwFolNextRng2:
     eor $12
     rts
 
-; Pick independent randomized duration in A for slot X (grass vs forest).
+; Pick step duration in A for slot X (grass ~1fps, forest ~2fps).
 OwFolPickTimer2:
     jsr OwFolNextRng2
     cpx #OW_FOL_GRASS_END
     bcc @grass_tmr
-    eor $051B
-    and #$0F
-    sta OW_FOL_TMP2
-    jsr OwFolNextRng2
     and #$07
     clc
-    adc OW_FOL_TMP2
-    adc #10                 ; forest: 10..32 frames per step
+    adc #26                 ; forest: 26..33 frames per step (~2 fps)
     rts
 @grass_tmr:
-    eor $051C
-    and #$1F
+    and #$0F
     clc
-    adc #12                 ; grass: 12..43 frames per step
+    adc #52                 ; grass: 52..67 frames per step (~1 fps)
+    rts
+
+OwFolSetTimer2:
+    cpx #OW_FOL_GRASS_END
+    bcc @diag
+    lda OW_FOL_Q_LO
+    and #$07
+    asl
+    sta OW_FOL_TMP2
+@diag:
+    jsr OwFolPickTimer2
+    adc OW_FOL_TMP2
+    sta OW_FOL_TMR,x
     rts
 
 OwFolSetAddr2:
@@ -222,8 +229,7 @@ OwFolHandleResult2:
     lda FolSeqTiles,y
     beq @res_slot_drop
     sta OW_FOL_TILE,x
-    jsr OwFolPickTimer2
-    sta OW_FOL_TMR,x
+    jsr OwFolSetTimer2
     jmp @clear_mode
 @res_slot_drop:
     ldx OW_FOL_Q_SLOT
@@ -242,7 +248,7 @@ OwFolHandleResult2:
     cpy #$68
     beq @got_f_seq
     clc
-    adc #12                 ; forest-R patterns 7..9 = patterns 4..6 + 12 bytes
+    adc #4                  ; forest-R pattern 5 = pattern 4 + 4 bytes
 @got_f_seq:
     tay
     bne @commit_slot
@@ -258,8 +264,7 @@ OwFolHandleResult2:
     sta OW_FOL_HI,x
     lda OW_FOL_Q_LO
     sta OW_FOL_LO,x
-    jsr OwFolPickTimer2
-    sta OW_FOL_TMR,x
+    jsr OwFolSetTimer2
     jmp @clear_mode
 
 ; Post-sound logic pass (runs outside VBlank; never touches PPU registers).
@@ -336,7 +341,7 @@ OwFoliageLogic2:
     bne @stage_tile
     cpx #OW_FOL_GRASS_END
     bcc @base_grass
-    cpy #(7 * 4)
+    cpy #(5 * 4)
     bcc @base_fl
     lda #$6A
     .byte $2C
@@ -401,21 +406,12 @@ OwFolPickSpawn2:
     bcc @chk_any_free
 @has_f:
     stx OW_FOL_Q_FIDX
-    jsr OwFolNextRng2
-    and #$03
-    cmp #$03
-    bcc :+
-    sbc #$02                ; 0..2
-:
-    clc
-    adc #$04                ; pattern base 4..6 (forest-L), +12 -> 7..9 (forest-R)
-    asl
-    asl
+    lda #(4 * 4)            ; pattern 4 (forest-TL), +4 -> pattern 5 (forest-TR)
     sta OW_FOL_Q_FSEQ
     tay
     lda FolSeqTiles,y
     sta OW_FOL_Q_FL
-    lda FolSeqTiles+12,y
+    lda FolSeqTiles+4,y
     sta OW_FOL_Q_FR
 
 @chk_any_free:
@@ -510,23 +506,28 @@ OwFolPickSpawn2:
     sta OW_FOL_Q_HI
     lda OW_FOL_TMP1
     sta OW_FOL_Q_LO
+    ; Diagonal phase offset: ((col + row) & 7) * 2 frames
+    lda OW_FOL_TMP1
+    and #$1F
+    clc
+    adc OW_FOL_TMP0
+    and #$07
+    asl
+    sta OW_FOL_TMP2
     lda #$02
     sta OW_FOL_Q_MODE
 @skip_spawn:
     rts
 
-; 10 patterns x 4 bytes (0 terminates and reverts to base $6D / $68 / $6A).
+; 6 patterns x 4 bytes (0 terminates and reverts to base $6D / $68 / $6A).
 FolSeqTiles:
-    .byte $9E, $9F, $9E, $00    ; 0: grass gentle sway
-    .byte $A0, $A1, $00, $00    ; 1: grass lower tuft flutter
-    .byte $A2, $9E, $A3, $00    ; 2: grass cross breeze
-    .byte $9F, $00, $00, $00    ; 3: grass quick tip twitch
-    .byte $A4, $A5, $00, $00    ; 4: forest-TL upper crown rustle
-    .byte $A6, $A7, $A4, $00    ; 5: forest-TL two-beat breeze
-    .byte $A8, $A9, $00, $00    ; 6: forest-TL leaf sway
-    .byte $AA, $AB, $00, $00    ; 7: forest-TR upper canopy rustle
-    .byte $AC, $AD, $AA, $00    ; 8: forest-TR middle breeze
-    .byte $AE, $AF, $00, $00    ; 9: forest-TR cross-canopy twitch
+    .byte $9E, $00, $00, $00    ; 0: grass flicker A (base <-> $9E, ~5% rest)
+    .byte $A0, $00, $00, $00    ; 1: grass flicker B (base <-> $A0, ~5% rest)
+    .byte $A2, $00, $00, $00    ; 2: grass flicker C (base <-> $A2, ~5% rest)
+    .byte $9F, $00, $00, $00    ; 3: grass flicker D (base <-> $9F, ~5% rest)
+    .byte $A4, $68, $68, $00    ; 4: forest-TL B7 pulse + 30% rest
+    .byte $AA, $6A, $6A, $00    ; 5: forest-TR B7 pulse + 30% rest
 
+.segment "BANK2_OW2"
 WaterBank2:
     .byte 124, 230, 232, 230, 124, 234, 236, 234

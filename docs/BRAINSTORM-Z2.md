@@ -50,6 +50,7 @@ Small, self-contained hooks with fast visual/audio payoff and minimal architectu
 - **Boss meter phase notch** — tiny divider pip on the boss HP bar *(prepares for Phase 6 boss phases)*
 - **Palace-entrance continues (toggleable)** — Game Over inside a palace restarts at that palace's entrance (default `OFF`)
 - **Gooma screen-edge ball-and-chain fix** — fix vanilla `LB5AE` (`prg4.asm`) aborting Gooma's entire throw whenever `$C9 != 0` or the extended arm/ball X overflows `0..255` (e.g. far-right corner); clip individual OAM tiles instead (and check Horsehead's `$C9` club guard)
+- **Foul water OAM priority fix** — Barba sinks into/behind the foul water instead of rendering over it
 
 ### Phase 2 — Atmosphere & Environmental Juice *(Low–Medium Complexity)*
 CHR-bankswitching, palette, and sprite ambient layers building on our existing MMC3 IRQ/scenery engine:

@@ -29,8 +29,8 @@ CANDIDATE_DOORS: list[CandidateDoor] = [
         town_name="Barba's Arcade",
         room=0x1C,
         page=0x00,
-        x_lo=0x38,
-        x_hi=0x50,
+        x_lo=0x58,
+        x_hi=0x70,
         note="Barba's Arcade page 0 booth 0 (There's Barba!)",
     ),
     CandidateDoor(
@@ -94,7 +94,7 @@ class HyruleSpot:
 HYRULE_SPOTS_BY_SUBGAME: dict[str, HyruleSpot] = {
     'waldo': HyruleSpot(
         id='hyrule_rauru_arcade',
-        world=0x01, sub_id=0x00, room=0x1C, page=0x00, x_lo=0x48, x_hi=0x60,
+        world=0x01, sub_id=0x00, room=0x1C, page=0x00, x_lo=0x58, x_hi=0x70,
         note="Rauru — Barba's Arcade (open immediately)",
     ),
     'f13': HyruleSpot(

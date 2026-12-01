@@ -12,7 +12,7 @@ local function read(a) return emu.read(a, mem) end
 local function write(a, v) emu.write(a, v, mem) end
 
 local booths = {
-    {id='waldo', slot=0, gameId=1, page=0, x=0x40, nmi=0xF8FB, rewardAddr=0x648B, expected=0x57, winPc=0xF941, bankR6=16},
+    {id='waldo', slot=0, gameId=1, page=0, x=0x60, nmi=0xF8FB, rewardAddr=0x648B, expected=0x57, winPc=0xF941, bankR6=16},
     {id='feud',  slot=2, gameId=3, page=1, x=0x10, nmi=0xCA5E, rewardAddr=0x63B2, expected=0x01, winPc=0xA964, bankR6=0, bankR7=1},
     {id='dk',    slot=3, gameId=4, page=1, x=0xC0, nmi=0x7840, rewardAddr=0x63B3, expected=0x01, winPc=0xC8B3},
     {id='duck',  slot=5, gameId=6, page=2, x=0x70, nmi=0x7840, rewardAddr=0x63B5, expected=0x01, winPc=0xD39B},

@@ -26,13 +26,13 @@ ShoutTile_P = $BF
 ; has no free pairs left: $00-$27 are villager sprites (Fat Woman $11-$1F etc.).
 ; The counter draws digit 0 with ShoutTile_O to save a pair.
 ShoutTile_B = $AE
-ShoutTile_D = $6A
+ShoutTile_D = $A8
 ShoutTile_H = $7C
 ShoutTile_X = $66
 ShoutTile_1 = $78
 ShoutTile_2 = $7A
-ShoutTile_3 = $B2
-ShoutTile_4 = $B4
+ShoutTile_3 = $74
+ShoutTile_4 = $76
 ShoutTile_5 = $94
 ShoutTile_6 = $96
 ShoutTile_7 = $98

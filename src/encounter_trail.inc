@@ -15,6 +15,15 @@ DrawEncounterTorso:
 .segment "BANK2_SMOKE"
 ; Fast side-view entry from FinishSceneOam6: trail + downstab tail + town smoke.
 DrawSceneSprites2:
+    lda ARCADE_DECOY_TMR
+    beq @trail
+    lda $12
+    lsr
+    bcs @trail                ; odd frames keep the native order (and favor Barba's trail)
+    lda $0728
+    bne @trail                ; boss sprite ordering owns the shadow here
+    jsr ShareDecoyOam2
+@trail:
     jsr DrawEncounterTorsoBody2
     lda DRAW_FRAME
     cmp #$51
@@ -31,6 +40,52 @@ DrawSceneSprites2:
 @ret6:
     lda #$06
     jmp $FFCC
+
+; Swap complete entries so the displaced room sprites still draw wherever
+; their scanlines have space. The player and projectile slots stay in place.
+ShareDecoyOam2:
+    jsr DecoyOamSetup2
+@slot:
+    lda $6500,x
+    cmp #$F0
+    bcs @next
+    cpx #$D8
+    bcs :+
+    cmp $00                 ; only the promoted head may use $D0/$D4
+    bne @next
+:
+    lda $6501,x
+    cmp #$10                ; rebased DECOY face, neck and lower torso tiles
+    bcs @next
+    lda $6502,x
+    cmp $01
+    bne @next
+    .repeat 4, i
+    .if i <> 2
+    lda $6500+i,x
+    pha
+    lda $6500+i,y
+    sta $6500+i,x
+    pla
+    sta $6500+i,y
+    .endif
+    .endrep
+    lda $6502,y
+    sta $6502,x
+    lda $01                 ; the decoy's attribute matched before the swap
+    sta $6502,y
+    iny
+    iny
+    iny
+    iny
+@next:
+    inx
+    inx
+    inx
+    inx
+    cpx #$F4
+    bcc @slot
+    rts
 
 DrawEncounterTorso2:
     jsr DrawEncounterTorsoBody2
@@ -179,62 +234,8 @@ DrawEncounterTrailSprites2:
     lda $12                   ; on odd frames, place directly at $6550-$655C
     lsr
     bcs @odd_frame
-    lda $0707                 ; keep all 4 body columns in towns ($0707 = 1, 2)
-    beq @trim_chk
-    cmp #$03
-    bcc @no_trim
-@trim_chk:
-    lda $0E
-    cmp #$F0
-    bcs @no_trim
-    ; Trim outer tips ($0E/$0F) when Barba's lower row + Y-overlapping
-    ; fireballs + Y-overlapping enemies reach >= 6 foreground sprites on tipY.
-    ldy #$03
-    ldx #$10                  ; 5 fireball OAM slots: $38, $3C, $40, $44, $48
-@fb_loop:
-    lda $6538,x
-    cmp #$F0
-    bcs @fb_next
-    sec
-    sbc $0E
-    clc
-    adc #$10
-    cmp #$21
-    bcs @fb_next
-    dey
-    beq @do_trim
-@fb_next:
-    dex
-    dex
-    dex
-    dex
-    bpl @fb_loop
-    ldx #$05
-@crowd_loop:
-    lda $B6,x
-    cmp #$01
-    bne @crowd_next
-    lda $A1,x
-    cmp #$02
-    bcc @crowd_next           ; skip fairy/jar drops
-    lda $2A,x
-    sec
-    sbc $0E
-    clc
-    adc #$18
-    cmp #$31
-    bcs @crowd_next
-    dey
-    beq @do_trim
-@crowd_next:
-    dex
-    bpl @crowd_loop
-    bmi @no_trim
-@do_trim:
-    lda #$F8
-    sta $0E
-    sta $0F
-@no_trim:
+    ; Keep all visible geometry in OAM on both phases. The late slots let
+    ; room sprites win crowded scanlines on even frames.
     jmp DrawTrailFast2
 @odd_frame:
     jmp TrailOddPlace2
@@ -510,8 +511,8 @@ SampleWigglingTrail2:
     jmp SampleEncounterTrail2
 
 .segment "PALACE_ROAR"
-; Dark Barba has its own lower row and palette. Fill free shadow entries
-; behind the fight's actors and fireballs, using the lower row for the join.
+; Dark Barba has its own lower row and palette. Alternate which end of the
+; room's free OAM space holds the tail, using the lower row for the join.
 DrawDarkTrail4:
     lda $0707
     cmp #$05
@@ -571,25 +572,16 @@ DrawDarkTrail4:
     lda #$F8
     sta $6500,y
 @draw:
-    lda $8D
-    ora $8E
-    ora EXTRA_LIVE
-    beq @default4
-    lda $29
-    sec
-    sbc $00
-    clc
-    adc #$18
-    cmp #$31
-    bcc @trim2
-@default4:
-    lda #$04
-    .byte $2C                 ; BIT abs skips lda #$02
-@trim2:
-    lda #$02                  ; trim outer tips when Barba + fireballs overlap Dark Barba's tail row
-    sta $06
     ldy #$00
     ldx #$FC
+    lda #$FC
+    sta $04                 ; even frames walk backward from the last slot
+    lda $12
+    lsr
+    bcc @find
+    ldx #$78
+    lda #$04
+    sta $04                 ; odd frames take the earliest free room slots
 @find:
     lda $6500,x
     cmp #$F0
@@ -603,7 +595,7 @@ DrawDarkTrail4:
     lda $02
     sta $6503,x
     iny
-    cpy $06
+    cpy #$04
     beq @done
     clc
     adc $03
@@ -615,10 +607,10 @@ DrawDarkTrail4:
 @next_right:
     bcc @done
 @next:
-    dex
-    dex
-    dex
-    dex
+    txa
+    clc
+    adc $04
+    tax
     cpx #$78
     bcs @find
 @done:
@@ -632,3 +624,22 @@ DrawDarkTrail4:
 .segment "BANK4_GEAR"
 DarkTrailTiles:
     .byte TRAIL_TORSO_LEFT, TRAIL_TORSO_RIGHT, TRAIL_TIP, TRAIL_TIP_FAR
+
+.segment "BANK2_CAVE"
+DecoyOamSetup2:
+    lda ARCADE_DECOY_Y
+    clc
+    adc ARCADE_DECOY_SINK
+    sec
+    sbc #$10
+    sta $00
+    lda ARCADE_DECOY_DIR
+    ora #$02
+    sta $01
+    ldx #$D0
+    ldy #$50                ; first native enemy slot, after Barba and fireballs
+    lda SHOUT_WORD
+    beq :+
+    ldy #$58                ; give early villager glyphs their normal priority
+:
+    rts

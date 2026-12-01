@@ -1,7 +1,7 @@
 {
   "repo": "jbax-and-his-ai-pals/019-z2-barba",
-  "tag": "v2.0.0",
-  "version": "v2.0.0",
+  "tag": "dev",
+  "version": null,
   "build_number": null,
   "published": false,
   "collections": [
@@ -9,20 +9,20 @@
       "id": "all",
       "title": "Complete BPS Collection",
       "description": "Zelda II: Barba Edition + all standalone subgames (Flagship + MMC3 Compat).",
-      "filename": "barba-bps-v2.0.0.zip",
-      "size_bytes": 972115,
+      "filename": "barba-bps.zip",
+      "size_bytes": 984101,
       "file_count": 11,
       "files": [
         "dk-b36.bps",
-        "duck-b30.bps",
-        "feud-b80.bps",
-        "waldo-b73.bps",
-        "wheel-b58.bps",
-        "barba-z2-compat-b955.bps",
+        "duck-b45.bps",
+        "feud-b91.bps",
+        "waldo-b76.bps",
+        "wheel-b65.bps",
+        "barba-z2-compat-b1185.bps",
         "dk-compat-b37.bps",
-        "duck-compat-b44.bps",
-        "feud-compat-b87.bps",
-        "waldo-compat-b74.bps",
+        "duck-compat-b46.bps",
+        "feud-compat-b89.bps",
+        "waldo-compat-b75.bps",
         "wheel-compat-b64.bps"
       ]
     },
@@ -30,52 +30,42 @@
       "id": "subgames",
       "title": "Standalone Subgames",
       "description": "All 5 standalone Barba subgame .bps patches (Mapper 176).",
-      "filename": "barba-subgames-bps-v2.0.0.zip",
-      "size_bytes": 504370,
+      "filename": "barba-subgames-bps.zip",
+      "size_bytes": 505540,
       "file_count": 5,
       "files": [
         "dk-b36.bps",
-        "duck-b30.bps",
-        "feud-b80.bps",
-        "waldo-b73.bps",
-        "wheel-b58.bps"
+        "duck-b45.bps",
+        "feud-b91.bps",
+        "waldo-b76.bps",
+        "wheel-b65.bps"
       ]
     },
     {
       "id": "compat",
       "title": "Standalone Subgames (Compat)",
       "description": "Universal Mapper 4 / MMC3 compatibility .bps patches for standalone subgames.",
-      "filename": "barba-compat-bps-v2.0.0.zip",
-      "size_bytes": 467767,
+      "filename": "barba-compat-bps.zip",
+      "size_bytes": 478583,
       "file_count": 6,
       "files": [
-        "barba-z2-compat-b955.bps",
+        "barba-z2-compat-b1185.bps",
         "dk-compat-b37.bps",
-        "duck-compat-b44.bps",
-        "feud-compat-b87.bps",
-        "waldo-compat-b74.bps",
+        "duck-compat-b46.bps",
+        "feud-compat-b89.bps",
+        "waldo-compat-b75.bps",
         "wheel-compat-b64.bps"
       ]
     }
   ],
   "patches": [
     {
-      "id": "barba",
-      "game": "barba",
-      "tier": "main",
-      "title": "Zelda II: Barba Edition (Combined)",
-      "filename": "barba-b962.bps",
-      "size_bytes": 6185192,
-      "mapper": "NES 2.0 Mapper 176 (FK23C)",
-      "base_rom": "Zelda II: The Adventure of Link (USA PRG0)"
-    },
-    {
       "id": "dk",
       "game": "dk",
       "tier": "subgames",
       "title": "Barba Kong",
       "filename": "dk-b36.bps",
-      "size_bytes": 294269,
+      "size_bytes": 294245,
       "mapper": "NES 2.0 Mapper 176",
       "base_rom": "Donkey Kong (USA / Rev A)"
     },
@@ -84,8 +74,8 @@
       "game": "duck",
       "tier": "subgames",
       "title": "Barba's Hunt",
-      "filename": "duck-b30.bps",
-      "size_bytes": 327216,
+      "filename": "duck-b45.bps",
+      "size_bytes": 327197,
       "mapper": "NES 2.0 Mapper 176",
       "base_rom": "Duck Hunt (World)"
     },
@@ -94,8 +84,8 @@
       "game": "feud",
       "tier": "subgames",
       "title": "Barba's Beef",
-      "filename": "feud-b80.bps",
-      "size_bytes": 773304,
+      "filename": "feud-b91.bps",
+      "size_bytes": 773100,
       "mapper": "NES 2.0 Mapper 176",
       "base_rom": "Family Feud (USA)"
     },
@@ -104,8 +94,8 @@
       "game": "waldo",
       "tier": "subgames",
       "title": "There's Barba!",
-      "filename": "waldo-b73.bps",
-      "size_bytes": 411065,
+      "filename": "waldo-b76.bps",
+      "size_bytes": 411069,
       "mapper": "NES 2.0 Mapper 176",
       "base_rom": "Where's Waldo? (USA)"
     },
@@ -114,20 +104,20 @@
       "game": "wheel",
       "tier": "subgames",
       "title": "Wheel of Barba",
-      "filename": "wheel-b58.bps",
-      "size_bytes": 1041273,
+      "filename": "wheel-b65.bps",
+      "size_bytes": 1041252,
       "mapper": "NES 2.0 Mapper 176",
       "base_rom": "Wheel of Fortune (USA)"
     },
     {
       "id": "barba-z2-compat",
-      "game": "barba-z2",
+      "game": "barba-z2-mmc3",
       "tier": "compat",
-      "title": "BARBA-Z2 (MMC3 Compat)",
-      "filename": "barba-z2-compat-b955.bps",
-      "size_bytes": 416151,
+      "title": "Zelda II: Barba Edition (Standalone MMC3)",
+      "filename": "barba-z2-compat-b1185.bps",
+      "size_bytes": 419054,
       "mapper": "Mapper 4 (MMC3)",
-      "base_rom": ""
+      "base_rom": "Zelda II: The Adventure of Link (USA PRG0)"
     },
     {
       "id": "dk-compat",
@@ -144,8 +134,8 @@
       "game": "duck",
       "tier": "compat",
       "title": "Barba's Hunt (MMC3 Compat)",
-      "filename": "duck-compat-b44.bps",
-      "size_bytes": 327231,
+      "filename": "duck-compat-b46.bps",
+      "size_bytes": 327227,
       "mapper": "Mapper 4 (MMC3)",
       "base_rom": "Duck Hunt (World)"
     },
@@ -154,8 +144,8 @@
       "game": "feud",
       "tier": "compat",
       "title": "Barba's Beef (MMC3 Compat)",
-      "filename": "feud-compat-b87.bps",
-      "size_bytes": 507349,
+      "filename": "feud-compat-b89.bps",
+      "size_bytes": 507350,
       "mapper": "Mapper 4 (MMC3)",
       "base_rom": "Family Feud (USA)"
     },
@@ -164,8 +154,8 @@
       "game": "waldo",
       "tier": "compat",
       "title": "There's Barba! (MMC3 Compat)",
-      "filename": "waldo-compat-b74.bps",
-      "size_bytes": 411070,
+      "filename": "waldo-compat-b75.bps",
+      "size_bytes": 411074,
       "mapper": "Mapper 4 (MMC3)",
       "base_rom": "Where's Waldo? (USA)"
     },

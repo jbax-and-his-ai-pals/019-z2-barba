@@ -205,13 +205,17 @@ gets Y `$F8`. In standing, walking,
 forward attack and full-height jump poses it swaps in the elbow and lifts
 it 1px while the delayed torso rides higher.
 
-The bank-1 pass writes the four columns to shadow OAM `$50-$5C`, behind
-Barba, fireballs, projectiles and encounter clouds. Town shouts and Gooma’s
-weapon receive their priority slots first. Visible occupants
-move to free slots found from `$FC` down to `$60`. If the pass runs out
-of slots, it skips the remaining trail columns. `tall_geometry` checks
-the delay, join, clipping and full OAM handling. `ow_clouds` checks
-both trail facings and sprite preservation in East grass.
+The side-view renderer handles the NES eight-sprite scanline limit by
+alternating priority and keeping valid visible columns in OAM. Barba's
+trail uses shadow slots `$50-$5C` on odd frames. Any occupants move to
+free slots from `$FC` down to `$60`. On even frames the trail takes late
+free slots and DECOY swaps its visible face and torso columns into early
+room slots. The displaced room entries keep all four sprite bytes. Dark
+Barba takes free slots from opposite ends of the room range on alternating
+frames. Offscreen clipping, submersion, and a full 64-entry OAM still
+limit which pieces can be emitted. `arcade_spells_p3` checks both priority
+phases under crowding. `tall_geometry` checks pose clipping, and `ow_clouds`
+checks both trail facings and sprite preservation in East grass.
 
 ### Second horizontal torso trial
 

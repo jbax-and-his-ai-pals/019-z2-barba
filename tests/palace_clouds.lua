@@ -36,7 +36,7 @@ local busyClips=0
 
 local function countCloudSprites(c)
     local n,badAttr,firstX=0,0,nil
-    local t0=c.town and 0x89 or 0xC1
+    local t0=c.town and 0x8D or 0xC1
     local t1=t0+2
     local t2=t0+4
     local wantAttr=(c.town and 0x21 or 0x23)+(c.east and 0x40 or 0)
@@ -69,7 +69,7 @@ end
 
 local function cloudPattern(c)
     local bytes={}
-    local baseAddr=c.town and 0x1880 or 0x1C00
+    local baseAddr=c.town and 0x18C0 or 0x1C00
     for addr=baseAddr,baseAddr+0x5F do
         bytes[#bytes+1]=string.char(emu.read(addr,emu.memType.nesPpuMemory))
     end
@@ -185,7 +185,7 @@ emu.addEventCallback(function()
         holdRight=(age%90)<60
         holdJump=(age%36)<20
         holdFire=(age%8)<2
-        local t0=c.town and 0x89 or 0xC1
+        local t0=c.town and 0x8D or 0xC1
         local t1,t2=t0+2,t0+4
         for o=0x68,0xFC,4 do
             local y=r(0x6500+o)

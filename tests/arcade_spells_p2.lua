@@ -12,11 +12,16 @@ end
 
 local botKilledByStar=false
 local luckyDropSeen=false
+local luckySpawnSeen=false
 local xpBefore=0
 local doubleFireSeen=false
 local doubleHaloPal0=false
 local doubleHaloPal1=false
 local doubleHaloBehindBg=false
+
+local function isLuckyDrop(id)
+    return id==0x8A or id==0x8B or id==0x8C or id==0x90 or id==0x91
+end
 
 local function input()
     local b=newGameInput(frame)
@@ -71,7 +76,7 @@ local function tick()
             if y<0xF0 then
                 local tile=r(0x6501+off)
                 if tile==0x85 then doubleFireSeen=true end
-                if tile==0x87 then
+                if tile==0x79 then
                     local attr=r(0x6502+off)
                     if (attr & 0x20)~=0 then doubleHaloBehindBg=true end
                     if (attr & 0x03)==0 then doubleHaloPal0=true end
@@ -86,6 +91,7 @@ local function tick()
         check(doubleFireSeen,'DOUBLE fires live fireball ($85)')
         check(doubleHaloPal0 and doubleHaloPal1,'DOUBLE places foreground $87 halo shimmering Pal 0/1')
         check(not doubleHaloBehindBg,'DOUBLE halo is foreground (not behind-BG)')
+        w(0x776,0); w(0x775,0); w(0x756,0); w(0x755,0) -- prevent level-up menu during STAR/LUCKY
         -- Test CLOCK freeze
         w(0x6680,0); w(0x6681,0x01); w(0x6682,0x40)
         w(0xB6+2,1); w(0xA1+2,4); w(0xC2+2,4)
@@ -104,15 +110,20 @@ local function tick()
         w(0xB6+2,1); w(0xA1+2,4); w(0xC2+2,4)
         w(0x4E+2,r(0x4D)); w(0x3C+2,r(0x3B)); w(0x2A+2,r(0x29))
     end
-    if dt>=66 and dt<80 then
-        if r(0xB6+2)~=1 then botKilledByStar=true end
-        if r(0x048E+2)==0x08 or r(0x048E+2)==0x10 then luckyDropSeen=true end
+    if dt==68 then
+        w(0x4E+2, 180) -- move dying Bot away from Barba so the spawned drop isn't picked up immediately
     end
-    if dt==80 then
+    if dt>=66 and dt<140 then
+        if r(0xB6+2)~=1 then botKilledByStar=true end
+        if isLuckyDrop(r(0x048E+2)) then luckyDropSeen=true end
+        if r(0xB6+2)==1 and r(0xA1+2)==1 and isLuckyDrop(r(0xAF+2)) then luckySpawnSeen=true end
+    end
+    if dt==140 then
         check(r(0x50C)>0,'STAR grants contact invincibility (050C='..r(0x50C)..')')
         check(botKilledByStar,'STAR touch-kills overlapping Bot')
         check(r(0x6683)<3,'LUCKY decrements drop counter on kill (cnt='..r(0x6683)..')')
-        check(luckyDropSeen,'LUCKY forces Blue Jar or 50-XP P-Bag drop')
+        check(luckyDropSeen,'LUCKY forces P-Bag ($8A/$8B/$8C) or Jar ($90/$91) drop')
+        check(luckySpawnSeen,string.format('LUCKY actually spawns the dropped item after death timer (B6=%02X A1=%02X AF=%02X 0414=%02X 0504=%02X)', r(0xB6+2), r(0xA1+2), r(0xAF+2), r(0x0414+2), r(0x0504+2)))
         f:write('RESULT '..(errors==0 and 'PASS' or 'FAIL')..'\n'); f:close()
         emu.stop(errors==0 and 0 or 1)
     end

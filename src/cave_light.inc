@@ -345,7 +345,7 @@ CavePlaceHalo1:
     dex
     lda $03
     sta $6500,y
-    lda #$87
+    lda #$79
     sta $6501,y
     lda $12
     lsr
@@ -358,7 +358,7 @@ CavePlaceHalo1:
 @dark_cave:
     lda $03
     sta $6500,x
-    lda #$87                    ; corner sparks / halo tile ($86/$87 in side-view banks)
+    lda #$79                    ; corner sparks / halo tile ($86/$87 in side-view banks)
     sta $6501,x
     lda #$22                    ; behind BG ($20) + Sprite Palette 2 ($02)
     eor $05                     ; rotating H/V-flip

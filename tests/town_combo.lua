@@ -70,7 +70,7 @@ local function godlikeUnclipped()
     if y>=0xF0 then return false end
     for o=0x68,0xFC,4 do
         local cy,ct=r(0x6500+o),r(0x6501+o)
-        if cy<0x38 and (ct==0x89 or ct==0x8B or ct==0x8D) then return false end
+        if cy<0x38 and (ct==0x8D or ct==0x8F or ct==0x91) then return false end
     end
     for line=y+1,y+16 do
         local sprites=0
@@ -137,7 +137,7 @@ emu.addEventCallback(function()
     if age==5 then w(0x646C,1) end
     if age==10 then
         local n,p1,p2=countBanner()
-        local y,tiles=r(0x2DC)+0x20,{0x66,0xB2,0x9F}
+        local y,tiles=r(0x2DC)+0x20,{0x66,0x74,0x9F}
         t1Ok=(r(0x646E)==1 and n==13 and p2==13 and p1==0 and counterMatches(y,tiles))
         t1Crowded=counterSurvives(y,tiles)
     end
@@ -175,7 +175,7 @@ emu.addEventCallback(function()
         for o=0x68,0xFC,4 do
             local y=r(0x6500+o)
             local t=r(0x6501+o)
-            if y<0xF0 and (t==0x89 or t==0x8B or t==0x8D) then clouds=clouds+1 end
+            if y<0xF0 and (t==0x8D or t==0x8F or t==0x91) then clouds=clouds+1 end
         end
         t5NoCloudsOk=(clouds>=4)
         t5GodlikeOk=t5GodlikeOk and godlikeUnclipped()

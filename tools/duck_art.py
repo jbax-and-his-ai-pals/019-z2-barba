@@ -846,26 +846,12 @@ def build_duck_chr_and_tables(duck_bytes: bytes, z2_bytes: bytes) -> dict:
     ra_f1 = ra_f0
     firerope_f0 = _remap(_pad32(_z2_16x16(z2_bytes, 12, 13, 0x0B, 0x0D), 8), m_pal0)
     firerope_f1 = firerope_f0
-    gb0 = _pair(z2_bytes, 12, 0xF0)
-    gb2 = _pair(z2_bytes, 12, 0xF2)
-    gb4 = _pair(z2_bytes, 12, 0xF4)
-    gb6 = _pair(z2_bytes, 12, 0xF6)
-    gb8 = _pair(z2_bytes, 12, 0xF8)
-    gba = _pair(z2_bytes, 12, 0xFA)
-    gbot_48 = [
-        gb0[y] + gb2[y] + gb4[y] + gb4[y][::-1] + gb2[y][::-1] + gb0[y][::-1] for y in range(16)
-    ] + [
-        gb6[y] + gb8[y] + gba[y] + gba[y][::-1] + gb8[y][::-1] + gb6[y][::-1] for y in range(16)
-    ]
-    giant_bot_f0 = _remap(resize_x(gbot_48, 16), m_ident)
-    giant_bot_f1 = giant_bot_f0
 
     bank_gp_specs = [
         ('fokka',     0, fokka_f0,     fokka_f1),
         ('fokkeru',   0, fokkeru_f0,   fokkeru_f1),
         ('ra',        0, ra_f0,        ra_f1),
         ('firerope',  0, firerope_f0,  firerope_f1),
-        ('giant_bot', 2, giant_bot_f0, giant_bot_f1),
     ]
     r0_villagers5, v4_pals, v4_maps, v4_cnt = make_r0_bank(bank_gp_specs)
 
@@ -888,25 +874,6 @@ def build_duck_chr_and_tables(duck_bytes: bytes, z2_bytes: bytes) -> dict:
         return _shrink_y(_remap([''.join(r) for r in canvas], m_ident), 32)
     helmethead_f0 = _helm_48(0x13, 0x15)
     helmethead_f1 = _helm_48(0x17, 0x19)
-
-    reb_tl = _z2_16x16(z2_bytes, 19, 19, 0x09, 0x0B)
-    reb_tr = _z2_16x16(z2_bytes, 19, 19, 0x4D, 0x43)
-    reb_bl = _z2_16x16(z2_bytes, 19, 19, 0x0D, 0x0F)
-    reb_br = _z2_16x16(z2_bytes, 19, 19, 0x11, 0x13)
-    def _reb_16(bob: int) -> list[str]:
-        canvas = [list(reb_bl[y - 16] + reb_br[y - 16]) if y >= 16 else list('0' * 32) for y in range(32)]
-        for y in range(16):
-            dy = y + bob
-            if dy < 16:
-                for x in range(16):
-                    if reb_tl[y][x] != '0':
-                        canvas[dy][x] = reb_tl[y][x]
-            for x in range(16):
-                if reb_tr[y][x] != '0':
-                    canvas[dy][16 + x] = reb_tr[y][x]
-        return _remap(resize_x([''.join(r) for r in canvas], 16), m_ident)
-    rebonack_f0 = _reb_16(0)
-    rebonack_f1 = _reb_16(1)
 
     car_32_f0 = (
         [_z2_16x16(z2_bytes, 21, 21, 0x09, 0x0B)[y] + _z2_16x16(z2_bytes, 21, 21, 0x11, 0x13)[y] for y in range(16)]
@@ -938,7 +905,6 @@ def build_duck_chr_and_tables(duck_bytes: bytes, z2_bytes: bytes) -> dict:
     bank_boss_specs = [
         ('horsehead',   0, horsehead_f0,   horsehead_f1),
         ('helmethead',  2, helmethead_f0,  helmethead_f1),
-        ('rebonack',    2, rebonack_f0,    rebonack_f1),
         ('carock',      2, carock_f0,      carock_f1),
         ('gooma',       0, gooma_f0,       gooma_f1),
         ('thunderbird', 0, thunderbird_f0, thunderbird_f1),

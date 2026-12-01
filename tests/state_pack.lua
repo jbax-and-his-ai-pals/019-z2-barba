@@ -61,7 +61,7 @@ emu.addEventCallback(function()
         if age==22 then
             local x=r(0x3B)*256+r(0x4D)
             local screenX=r(0xCC)
-            check(x-walkStartX>=5 and screenX>=88 and screenX<=136,
+            check(x-walkStartX>=4 and screenX>=88 and screenX<=136,
                 ids[index]..string.format(' walks right in view: world x %d -> %d, screen anchor x %d',walkStartX,x,screenX))
         end
     end

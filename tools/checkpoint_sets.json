@@ -1806,6 +1806,44 @@
         "instructions": "Press Space for DECOY in town, jump onto rooftops with JUMP, or test SPELL, METEOR, and INFERNO around fleeing villagers."
       }
     ],
+    "barrel": [
+      {
+        "id": "barrel-p2-drop",
+        "name": "Palace 2 dry step-down",
+        "profile": "all_spells",
+        "world": 3,
+        "region": 0,
+        "number": 2,
+        "room": 23,
+        "page": 1,
+        "position": {
+          "x": 292,
+          "y": 112
+        },
+        "entry": {
+          "1865": 11
+        },
+        "instructions": "Press Space to throw right from the shelf. Watch the barrel drop to the dry floor and compare the first and second rebounds."
+      },
+      {
+        "id": "barrel-p6-lava",
+        "name": "Palace 6 ledge over lava",
+        "profile": "all_spells",
+        "world": 4,
+        "region": 2,
+        "number": 6,
+        "room": 51,
+        "page": 0,
+        "position": {
+          "x": 80,
+          "y": 96
+        },
+        "entry": {
+          "1865": 11
+        },
+        "instructions": "Face right and press Space. Watch the barrel leave the shelf, splash, bob, and sink into the lava."
+      }
+    ],
     "fireballs": [
       {
         "id": "fb-dark-grotto",
@@ -1944,7 +1982,7 @@
         "page": 0,
         "frames": 90,
         "position": {
-          "x": 112,
+          "x": 132,
           "y": 176
         },
         "walk_in_view": true,
@@ -2021,7 +2059,7 @@
         "entry": {
           "1865": 13
         },
-        "instructions": "Cast LOCK. The crosshair should jump to whichever Mago is closest as they teleport, never to the spawner in the ceiling."
+        "instructions": "Cast LOCK. When both Magos are on screen, tap Select to cycle between them. The ceiling spawner is skipped."
       },
       {
         "id": "lock-p6-wizzrobe",
@@ -2063,24 +2101,24 @@
         "instructions": "Cast LOCK. Walk left until the Ironknuckle scrolls off screen: the crosshair should leave it right away and pick an on-screen enemy, or disappear."
       },
       {
-        "id": "lock-gp-corridor",
-        "name": "Great Palace corridor",
+        "id": "lock-gp-bubbles",
+        "name": "Great Palace bubble corridor",
         "profile": "all_spells",
         "world": 5,
         "region": 2,
         "number": 7,
-        "room": 53,
-        "page": 0,
+        "room": 10,
+        "page": 1,
         "frames": 60,
         "entry": {
           "1865": 13,
           "1754": 255
         },
-        "instructions": "Cast LOCK and walk right. The crosshair should only ever sit on an on-screen enemy, and fireballs should fly straight when none are in view."
+        "instructions": "Cast LOCK and breathe at the small bubbles. Watch the crosshair track an on-screen target as you move."
       },
       {
-        "id": "lock-p6-no-target",
-        "name": "Palace 6 lava ledge (no valid target)",
+        "id": "lock-p6-bubble",
+        "name": "Palace 6 lava ledge bubble",
         "profile": "all_spells",
         "world": 4,
         "region": 2,
@@ -2090,7 +2128,7 @@
         "entry": {
           "1865": 13
         },
-        "instructions": "Cast LOCK and breathe. Only a drip and a bubble are here, so no crosshair should appear and fireballs should fly straight."
+        "instructions": "Cast LOCK and breathe from the lava ledge. The crosshair should settle on the bubble, and fireballs should follow it."
       },
       {
         "id": "lock-water-bridge",
@@ -2394,6 +2432,22 @@
           "1897": 1
         },
         "instructions": "Test overworld dragon fire on North Castle ($02) and nearby forest tiles."
+      },
+      {
+        "id": "ow-west-forest",
+        "name": "West Hyrule forest encounter",
+        "profile": "all_spells",
+        "world": 0,
+        "region": 0,
+        "number": 0,
+        "room": 39,
+        "page": 0,
+        "entry": {
+          "1379": 6,
+          "1864": 255,
+          "1897": 1
+        },
+        "instructions": "Fight the Moblins and Deelers while firing, or cast a spell first. Watch for smooth motion and check that dropped magic jars look like jars. Reload F7 instead of walking out."
       }
     ],
     "town_npcs": [

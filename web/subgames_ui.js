@@ -155,6 +155,9 @@
     const header = document.createElement('section');
     header.className = 'top-box' + (isGameLocal ? ' local-only-card' : '');
     header.setAttribute('aria-label', `${game.name} Overview`);
+    const headerUnfinishedBadge = game.unfinished
+      ? '<span class="badge b-unfinished">Unfinished</span>'
+      : '';
     const headerArchivedBadge = game.archived
       ? '<span class="badge b-archived">Archived · Post-2.0</span>'
       : '';
@@ -168,6 +171,7 @@
           <span class="subtitle" style="margin-left:8px;">(${game.original})</span>
         </div>
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+          ${headerUnfinishedBadge}
           ${headerArchivedBadge}
           ${headerLocalBadge}
           <span class="badge b-built">Vanilla vs. Modded</span>

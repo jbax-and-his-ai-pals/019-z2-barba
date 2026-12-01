@@ -75,6 +75,18 @@ emu.addEventCallback(function()
         else
             emu.setInput({}, 0)
         end
+    elseif phase == 'enter_arcade' then
+        local ef = frame - enterStart
+        emu.setInput({up = (ef >= 10 and ef < 15)}, 0)
+    elseif phase == 'walk_booth' then
+        local curX = read(0x4D)
+        if curX < 0x64 then
+            emu.setInput({right = true}, 0)
+        elseif curX > 0x6C then
+            emu.setInput({left = true}, 0)
+        else
+            emu.setInput({}, 0)
+        end
     elseif phase == 'enter' then
         local ef = frame - enterStart
         emu.setInput({
@@ -105,6 +117,18 @@ emu.addEventCallback(function()
         elseif frame > 1100 and read(0x3B) == 1 and read(0x4D) >= 0x26 then
             for slot = 0, 5 do write(0xB6 + slot, 0) end
             write(0x4D, 40); write(0x70, 0)
+            phase = 'enter_arcade'
+            enterStart = frame
+        end
+    elseif phase == 'enter_arcade' then
+        local af = frame - enterStart
+        if af > 30 and read(0x561) == 0x1C and read(0x726) == 0 and read(0x736) == 0x0B then
+            phase = 'walk_booth'
+            enterStart = frame
+        end
+    elseif phase == 'walk_booth' then
+        if read(0x3B) == 0 and math.abs(read(0x4D) - 0x68) <= 4 and read(0x29) == 0xB0 then
+            write(0x70, 0)
             departure = location()
             phase = 'enter'
             enterStart = frame

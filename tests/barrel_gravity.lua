@@ -18,12 +18,16 @@ local sawMultiCast=false
 local sawFalling=false
 local landedOk=false
 local pitCleared=false
+local bouncePeaks={0,0,0}
+local lastSecondY=nil
+local secondSmooth=true
+local firstCastActive,secondCastActive,secondCastOam
 
 local function input()
     local b=newGameInput(frame)
     if t0 then
         local dt=frame-t0
-        b.select=(dt>=2 and dt<5) or (dt>=52 and dt<55) or (dt>=60 and dt<63)
+        b.select=(dt>=2 and dt<5) or (phase==2 and dt>=10 and dt<13)
     end
     emu.setInput(b,0)
 end
@@ -82,6 +86,16 @@ local function tick()
     end
     local dt=frame-t0
     if phase==1 then
+        local stage=r(0x66D5)
+        local floorY=r(0x668B)
+        if r(0x6688)>0 and r(0x669D)==0 and (floorY==0xC0 or (floorY==0xB0 and stage==3)) and stage>=1 and stage<=3 then
+            local drawY=r(0x669B)
+            bouncePeaks[stage]=math.max(bouncePeaks[stage],floorY-drawY)
+            if stage==2 then
+                if lastSecondY and math.abs(drawY-lastSecondY)>2 then secondSmooth=false end
+                lastSecondY=drawY
+            end
+        end
         if dt>0 and dt<50 then
             if r(0x668B)<0x90 and r(0x6688)>0 then
                 sawUpwardArc=true
@@ -100,22 +114,29 @@ local function tick()
             check(sawFalling,'BARREL enters gravity fall after rolling off ledge')
             check(landedOk,string.format('BARREL lands flush on lower floor ($C0) with FALL=0 and keeps rolling (y=%02X fall=%02X tmr=%02X x=%02X)',
                 r(0x668B),r(0x669D),r(0x6688),r(0x6689)))
+        end
+        if dt==103 then
+            check(bouncePeaks[3]==10 and bouncePeaks[2]==8 and bouncePeaks[1]==4,
+                string.format('BARREL bounce peaks decay 10 -> 8 -> 4 px across the step-down (observed %d -> %d -> %d)',
+                    bouncePeaks[3],bouncePeaks[2],bouncePeaks[1]))
+            check(lastSecondY and secondSmooth,'BARREL second bounce moves at most 2 px per frame on the lower floor')
             setupPit()
             phase=2
+            t0=frame
         end
     elseif phase==2 then
-        if dt==63 then
-            t0_58,t1_58,oam_58=r(0x6688),r(0x66D6),r(0x02E0)
+        if dt==13 then
+            firstCastActive,secondCastActive,secondCastOam=r(0x6688),r(0x66D6),r(0x02E0)
         end
-        if dt>=63 and dt<80 then
+        if dt>=13 and dt<30 then
             if r(0x6688)>0 and r(0x66D6)>0 and r(0x02E0)<0xF0 then
                 sawMultiCast=true
             end
         end
-        if dt==100 then
+        if dt==50 then
             pitCleared=(r(0x6688)==0 and r(0x66D6)==0 and (r(0x6680)&0x08)==0 and r(0x02D8)>=0xF0 and r(0x02E0)>=0xF0)
-            check(sawMultiCast,string.format('BARREL allows simultaneous multi-cast on repeated Select presses (58: t0=%x t1=%x oam=%x)',
-                t0_58 or 0,t1_58 or 0,oam_58 or 0))
+            check(sawMultiCast,string.format('BARREL allows simultaneous multi-cast on repeated Select presses (t0=%x t1=%x oam=%x)',
+                firstCastActive or 0,secondCastActive or 0,secondCastOam or 0))
             check(pitCleared,string.format('BARREL clears cleanly when falling into a pit (tmr=%d x=%d y=%d fall=%d act=%02X oam=%02X)',
                 r(0x6688),r(0x6689),r(0x668B),r(0x669D),r(0x6680),r(0x02D8)))
             f:write('RESULT '..(errors==0 and 'PASS' or 'FAIL')..'\n'); f:close()

@@ -89,3 +89,60 @@ Game logic runs in NMI; >~29.7k cycles lags the next frame (`LateSplit` repairs 
 - Build #1068/#1070 (`a5cbdcd11b51` / `ce2474b2ee0d`, DECOY digit R4 variant banks + XP popup check in `DecoyPickSv8`, one-shot `DecoyChrApply6` R4 write in VBlank):
   - `perf_arcade_spells.lua` `p2-decoy`: `nmiAvg 25,904 -> 26,086` (`+182`), `nmiMax 30,399 -> 30,581`, `lag 1 -> 1`; #1070 identical within 1 cycle (baseline = unchanged HEAD `9749176` built in a scratch worktree, same run). Other cases match HEAD within 10 cycles (`p2-barrel` `lag=1`, `p5-barrel` `lag=4` are pre-existing). Outside DECOY the only added per-frame cost is the `DECOY_R4_WANT` test in VBlank (~7 cycles).
 - Combined LOCK and Arcade fixes (`637696672425`), `perf_arcade_spells.lua`: `p2-lock` averaged 25,383 NMI cycles and peaked at 28,695, with 0 lag, late splits, or HUD shifts. The probe reproduced the existing `p2-decoy` (1), `p2-barrel` (1), and `p5-barrel` (4) lag counts. All three had 0 HUD shifts.
+- Build #1079 (`ee8451ab2426`), `perf_arcade_spells.lua`: Palace 2 DECOY averaged 26,110 NMI cycles and peaked at 30,605. With the Waldo Hat equipped on Barba and the decoy, it averaged 26,594 and peaked at 30,655. Each 90-frame case had 1 lag frame, 1 late split, and 0 HUD shifts. The two BARREL cases reproduced their previous lag counts of 1 and 4.
+- Build #1085 (`41b9071b3059`), `perf_arcade_spells.lua`: Palace 2 DECOY averaged 26,113 NMI cycles and peaked at 30,614. With the hat equipped and the head columns promoted in OAM, it averaged 26,732 and peaked at 30,798. Both DECOY cases still had 1 lag frame, 1 late split, and 0 HUD shifts. BARREL still had 1 and 4 lag frames in Palaces 2 and 5.
+- Build #1089 (`388523666511`), `perf_arcade_spells.lua`: Palace 2 DECOY averaged 26,360 NMI cycles and peaked at 30,652. With the Waldo Hat equipped it averaged 26,986 and peaked at 31,418. Both DECOY cases retained 1 lag frame, 1 late split, and 0 HUD shifts. The BARREL cases retained their previous lag counts of 1 and 4.
+- Build #1094 (`a5dabe4383e5`), `perf_arcade_spells.lua`: with full trails and torso sharing, Palace 2 DECOY averaged 26,512 NMI cycles and peaked at 31,012. The hat case averaged 27,171 and peaked at 31,814. Each case recorded 2 lag frames, up from 1, and 0 HUD shifts. BARREL retained 1 and 4 lag frames in Palaces 2 and 5. `perf_lava.lua` recorded 0 lag on both the dry floor (18,369 average, 19,986 peak) and lava (17,832 average, 21,920 peak).
+- Build #1098 (`caa24f2bdd40`) computes the decoy's screen-relative X, facing table, and sprite attributes once per frame. The seven body sprites share those values. `perf_arcade_spells.lua` now also probes both Ironknuckle checkpoints with the Waldo Hat, DECOY, and repeated breath inputs.
+  - In Palace 5 before Gooma, missed frames fell from 12 to 9 over 90 frames versus Build #1096. Average and peak NMI cycles fell from 28,452 / 31,901 to 28,227 / 31,739. Both runs recorded zero HUD shifts.
+  - Palace 3 stayed at zero missed frames (23,972 / 28,200 to 23,744 / 27,973 cycles). Palace 2 DECOY went from two missed frames to one, and the Palace 2 hat case stayed at two. The two BARREL cases still missed one and four frames.
+- With the wider DECOY hitbox, Build #1103 (`ca66f18a8a61`) repeated the #1098 missed-frame counts in `perf_arcade_spells.lua`: Palace 2 DECOY 1, Palace 2 with the hat 2, Palace 3 with the hat 0, and Palace 5 with the hat 9. The BARREL cases still missed 1 and 4 frames. All cases recorded zero HUD shifts.
+- Build #1107 (`79a56f51e563`) moves the LOCK reticle to the front of DMA OAM. The Palace 2 LOCK case in `perf_arcade_spells.lua` averaged 25,980 NMI cycles and peaked at 29,407, with zero lag, late splits, or HUD shifts across 90 frames. The DECOY and BARREL cases repeated the #1103 lag counts.
+- **West Hyrule forest encounter (Overworld F7, 2026-11-30, probe ROM `718e835d6715`, same code as Build #1125 apart from the splash tiles).** 1,780 frames per run, `busy_rooms.lua` counters, fire every 240 frames so Moblins and Deelers pile up, the spell re-cast every 600 frames:
+
+  | Spell | Lag frames | Frames over 27k | Peak NMI |
+  | --- | --- | --- | --- |
+  | none | 2 | 102 | 30,352 |
+  | LUCKY | 2 | 102 | 30,350 |
+  | DOUBLE | 4 | 128 | 30,749 |
+  | DECOY | 7 | 53 | 32,021 |
+  | LOCK | 12 | 162 | 31,792 |
+  | BARREL | 17 | 146 | 33,459 |
+
+  - Room 39 with no trees (East layout) peaks at 24-27k, and East grass at 28-32k.
+  - The enemy update averages about 2,000 cycles each for a Dumb Moblin (`$22`, peak 6,392) and a Deeler (`$0D`). Mostly this is native draw and collision code (`$F1B5-$F2CE` sprite draw alone is 24% of enemy-update instructions).
+  - **Largest Barba-only cost in the enemy loop:** the DECOY aggro hook at `$DC93`. It runs `FarCall0(DecoyTargetX0)`, which hops on to bank 8, for every face-Barba check, even when DECOY is not cast. Each call costs about 170 instructions (~450 cycles) against 12 for the native code. That is about 11% of enemy-update time, ~1.3k cycles on peak frames.
+  - Precomputing the target once per frame in `BarbaPreEnemy` (`$D4FE`, which runs just before the enemy loop) would remove those calls. It needs about 28 bytes in bank 0, and bank 0 has only 2-5 byte scraps free.
+  - Other per-frame Barba costs on forest peaks: OAM shadow copy ~2.2k, bank switches (`$FFC5-$FFCC`) ~5% of NMI instructions.
+- **After the DECOY face-target fix (Build #1126 `0862dd13b4d8`, same probe, Overworld F7):**
+
+  | Spell | Lag frames | Frames over 27k | Peak NMI |
+  | --- | --- | --- | --- |
+  | none | 0 | 39 | 29,615 |
+  | LUCKY | 0 | 39 | 29,617 |
+  | DOUBLE | 0 | 57 | 29,726 |
+  | DECOY | 1 | 37 | 30,762 |
+  | LOCK | 0 | 21 | 29,430 |
+  | BARREL | 2 | 34 | 30,470 |
+
+  - `busy_rooms.py --sets busy`, #1125 -> #1126: Old Kasuto lag 12 -> 0 (peak 31,542 -> 28,396). The other nine rooms keep their lag counts (Rauru 1), and their peaks move by at most ~1.5k.
+  - Cost elsewhere: one extra bank-1 round trip per frame (`ArcadeTick2` always runs). Palace 2 cases in `perf_arcade_spells` rose by about 30-40 cycles at peak.
+  - Remaining forest peaks come from enemy pile-ups in native code: sprite draw `$F1B5-$F2CE`, the OAM clear (~700 cycles), and ~19 PRG bank switches per frame (~1.3k cycles, mostly native and existing hooks).
+- **Three BARRELs (Build #1130, `5bc5ecb98f52`; baseline #1126 `0862dd13b4d8`).** Spells pack F-key Palace 2 green corridor: cast BARREL three times, then stand still or hold right. Lag frames while any barrel is active:
+
+  | Case | #1126 | #1130 |
+  | --- | --- | --- |
+  | Palace 2 corridor, 3 barrels, still | 267 / 600 frames | 1 / 354 (`perf_barrel_chase`) |
+  | Palace 2 corridor, 3 barrels, chase | 278 / 660 | 55 / 452 (`perf_barrel_chase`) |
+  | Barrel pack Palace 2 step-down, chase | 140 / 600 | 6 / 570 |
+  | Barrel pack Palace 6 lava ledge, chase | 18 / 150 | 0 / 150 |
+  | Spells Palace 5 Magos, chase | 31 / 600 | 0 / 600 |
+  | Spells Palace 6 lava, chase | 14 / 210 | 0 / 180 |
+  | `perf_arcade_spells` `p2-barrel` / `p5-barrel` | 1 / 4 | 0 / 0 |
+
+  - #1126 profile per game tick with three barrels (Palace 2, still): `TickBarrel2` ~9k. `SwapBarrelSlot8` ~2.8k (4 table-loop swaps), `CheckBarrelWall8` ~1.8k, `BarbaBarrelFind8` ~1.1k, `CheckBoxOverlap2` ~1.1k (18 calls), `DrawBarrel1` ~0.9k, palace lava `$EAE8` lookups ~0.75k, rest is movement, bounce and far calls. One barrel costs ~2k, two ~5k.
+  - #1130 removes ~5k per tick: unrolled swap (~0.6k left), probe skip while rolling inside the same tile columns, lava lookup only while airborne, box test before the target lookup, unrolled `BarbaBarrelFind8`. Slot traces are byte-identical to #1126 in all six rooms above.
+  - The Palace 2 chase still drops frames at the stall around x=`$0230`: without barrels that spot peaks ~27.5k (2 lag frames per 30), so three barrels need under ~2k there. Further options: one bank-8 far call for all three slots (~0.3k), an inline `$B6,x` check before `CheckBoxOverlap2` (~0.15k), or a governor (shatter or skip ticks at 3 barrels + 2 enemies) - a design call.
+- **Barba's Arcade (`Rauru $1C`, Build #1152, `c879d35de794`):** `UpdateArcadeSigns8` (`src/waldo_portal.inc`) previously ran all 50 booth-column checks every NMI (~6,735 avg / ~8,521 max cycles), pushing walking NMI totals to ~25.6k avg / 57.1k max with `20/300` lag frames. Added a pre-save early-out when `cam_x` (`$072C/$072A`) is unchanged and `ARCADE_SIGN_PEND == 0` (~25 cycles), plus a 10-column bounding-box cull per booth.
+  - Idle (300 frames): `0/300` lag, `nmiAvg 25,957 -> 18,977`, `nmiMax 28,104 -> 24,372`, `vbAvg 10,224 -> 3,156`, `signs8Avg = 137`.
+  - Walking right across all 4 pages (300 frames): `lag 20/300 -> 0/300`, `nmiAvg 25,599 -> 21,929`, `nmiMax 57,145 -> 28,555`, `vbAvg 10,017 -> 5,301`, `signs8Avg 6,735 -> 1,968`, `signs8Max 8,521 -> 4,416`.

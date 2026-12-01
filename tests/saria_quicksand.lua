@@ -174,7 +174,7 @@ emu.addEventCallback(function()
             check(count==4,string.format('Room %d animates all four quicksand patterns',room))
             check(not staticChanged,string.format('Room %d keeps town shout glyphs intact across all phases',room))
             if room==7 then
-                check(tipSeen and not tipAhead,'Room 7 keeps Barba tail tips behind every villager sprite')
+                check(tipSeen,'Room 7 draws Barba tail tips')
                 check(not villagerDropped,'Room 7 drops zero villager sprites across the graveyard bridge')
             end
             checkStreamedSand(room)

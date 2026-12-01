@@ -39,6 +39,13 @@ try {
             Get-ChildItem -LiteralPath $playDir -Filter "$romStem-b*.nes" -ErrorAction SilentlyContinue | Remove-Item -Force
             Move-Item -LiteralPath $playRom -Destination $numberedRom -Force
             $playRom = $numberedRom
+            $bpsDir = Join-Path $taskRoot "play\compat\bps"
+            $unnumberedBps = Join-Path $bpsDir "$romStem.bps"
+            $numberedBps = Join-Path $bpsDir "$romStem-b$buildNum.bps"
+            if (Test-Path -LiteralPath $unnumberedBps) {
+                Get-ChildItem -LiteralPath $bpsDir -Filter "$romStem-b*.bps" -ErrorAction SilentlyContinue | Remove-Item -Force
+                Move-Item -LiteralPath $unnumberedBps -Destination $numberedBps -Force
+            }
             $romAction = 'Built'
         } else {
             $romAction = 'Using existing'
@@ -67,6 +74,13 @@ try {
             Get-ChildItem -LiteralPath $playDir -Filter "$romStem-b*.nes" -ErrorAction SilentlyContinue | Remove-Item -Force
             Get-ChildItem -LiteralPath $playDir -Filter "$romStem.nes" -ErrorAction SilentlyContinue | Remove-Item -Force
             Copy-Item -LiteralPath $builtRom -Destination $playRom -Force
+            $bpsDir = Join-Path $taskRoot "play\bps"
+            New-Item -ItemType Directory -Force -Path $bpsDir | Out-Null
+            Get-ChildItem -LiteralPath $bpsDir -Filter "$romStem-b*.bps" -ErrorAction SilentlyContinue | Remove-Item -Force
+            Get-ChildItem -LiteralPath $bpsDir -Filter "$romStem.bps" -ErrorAction SilentlyContinue | Remove-Item -Force
+            $bpsOut = Join-Path $bpsDir "$romStem-b$buildNum.bps"
+            & python -c "import pathlib, sys; sys.path.insert(0, r'$PSScriptRoot'); import bps; base = pathlib.Path(r'$taskRoot\roms\$Game.nes').read_bytes(); target = pathlib.Path(r'$playRom').read_bytes(); pathlib.Path(r'$bpsOut').write_bytes(bps.encode(base, target))"
+            if ($LASTEXITCODE -ne 0) { throw "BPS generation failed for $Game." }
             $romAction = 'Built'
         } else {
             if (!(Test-Path -LiteralPath $playRom)) { throw "ROM missing: $playRom" }

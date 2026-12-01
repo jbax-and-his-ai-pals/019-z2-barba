@@ -126,14 +126,14 @@ DrawTownSmoke2:
     bcs @next_puff
     pha                      ; stack: puffX
 
-    ; Select puff tile by age: <10 -> $8F, <22 -> $91, else $93
-    lda #$8F
+    ; Select puff tile by age: <10 -> $93 ($92), <22 -> $B3 ($B2), else $B5 ($B4)
+    lda #$93
     cpy #$0A
     bcc @have_tile
-    lda #$91
+    lda #$B3
     cpy #$16
     bcc @have_tile
-    lda #$93
+    lda #$B5
 @have_tile:
     pha                      ; stack: puffX, tile
 

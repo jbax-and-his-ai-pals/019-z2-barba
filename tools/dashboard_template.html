@@ -110,6 +110,7 @@
     .b-coupled { background: rgba(255, 107, 53, 0.14); color: var(--ember); border: 1px solid rgba(255, 107, 53, 0.35); }
     .b-planned { background: rgba(244, 162, 97, 0.14); color: var(--amber); border: 1px solid rgba(244, 162, 97, 0.35); }
     .b-local { background: rgba(168, 85, 247, 0.22); color: var(--local-text); border: 1px solid var(--local-border); }
+    .b-unfinished { background: rgba(91, 192, 235, 0.2); color: #b8e8fc; border: 1px solid rgba(91, 192, 235, 0.55); }
     .b-archived { background: rgba(244, 162, 97, 0.2); color: #ffd6a5; border: 1px solid rgba(244, 162, 97, 0.55); }
 
     .local-only-card {
@@ -132,6 +133,13 @@
       vertical-align: middle;
     }
     .tab-btn.active .tab-local-pill { background: #1d1030; color: var(--local-text); border-color: #1d1030; }
+    .tab-unfinished-pill {
+      display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 999px;
+      font-size: 0.65rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em;
+      background: rgba(91, 192, 235, 0.22); color: #b8e8fc; border: 1px solid rgba(91, 192, 235, 0.55);
+      vertical-align: middle;
+    }
+    .tab-btn.active .tab-unfinished-pill { background: #0b2430; color: #b8e8fc; border-color: #0b2430; }
     .tab-archived-pill {
       display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 999px;
       font-size: 0.65rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em;
@@ -141,6 +149,12 @@
     .tab-btn.active .tab-archived-pill { background: #2d1b0a; color: #ffd6a5; border-color: #2d1b0a; }
 
     .grid { display: grid; grid-template-columns: 1fr; gap: 18px; margin-top: 16px; }
+    .ar-booths-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+      gap: 14px;
+      margin-top: 12px;
+    }
     .card {
       background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
       padding: 16px; display: flex; flex-direction: column; gap: 12px;
@@ -862,6 +876,92 @@
     }
     .rn-preview-canvas { width: 100%; max-width: 320px; }
     .rn-preview figcaption { font-size: 0.74rem; color: var(--muted); text-align: center; }
+    .owt-workbench {
+      background: var(--card); border: 1px solid var(--border); border-radius: 10px;
+      padding: 14px; margin-bottom: 16px; display: flex; flex-direction: column; gap: 12px;
+    }
+    .owt-wb-head {
+      display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
+      border-bottom: 1px solid var(--border); padding-bottom: 10px;
+    }
+    .owt-wb-head h2 { margin: 0; font-size: 1.02rem; }
+    .owt-wb-main { display: grid; grid-template-columns: minmax(280px, auto) 1fr; gap: 16px; align-items: start; }
+    @media (max-width: 860px) { .owt-wb-main { grid-template-columns: 1fr; } }
+    .owt-wb-stage { display: flex; gap: 14px; align-items: flex-start; flex-wrap: wrap; }
+    .owt-wb-controls { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+    .owt-ctrl-box {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+      padding: 8px 10px; display: flex; flex-direction: column; gap: 6px;
+    }
+    .owt-ctrl-label {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
+      font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); font-weight: 700;
+    }
+    .owt-pill-group { display: flex; gap: 5px; flex-wrap: wrap; }
+    .owt-pill {
+      background: var(--card); color: var(--muted); border: 1px solid var(--border);
+      border-radius: 999px; padding: 3px 9px; font-size: 0.74rem; cursor: pointer;
+    }
+    .owt-pill.active { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 600; }
+    .owt-slider-row {
+      display: grid; grid-template-columns: 88px 1fr auto; gap: 8px; align-items: center;
+      font-size: 0.76rem; color: var(--muted);
+    }
+    .owt-thumb-strip { display: flex; gap: 8px; flex-wrap: wrap; }
+    .owt-thumb {
+      display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 8px;
+      background: var(--bg); border: 1px solid var(--border); color: var(--text);
+      cursor: pointer; text-align: left; max-width: 240px;
+    }
+    .owt-thumb.active { border-color: var(--accent); background: rgba(99, 102, 241, 0.14); }
+    .owt-thumb-meta { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+    .owt-thumb-title { font-size: 0.75rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .owt-thumb-badges { display: flex; gap: 4px; align-items: center; }
+    .owt-settled-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
+      gap: 16px;
+      margin-top: 12px;
+    }
+    .owt-settled-card {
+      background: linear-gradient(160deg, #181d28 0%, var(--panel) 100%);
+      border: 1px solid var(--border); border-radius: 12px;
+      padding: 14px; display: flex; flex-direction: column; gap: 12px;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03), 0 4px 14px rgba(0, 0, 0, 0.18);
+      transition: border-color 0.15s, transform 0.12s;
+    }
+    .owt-settled-card:hover {
+      border-color: rgba(91, 192, 235, 0.45);
+      transform: translateY(-1px);
+    }
+    .owt-settled-card h3 { margin: 0; font-size: 0.96rem; letter-spacing: -0.01em; }
+    .owt-settled-stage {
+      display: flex; gap: 14px; align-items: flex-start; flex-wrap: wrap;
+      background: #0b0d13; border: 1px solid var(--border); border-radius: 10px;
+      padding: 12px;
+    }
+    .owt-preview-col {
+      display: flex; flex-direction: column; gap: 5px; align-items: flex-start;
+    }
+    .owt-preview-label {
+      font-size: 0.68rem; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.06em; color: var(--muted);
+    }
+    .owt-canvas {
+      image-rendering: pixelated; image-rendering: crisp-edges;
+      border: 1px solid var(--border); border-radius: 6px; display: block;
+      background: #080a0f;
+    }
+    .owt-settled-meta {
+      display: flex; flex-direction: column; gap: 4px;
+      font-size: 0.78rem; color: var(--muted); line-height: 1.4;
+      border-top: 1px solid rgba(42, 49, 66, 0.7); padding-top: 8px;
+    }
+    .owt-settled-meta strong { color: var(--text); font-weight: 600; }
+    .owt-scene-stage {
+      background: #0b0d13; border: 1px solid var(--border); border-radius: 10px;
+      padding: 12px; display: inline-block; max-width: 100%;
+    }
   </style>
 </head>
 <body>
@@ -1275,15 +1375,9 @@
       <section class="top-box local-only-card" aria-label="Overworld Tile Animation Lab Controls">
         <div class="local-only-banner" role="note">
           Local Only — Not Published on GitHub Pages
-          <span class="local-sub">All animated overworld environment tiles (Settled: Water, Swamp, Desert, Mountain/Lava, Graveyard; Iterating: Forest &amp; Grass) plus side-by-side possibilities and an 8x8 pixel sandbox.</span>
+          <span class="local-sub">All 7 settled animated overworld environment tiles (Water, Swamp, Desert, Mountain/Lava, Graveyard, Forest, Grass) with a combined overworld scene preview.</span>
         </div>
         <div class="row">
-          <label for="owt-filter" style="min-width:44px;">Show</label>
-          <select id="owt-filter">
-            <option value="all" selected>All Environment Types (7)</option>
-            <option value="settled">Settled Only (Water, Swamp, Desert, Mtn, Graveyard)</option>
-            <option value="iterating">Iterating Only (Forest &amp; Grass)</option>
-          </select>
           <label for="owt-region" style="min-width:52px;">Palette</label>
           <select id="owt-region">
             <option value="west" selected>West Hyrule</option>
@@ -1307,48 +1401,40 @@
           <label style="display:inline-flex;align-items:center;gap:6px;min-width:auto;cursor:pointer;">
             <input id="owt-grid" type="checkbox" checked> Grid
           </label>
-          <button id="owt-copy-md" type="button" style="margin-left:auto;">Copy Notes (Markdown)</button>
         </div>
         <div class="stats" id="owt-stats"></div>
         <div class="toast" id="owt-toast" role="status" aria-live="polite"></div>
       </section>
 
-      <h2 style="margin:14px 0 8px;font-size:1.05rem;color:var(--text);">All Animated Overworld Environment Tiles</h2>
-      <main class="grid" id="owt-env-grid"></main>
-
-      <h2 style="margin:20px 0 8px;font-size:1.05rem;color:var(--text);">Grass ($6D) — Iteration Possibilities (Not Settled)</h2>
-      <main class="grid" id="owt-grass-grid"></main>
-
-      <h2 style="margin:20px 0 8px;font-size:1.05rem;color:var(--text);">Forest ($68–$6B) — Iteration Possibilities (Not Settled)</h2>
-      <main class="grid" id="owt-forest-grid"></main>
-
-      <h2 style="margin:20px 0 8px;font-size:1.05rem;color:var(--text);">8x8 Pixel &amp; Frame Sandbox (Grass / Forest)</h2>
-      <section class="card local-only-card" aria-label="8x8 Tile Sandbox">
-        <div class="row" style="flex-wrap:wrap;gap:10px;">
-          <label for="owt-sb-target" style="min-width:48px;">Tile</label>
-          <select id="owt-sb-target">
-            <option value="grass" selected>Grass ($6D)</option>
-            <option value="forest_tl">Forest Top-Left ($68)</option>
-            <option value="forest_tr">Forest Top-Right ($6A)</option>
-          </select>
-          <div id="owt-sb-frames" style="display:flex;gap:6px;flex-wrap:wrap;"></div>
-          <button id="owt-sb-clone" type="button">Clone Base</button>
-          <button id="owt-sb-shiftl" type="button">Shift L</button>
-          <button id="owt-sb-shiftr" type="button">Shift R</button>
-          <button id="owt-sb-reset" type="button">Reset</button>
-          <button id="owt-sb-copy" type="button" class="primary" style="margin-left:auto;">Copy Python Snippet</button>
-        </div>
-        <div id="owt-sb-palette" style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0;"></div>
-        <div style="display:flex;gap:20px;align-items:flex-start;flex-wrap:wrap;">
+      <section id="owt-scene-section" class="card local-only-card" style="margin-bottom:18px;" aria-label="Combined Overworld Scene Preview">
+        <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:10px;">
           <div>
-            <div style="font-size:0.78rem;color:var(--muted);margin-bottom:4px;">Click / Drag to Paint Active Frame (8x8)</div>
-            <canvas id="owt-sb-editor" style="cursor:crosshair;border:1px solid var(--border);border-radius:6px;image-rendering:pixelated;"></canvas>
+            <strong style="font-size:0.96rem;">Combined Overworld Scene Preview</strong>
+            <div style="font-size:0.76rem;color:var(--muted);margin-top:2px;">In-game speeds: Water 16f/step · Grass 52–67f (5 slots) · Forest 26–33f (6 slots) · OAM Glint &amp; Pollen</div>
           </div>
-          <div>
-            <div style="font-size:0.78rem;color:var(--muted);margin-bottom:4px;">Live Animated Meadow / Grove Preview</div>
-            <canvas id="owt-sb-preview" style="border:1px solid var(--border);border-radius:6px;image-rendering:pixelated;"></canvas>
+          <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+            <label for="owt-scene-zoom" style="min-width:auto;">Zoom</label>
+            <select id="owt-scene-zoom">
+              <option value="1">1x</option>
+              <option value="2" selected>2x</option>
+              <option value="3">3x</option>
+            </select>
+            <label style="display:inline-flex;align-items:center;gap:6px;min-width:auto;cursor:pointer;">
+              <input id="owt-scene-pollen" type="checkbox" checked> Grass Pollen
+            </label>
           </div>
         </div>
+        <div class="owt-scene-stage">
+          <canvas id="owt-scene-canvas" style="image-rendering:pixelated;image-rendering:crisp-edges;border:1px solid var(--border);border-radius:6px;display:block;max-width:100%;height:auto;"></canvas>
+        </div>
+      </section>
+
+      <section id="owt-settled-section">
+        <div style="display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:14px 0 8px;">
+          <h2 style="margin:0;font-size:1.05rem;color:var(--text);">Settled Overworld Environment Tiles</h2>
+          <span style="font-size:0.78rem;color:var(--muted);">2x2 tile detail + 8x8 animated patch preview</span>
+        </div>
+        <main class="owt-settled-grid" id="owt-env-grid"></main>
       </section>
     </div>
 
@@ -1626,6 +1712,132 @@
             </div>
           </div>
         </div>
+      </section>
+    </div>
+
+    <div id="view-arcaderugs" class="hidden">
+      <section class="top-box local-only-card" aria-label="Arcade Booth Lab Controls">
+        <div class="local-only-banner" role="note">
+          Local Only — Not Published on GitHub Pages
+          <span class="local-sub">Pick a game, hot-swap its Marquee, Door, and Rug live on the real booth, mark it Done, and move to the next game. (MMC3 1 KB/2 KB Arcade CHR bank has plenty of room for per-game combos at 0 extra NMI cost.)</span>
+        </div>
+        <div class="row" style="gap:10px;flex-wrap:wrap;align-items:center;">
+          <label for="ar-zoom" style="min-width:38px;">Zoom</label>
+          <select id="ar-zoom">
+            <option value="2">2x</option>
+            <option value="3" selected>3x</option>
+            <option value="4">4x</option>
+            <option value="5">5x</option>
+          </select>
+          <label style="display:inline-flex;align-items:center;gap:6px;margin-left:8px;font-size:0.82rem;color:var(--muted);cursor:pointer;">
+            <input type="checkbox" id="ar-attr-bug" />
+            Simulate Right-Edge Attr Bug
+          </label>
+          <span id="ar-progress" class="local-pill" style="margin-left:8px;">0 / 10 Done</span>
+          <button id="ar-copy-combos" type="button" class="primary" style="margin-left:auto;">Copy All 10 Combos (JSON)</button>
+        </div>
+        <div id="ar-game-pills" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;"></div>
+      </section>
+
+      <section class="card local-only-card" aria-label="Arcade Left and Right Wall Lab" style="margin-bottom:16px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px;">
+          <div>
+            <strong style="font-size:1.05rem;">Left &amp; Right Wall Perspective Lab</strong>
+            <div id="ar-sw-note" style="font-size:0.8rem;color:var(--muted);margin-top:2px;">Projected versions of the arcade square-tile background ($56/$57 left, $5A/$5B right, black exit door).</div>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <button id="ar-sw-reset" type="button">Reset Tweak</button>
+            <button id="ar-sw-copy" type="button" class="primary">Copy Wall Grid (JSON)</button>
+          </div>
+        </div>
+
+        <div style="display:flex;gap:18px;align-items:flex-start;flex-wrap:wrap;margin-bottom:14px;">
+          <div>
+            <div style="font-size:0.78rem;color:var(--muted);margin-bottom:4px;">Left Wall + Black Exit Door (Page 0)</div>
+            <canvas id="ar-sw-left-canvas" style="border:1px solid var(--border);border-radius:8px;image-rendering:pixelated;display:block;"></canvas>
+          </div>
+          <div>
+            <div style="font-size:0.78rem;color:var(--muted);margin-bottom:4px;">Right Wall (Page 3)</div>
+            <canvas id="ar-sw-right-canvas" style="border:1px solid var(--border);border-radius:8px;image-rendering:pixelated;display:block;"></canvas>
+          </div>
+          <div style="flex:1 1 220px;min-width:200px;">
+            <div style="font-size:0.78rem;color:var(--muted);margin-bottom:4px;">8x8 Left-Wall Tile Tweak (Mirrors to Right)</div>
+            <div style="display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap;" id="ar-sw-brush-bar"></div>
+            <canvas id="ar-sw-editor" style="cursor:crosshair;border:1px solid var(--border);border-radius:6px;image-rendering:pixelated;display:block;"></canvas>
+          </div>
+        </div>
+
+        <div style="font-size:0.82rem;font-weight:600;margin-bottom:6px;color:var(--text);">Projected Wall Candidates</div>
+        <div id="ar-sw-strip" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px;"></div>
+      </section>
+
+      <section class="card local-only-card" aria-label="Active Game Booth Composer" style="margin-bottom:16px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px;">
+          <div>
+            <strong id="ar-active-game-title" style="font-size:1.05rem;">#01 — There's Barba!</strong>
+            <div id="ar-active-game-meta" style="font-size:0.8rem;color:var(--muted);margin-top:2px;"></div>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <button id="ar-mark-done" type="button">Mark Done</button>
+            <button id="ar-done-next" type="button" class="primary">Done &amp; Next Game →</button>
+          </div>
+        </div>
+
+        <div style="display:flex;gap:20px;align-items:flex-start;flex-wrap:wrap;">
+          <div style="flex:0 0 auto;">
+            <div style="font-size:0.78rem;color:var(--muted);margin-bottom:4px;">Live Rendered Booth</div>
+            <canvas id="ar-live-booth" style="border:1px solid var(--border);border-radius:8px;image-rendering:pixelated;display:block;"></canvas>
+            <div id="ar-combo-summary" style="font-size:0.78rem;color:var(--muted);margin-top:6px;"></div>
+          </div>
+
+          <div style="flex:1 1 380px;display:flex;flex-direction:column;gap:14px;">
+            <div>
+              <div style="font-size:0.82rem;font-weight:600;margin-bottom:6px;color:var(--text);">1. Marquee Frame <span style="font-weight:400;color:var(--muted);">(3 tiles: corner, rail, bar)</span></div>
+              <div id="ar-marquee-strip" style="display:flex;gap:8px;flex-wrap:wrap;"></div>
+            </div>
+            <div>
+              <div style="font-size:0.82rem;font-weight:600;margin-bottom:6px;color:var(--text);">2. Door <span style="font-weight:400;color:var(--muted);">(16x48 px)</span></div>
+              <div id="ar-door-strip" style="display:flex;gap:8px;flex-wrap:wrap;"></div>
+            </div>
+            <div>
+              <div style="font-size:0.82rem;font-weight:600;margin-bottom:6px;color:var(--text);">3. Rug / Doormat <span style="font-weight:400;color:var(--muted);">(48x16 px)</span></div>
+              <div id="ar-rug-strip" style="display:flex;gap:8px;flex-wrap:wrap;"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section style="margin-bottom:16px;">
+        <h2 style="margin:0 0 8px;font-size:1.05rem;color:var(--text);">All 10 Arcade Booths (Click to Edit)</h2>
+        <main class="ar-booths-grid" id="ar-all-booths"></main>
+      </section>
+
+      <section style="margin-top:20px;">
+        <h2 style="margin:0 0 8px;font-size:1.05rem;color:var(--text);">48x16 Rug Pixel Sandbox (Optional Tweak)</h2>
+        <section class="card local-only-card" aria-label="Arcade Rug Pixel Sandbox">
+          <div class="row" style="gap:10px;flex-wrap:wrap;align-items:center;">
+            <strong id="ar-sb-target" style="font-size:0.9rem;">Rug A: Fringed Arcade Runner</strong>
+            <span id="ar-sb-tile-count" class="local-pill">6 unique 8x8 tiles</span>
+            <label style="display:inline-flex;align-items:center;gap:6px;font-size:0.8rem;color:var(--muted);cursor:pointer;">
+              <input type="checkbox" id="ar-sb-grid-toggle" checked />
+              8x8 Tile Grid
+            </label>
+            <button id="ar-sb-mirror" type="button">Mirror L → R</button>
+            <button id="ar-sb-reset" type="button">Reset</button>
+            <button id="ar-sb-copy" type="button" class="primary" style="margin-left:auto;">Copy Python Grid</button>
+          </div>
+          <div id="ar-sb-palette" style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0;"></div>
+          <div style="display:flex;gap:20px;align-items:flex-start;flex-wrap:wrap;">
+            <div>
+              <div style="font-size:0.78rem;color:var(--muted);margin-bottom:4px;">Click / Drag to Paint (48x16 NES pixels)</div>
+              <canvas id="ar-sb-editor" style="cursor:crosshair;border:1px solid var(--border);border-radius:6px;image-rendering:pixelated;max-width:100%;"></canvas>
+            </div>
+            <div>
+              <div style="font-size:0.78rem;color:var(--muted);margin-bottom:4px;">Live In-Situ Preview (3x)</div>
+              <canvas id="ar-sb-preview" style="border:1px solid var(--border);border-radius:6px;image-rendering:pixelated;"></canvas>
+            </div>
+          </div>
+        </section>
       </section>
     </div>
     <!-- DEV_VIEWS_END -->

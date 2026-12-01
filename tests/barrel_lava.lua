@@ -73,7 +73,7 @@ emu.addEventCallback(function()
             end
             if dt==sinkFrame+3 then screenshot('barrel-lava-splash') end
             if dt==sinkFrame+7 then screenshot('barrel-lava-bob') end
-            if r(0x669C)>=0x80 and r(0x2F1)==0x8A and r(0x2D1)==0x8C then splashSeen=true end
+            if r(0x669C)>=0x80 and r(0x2F1)==0x88 and r(0x2D1)==0x78 then splashSeen=true end
             if (r(0x2DA)&0x20)~=0 and (r(0x2DE)&0x20)~=0 then behindBgSeen=true end
             if dy>maxPlungeY then maxPlungeY=dy end
             if maxPlungeY>=0xC6 and dy<maxPlungeY and not sankDeep then bobbedUp=true end

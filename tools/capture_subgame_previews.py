@@ -2024,8 +2024,8 @@ SUBGAMES: list[dict[str, Any]] = [
         "name": "Friday the 13th: Camp Barba",
         "original": "Friday the 13th (LJN / Atlus)",
         "visibility": "local",
-        "archived": True,
-        "summary": "Archived post-2.0. Starring full-body 24x48 Barba on Crystal Lake paths with 5-shot Zelda II fireball volleys, BARBA Camp Map & HUD portraits, and King's Quest-style Forest Coven endings.",
+        "unfinished": True,
+        "summary": "Unfinished. Starring full-body 24x48 Barba on Crystal Lake paths with 5-shot Zelda II fireball volleys, BARBA Camp Map & HUD portraits, and King's Quest-style Forest Coven endings.",
         "lua": F13_LUA,
         "scenes": [
             ("camp_map", "Crystal Lake Camp Map", "Camp map counselor roster featuring BARBA and a custom dragon portrait.", 256, 224, 24, 12, "Vanilla Camp Map", "BARBA Roster & Portrait"),
@@ -2040,8 +2040,8 @@ SUBGAMES: list[dict[str, Any]] = [
         "name": "Super Barba Bros.",
         "original": "Super Mario Bros. (Nintendo)",
         "visibility": "local",
-        "archived": True,
-        "summary": "Archived post-2.0. Replaces Mario with Wyrmling, 16x32 Super Barba, and flame-crowned Inferno Barba across MMC3 animated enemies (Bots, Stalfos, Ironknuckles, Geldarms) and Castle 1-4 Villainous Link.",
+        "unfinished": True,
+        "summary": "Unfinished. Replaces Mario with Wyrmling, 16x32 Super Barba, and flame-crowned Inferno Barba across MMC3 animated enemies (Bots, Stalfos, Ironknuckles, Geldarms) and Castle 1-4 Villainous Link.",
         "lua": SMB_LUA,
         "scenes": [
             ("title", "Title Screen", "Replaces SUPER MARIO BROS. on the beveled title sign with SUPER BARBA BROS., updates HUD to BARBA, and swaps Mario on the demo stage for the tiny Wyrmling.", 256, 224, 64, 12, "MARIO Title Screen", "SUPER BARBA BROS. & Wyrmling"),
@@ -2059,8 +2059,8 @@ SUBGAMES: list[dict[str, Any]] = [
         "name": "Barba Man 2",
         "original": "Mega Man 2 (Capcom)",
         "visibility": "local",
-        "archived": True,
-        "summary": "Archived post-2.0. Upgrades MEGA MAN II to unclipped MEGA BARBA II with rooftop Barba, Villainous Link on Stage Select and Wily's saucer, and Fireball Buster gameplay.",
+        "unfinished": True,
+        "summary": "Unfinished. Upgrades MEGA MAN II to unclipped MEGA BARBA II with rooftop Barba, Villainous Link on Stage Select and Wily's saucer, and Fireball Buster gameplay.",
         "lua": MM2_LUA,
         "scenes": [
             ("title", "MEGA BARBA II Title Screen", "Left-facing Zelda II overworld Barba standing atop the skyscraper beneath the unclipped MEGA BARBA II logo.", 256, 224, 24, 12, "Vanilla MEGA MAN II", "Rooftop Barba + MEGA BARBA II"),
@@ -2076,8 +2076,8 @@ SUBGAMES: list[dict[str, Any]] = [
         "name": "The Legend of Barba",
         "original": "The Legend of Zelda (Nintendo)",
         "visibility": "local",
-        "archived": True,
-        "summary": "Archived post-2.0. Replaces Link with a 16x16 crimson fire-breathing Barba across File Select, Hyrule Overworld, and innate A-button firebreath that ignites secret bushes without the Candle.",
+        "unfinished": True,
+        "summary": "Unfinished. Replaces Link with a 16x16 crimson fire-breathing Barba across File Select, Hyrule Overworld, and innate A-button firebreath that ignites secret bushes without the Candle.",
         "lua": ZELDA_LUA,
         "scenes": [
             ("file_select", "File Select", "Save-slot screen updated with Barba's dragon hero icon.", 256, 224, 24, 12, "Vanilla File Select", "Barba Hero Icon"),
@@ -2091,8 +2091,8 @@ SUBGAMES: list[dict[str, Any]] = [
         "name": "Barba's Punch-Out!!",
         "original": "Mike Tyson's Punch-Out!! (Nintendo)",
         "visibility": "local",
-        "archived": True,
-        "summary": "Archived post-2.0. BARBA'S PUNCH-OUT!! marquee, custom Tale of the Tape matchup, and crimson back-view Barba bobbing and punching inside the boxing ring.",
+        "unfinished": True,
+        "summary": "Unfinished. BARBA'S PUNCH-OUT!! marquee, custom Tale of the Tape matchup, and crimson back-view Barba bobbing and punching inside the boxing ring.",
         "lua": MTPO_LUA,
         "scenes": [
             ("title", "Title Screen (BARBA'S PUNCH-OUT!!)", "Replaces MIKE TYSON'S header with BARBA'S above the Punch-Out!! marquee, plus Z2 Game Over Link silhouette portrait and green LINK on Title2.", 256, 224, 24, 12, "Mike Tyson's Punch-Out!!", "BARBA'S PUNCH-OUT!!"),
@@ -2395,6 +2395,8 @@ def build_subgames_payload(
             game_entry["visibility"] = "local"
         if g.get("archived"):
             game_entry["archived"] = True
+        if g.get("unfinished"):
+            game_entry["unfinished"] = True
         games_payload.append(game_entry)
 
     return {"version": 1, "games": games_payload}

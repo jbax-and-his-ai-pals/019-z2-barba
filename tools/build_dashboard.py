@@ -26,6 +26,7 @@ _TOOLS_DIR = Path(__file__).resolve().parent
 if str(_TOOLS_DIR) not in sys.path:
     sys.path.insert(0, str(_TOOLS_DIR))
 
+import arcade_rugs_dashboard  # noqa: E402
 import barrel_dashboard  # noqa: E402
 import capture_subgame_previews  # noqa: E402
 import double_fire_dashboard  # noqa: E402
@@ -57,8 +58,10 @@ def subgame_tabs_for_flavor(
 
 
 def _subgame_tab_bucket(g: dict[str, Any]) -> int:
-    """Order bucket: 0=published & not archived, 1=local only, 2=local & archived."""
+    """Order bucket: 0=published, 1=local active, 2=unfinished, 3=archived."""
     if g.get("archived"):
+        return 3
+    if g.get("unfinished"):
         return 2
     if g.get("visibility") == "local":
         return 1
@@ -71,14 +74,16 @@ def _render_tab_button(
     *,
     is_local: bool,
     is_archived: bool,
+    is_unfinished: bool = False,
 ) -> str:
     cls = "tab-btn is-local-only" if is_local else "tab-btn"
     title_attr = ' title="Local only — not published on GitHub Pages"' if is_local else ""
     pill = '<span class="tab-local-pill">Local</span>' if is_local else ""
+    unfinished_pill = '<span class="tab-unfinished-pill">Unfinished</span>' if is_unfinished else ""
     archived_pill = '<span class="tab-archived-pill">Archived</span>' if is_archived else ""
     return (
         f'      <button type="button" class="{cls}" data-tab="{data_tab}"{title_attr}>'
-        f"{html.escape(label)}{pill}{archived_pill}</button>"
+        f"{html.escape(label)}{pill}{unfinished_pill}{archived_pill}</button>"
     )
 
 
@@ -87,18 +92,20 @@ def _render_subgame_tab_button(g: dict[str, Any], include_local: bool) -> str:
         f'sub-{g["id"]}',
         g["tab_label"],
         is_local=include_local and g.get("visibility") == "local",
+        is_unfinished=include_local and bool(g.get("unfinished")),
         is_archived=include_local and bool(g.get("archived")),
     )
 
 
 DEV_TABS: tuple[tuple[str, str, bool], ...] = (
+    ("arcaderugs", "Arcade Room Lab", False),
     ("barrel", "Barrel Lab", True),
     ("doublefire", "Double Fireball Lab", True),
     ("z2strings", "Z2 String Review", True),
     ("owtiles", "Overworld Tiles Lab", False),
     ("waldo", "Where's Barba? Tile Tagger", True),
-    ("feud", "Family Feud Cast", False),
-    ("duck", "Barba's Hunt Tiles", False),
+    ("feud", "Family Feud Cast", True),
+    ("duck", "Barba's Hunt Tiles", True),
 )
 
 
@@ -142,6 +149,11 @@ def render_workspace_tabs_html(flavor: str, games: list[dict[str, Any]] | None =
         for tab_id, label, archived in DEV_TABS
         if not archived
     ]
+    local_unfinished_tabs = [
+        _render_subgame_tab_button(g, True)
+        for g in subgames
+        if _subgame_tab_bucket(g) == 2
+    ]
     dev_archived_tabs = [
         _render_tab_button(tab_id, label, is_local=True, is_archived=True)
         for tab_id, label, archived in DEV_TABS
@@ -150,11 +162,17 @@ def render_workspace_tabs_html(flavor: str, games: list[dict[str, Any]] | None =
     local_archived_tabs = [
         _render_subgame_tab_button(g, True)
         for g in subgames
-        if _subgame_tab_bucket(g) == 2
+        if _subgame_tab_bucket(g) == 3
     ]
     local_tabs = [
         p
-        for p in (*local_active_tabs, *dev_active_tabs, *dev_archived_tabs, *local_archived_tabs)
+        for p in (
+            *local_active_tabs,
+            *dev_active_tabs,
+            *local_unfinished_tabs,
+            *dev_archived_tabs,
+            *local_archived_tabs,
+        )
         if p
     ]
     pub_row = "\n".join([
@@ -236,6 +254,8 @@ LOCAL_SCRIPTS_HTML = """\
   <script src="z2_strings_ui.js"></script>
   <script src="local_ow_tiles_data.js"></script>
   <script src="ow_tiles_ui.js"></script>
+  <script src="local_arcade_rugs_data.js"></script>
+  <script src="arcade_rugs_ui.js"></script>
   <script src="local_barrel_data.js"></script>
   <script src="barrel_ui.js"></script>
   <script src="local_double_fire_data.js"></script>
@@ -630,7 +650,7 @@ def render_release_sections(
     main_patches = [
         p
         for p in patches
-        if p.get("tier") == "main" or str(p.get("game") or "") in ("barba", "barba-z2")
+        if p.get("tier") == "main" or str(p.get("game") or "") in ("barba", "barba-z2", "barba-z2-mmc3")
     ]
     main_flagship = next((p for p in main_patches if not str(p.get("id", "")).endswith("-compat")), None)
     main_compat = next((p for p in main_patches if str(p.get("id", "")).endswith("-compat")), None)
@@ -684,7 +704,7 @@ def render_release_sections(
         if tier not in ("subgames", "compat"):
             continue
         gkey = str(p.get("game") or p.get("id") or "").removesuffix("-compat")
-        if not gkey or gkey in ("barba", "barba-z2"):
+        if not gkey or gkey in ("barba", "barba-z2", "barba-z2-mmc3"):
             continue
         slot = "compat" if tier == "compat" else "flagship"
         sub_by_game.setdefault(gkey, {})[slot] = p
@@ -933,6 +953,7 @@ def build_flavors(
             written.append(ow_tiles_dashboard.write_ow_tiles_data_js(out_dir=target_dir))
             written.append(double_fire_dashboard.write_double_fire_data_js(out_dir=target_dir))
             written.append(barrel_dashboard.write_barrel_data_js(out_dir=target_dir))
+            written.append(arcade_rugs_dashboard.write_arcade_rugs_data_js(out_dir=target_dir))
     template = TEMPLATE_PATH.read_text(encoding="utf-8")
 
     if flavor in ("public", "all"):

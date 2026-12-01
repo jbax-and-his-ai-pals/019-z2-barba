@@ -460,7 +460,7 @@ CheckBossIrq2:
     sta $2006
 @pal_captured:
     ; Active Vanquished banner: dim room ($BE) below HUD and arm Stage 1 + Stage 2.
-    ; Override any LavaHazeSetup6 entry at Y=1 since the dimmed room covers 31..239.
+    ; Begin the dimmed room at stage 1, immediately after the HUD split.
     ldy #$01
     lda #31
     sta $64EB

@@ -221,11 +221,11 @@ OwSpkActive4:
     lda $6500,x
     cmp #$F0
     bcs @got_oam
-    txa
-    sec
-    sbc #$04
-    tax
-    cmp #$20
+    dex
+    dex
+    dex
+    dex
+    cpx #$20
     bcs @find_oam
     jmp OwSpkNext4
 @got_oam:
@@ -233,13 +233,13 @@ OwSpkActive4:
 
 @finish_sparkle:
 @kill:
-    ; Staggered cooldown: -48..-17 ($D0..$EF), or -112..-81 ($90..$AF) for graveyard.
+    ; Staggered cooldown: -48..-17 ($D0..$EF), or -112..-81 ($90..$AF) for graveyard & grass pollen.
     lda $051E
     eor OW_SPK_X,y
     and #$1F
     ldx OW_SPK_KIND,y
     cpx #$04
-    beq @grave_cd
+    bcs @grave_cd
     ora #$D0
     .byte $2C
 @grave_cd:
@@ -311,11 +311,11 @@ OwSpkWriteOam4:
     jmp OwSpkNext4
 
 OwKindTile0:
-    .byte $D1, $D5, $D9, $D1, $E1
+    .byte $D1, $D5, $D9, $D1, $E1, $D1
 OwKindTile1:
-    .byte $D3, $D7, $DB, $DD, $E3
+    .byte $D3, $D7, $DB, $DD, $E3, $D1
 OwKindTile2:
-    .byte $D1, $D5, $D3, $DF, $E1
+    .byte $D1, $D5, $D3, $DF, $E1, $D1
 
 .segment "BANK4_SPK3"
 ; Pick a random visible tile around Link; if Desert ($04), populate slot Y
@@ -352,7 +352,6 @@ OwSparkleSpawn4:
     sec
     sbc #$05
     bcc @fail_dy
-    sec
     sbc #$1E
     bcc @fail_dy
     cmp #$4B
@@ -415,6 +414,7 @@ OwSparkleSpawn4:
 
 @has_kind:
     jsr OwSpkKind4
+    bcs @not_sand
     ; Pick one of 8 offsets in the 16x16 metatile.
     lda $051C
     eor $051D
@@ -427,7 +427,6 @@ OwSparkleSpawn4:
     asl
     clc
     adc #$1E
-    clc
     adc OwSpkOffY,x
     sta OW_SPK_Y,y
 
@@ -437,9 +436,7 @@ OwSparkleSpawn4:
     asl
     asl
     asl
-    clc
     adc #$0F
-    clc
     adc OwSpkOffX,x
     sta OW_SPK_X,y
 
@@ -450,13 +447,13 @@ OwSpkOffX:
 OwSpkOffY:
     .byte 0, 1, 11, 12, 6, 7, 4, 14
 OwKindHi:
-    .byte 21, 17, 30, 27, 36
+    .byte 21, 17, 30, 27, 36, 24
 OwKindLo:
-    .byte 9, 7, 9, 13, 14
+    .byte 9, 7, 9, 13, 14, 12
 
-; Terrain ID (0..15) -> particle kind (0=glint, 1=water, 2=swamp, 3=ember, 4=graveyard, $FF=none).
+; Terrain ID (0..15) -> particle kind (0=glint, 1=water, 2=swamp, 3=ember, 4=graveyard, 5=grass pollen, $FF=none).
 OwTerrainKind:
-    .byte $FF, $FF, $FF, $FF, $00, $FF, $FF, $02
+    .byte $FF, $FF, $FF, $FF, $00, $05, $FF, $02
     .byte $04, $FF, $03, $03, $01, $01, $03, $FF
 
 .segment "BANK4_SPK4"
@@ -479,15 +476,23 @@ OwSpkGraveMove4:
 
 .segment "BANK4_SPK"
 OwKindDur:
-    .byte 28, 24, 44, 40, 48
+    .byte 28, 24, 44, 40, 48, 24
 
 .segment "PALACE_ROAR"
 OwSpkKind4:
+    cmp #$05
+    bne @chk_saria
+    bit $051A               ; 50% spawn gate (preserves A = $05)
+    bpl @set_kind
+    sec
+    rts
+@chk_saria:
     cpx #$0A
-    bne :+
+    bne @set_kind
     ldx $0706
-    bne :+
+    bne @set_kind
     lda #$02            ; West Hyrule Saria river: foul water bubbles, not lava embers
-:
+@set_kind:
     sta OW_SPK_KIND,y
+    clc
     rts

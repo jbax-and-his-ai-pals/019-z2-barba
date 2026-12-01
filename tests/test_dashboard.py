@@ -270,6 +270,16 @@ class TestDashboardBuilder(unittest.TestCase):
                 "visibility": "local",
                 "scenes": [("s1", "S1", "Desc", 256, 224, 24, 12, "V", "M")],
             },
+            {
+                "id": "unfgame",
+                "tab_label": "Unfinished Game",
+                "name": "Unfinished Game",
+                "original": "Orig U",
+                "summary": "Unfinished summary",
+                "visibility": "local",
+                "unfinished": True,
+                "scenes": [("s1", "S1", "Desc", 256, 224, 24, 12, "V", "M")],
+            },
         ]
         pub_html = build_dashboard.render_flavor(template, "public", subgames=synthetic_games)
         self.assertIn('<nav class="tab-bar" aria-label="Workspace Views">', pub_html)
@@ -296,22 +306,28 @@ class TestDashboardBuilder(unittest.TestCase):
             loc_row_ids,
             [
                 "sub-locgame",
+                "arcaderugs",
                 "owtiles",
-                "feud",
-                "duck",
+                "sub-unfgame",
                 "barrel",
                 "doublefire",
                 "z2strings",
                 "waldo",
+                "feud",
+                "duck",
                 "sub-archgame",
             ],
         )
-        for dev_id in ("owtiles", "feud", "duck"):
+        self.assertRegex(
+            rows[1],
+            r'class="tab-btn is-local-only"[^>]*data-tab="sub-unfgame"[^>]*>.*?<span class="tab-local-pill">Local</span><span class="tab-unfinished-pill">Unfinished</span></button>',
+        )
+        for dev_id in ("arcaderugs", "owtiles"):
             self.assertRegex(
                 rows[1],
                 rf'class="tab-btn is-local-only"[^>]*data-tab="{dev_id}"[^>]*>.*?<span class="tab-local-pill">Local</span></button>',
             )
-        for dev_id in ("barrel", "doublefire", "z2strings", "waldo"):
+        for dev_id in ("barrel", "doublefire", "z2strings", "waldo", "feud", "duck"):
             self.assertRegex(
                 rows[1],
                 rf'class="tab-btn is-local-only"[^>]*data-tab="{dev_id}"[^>]*>.*?<span class="tab-local-pill">Local</span><span class="tab-archived-pill">Archived</span></button>',
@@ -623,10 +639,8 @@ class TestOverworldTilesLab(unittest.TestCase):
         env_by_id = {e["id"]: e for e in payload["environments"]}
         for required in ("water", "swamp", "desert", "mountain", "graveyard", "forest", "grass"):
             self.assertIn(required, env_by_id)
-        for settled in ("water", "swamp", "desert", "mountain", "graveyard"):
+        for settled in ("water", "swamp", "desert", "mountain", "graveyard", "forest", "grass"):
             self.assertEqual(env_by_id[settled]["status"], "settled")
-        for iterating in ("forest", "grass"):
-            self.assertEqual(env_by_id[iterating]["status"], "iterating")
         self.assertGreaterEqual(len(payload["grass_possibilities"]), 4)
         self.assertGreaterEqual(len(payload["forest_possibilities"]), 4)
         for tile_flat in payload["environments"][0]["frames"]:

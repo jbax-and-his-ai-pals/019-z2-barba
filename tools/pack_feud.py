@@ -1232,7 +1232,7 @@ def patch_feud_for_combined(
     # Copy stub ($8300 in PRG bank 4): copy wram_code, wram_extra, pal_wram, celeb_wram, and Bank 3 portal_wram
     a_cp = Asm6502(STANDALONE_COPY_ADDR)
     a_cp.emit(0x78)                          # SEI
-    a_cp.emit(0xA9, 0x83, 0x8D, 0x01, 0xA0)  # WRAM bank 3 + unlock $5FF0-$5FF3
+    a_cp.emit(0xA9, 0xA3, 0x8D, 0x01, 0xA0)  # WRAM bank 3
     a_cp.emit(0xA9, 0x07, 0x8D, 0x00, 0x80, 0xA9, 0x03, 0x8D, 0x01, 0x80)  # R7 = 3 ($A000-$BFFF)
     a_cp.emit(0xA2, 0x00)                    # LDX #$00
     a_cp.label('cp_loop')

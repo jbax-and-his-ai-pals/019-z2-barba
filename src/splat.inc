@@ -1,8 +1,9 @@
 ; Giant Bot ($1E) split splat SFX.
 ; Hooked from Bank 5 $A186 (Giant_Bot split into 5 Bots when $C2,x < $30)
 ; and ticked after the native Bank 6 sound driver ($9000).
-SPLAT_TIMER = $635E
-SPLAT_LEN   = 14
+SPLAT_TIMER       = $635E
+SPLAT_LEN         = 14
+DECOY_BLAST_START = $80 | 32 ; high bit selects the decoy's noise envelope
 
 .segment "BANK5_SPLAT"
 GiantBotSplat5:
@@ -41,7 +42,10 @@ SplatHop6:
 .segment "BANK2_SMOKE"
 GiantBotSplatTick2:
     lda SPLAT_TIMER
-    beq @roar_shake
+    beq SplatRoarShake2
+    bpl :+
+    jmp DecoyBlastTick2
+:
     dec SPLAT_TIMER
     beq @silence
     lda $EA                 ; global sound switch (0 = on)
@@ -71,7 +75,7 @@ GiantBotSplatTick2:
     lda #$10
 @set_vol4:
     sta $4004
-    bne @roar_shake
+    bne SplatRoarShake2
 @bloop1:
     ldy #$BF                ; 50% duty, const vol 15
     lda #$8A                ; hardware sweep down (fast)
@@ -87,14 +91,14 @@ GiantBotSplatTick2:
     stx $4006
     lda #$09
     sta $4007
-    bne @roar_shake
+    bne SplatRoarShake2
 @silence:
     lda #$00
     sta SPLAT_TIMER
     lda #$10
     sta $400C
     bne @pulse_off
-@roar_shake:
+SplatRoarShake2:
 .ifdef SAMPLED_ROAR
     lda LAIR_SHAKE_X
     beq @exit
@@ -143,3 +147,45 @@ GiantBotSplatTick2:
 ; Indexed by SPLAT_TIMER - 1 (0 = last frame, 12 = first frame).
 SplatNoiseFreq:
     .byte $0F,$0F,$0F,$0E,$8E,$0D,$8D,$0C,$8C,$0B,$8A,$08,$06
+
+; Noise-only blast. The tail leaves both music pulse channels alone.
+DecoyBlastTick2:
+    lda $EA
+    bne @end
+    lda $0736
+    cmp #$0B
+    bne @end
+    dec SPLAT_TIMER
+    bmi @play
+@end:
+    lda #$00
+    sta SPLAT_TIMER
+    lda $07FD               ; let an active native effect own the channel
+    bne @resume_shake
+    lda #$10
+    sta $400C
+@resume_shake:
+    jmp SplatRoarShake2
+@play:
+    lda SPLAT_TIMER
+    and #$1F
+    lsr
+    tax
+    lda DecoyBlastNoise2,x
+    and #$0F
+    sta $400E
+    lda DecoyBlastNoise2,x
+    lsr
+    lsr
+    lsr
+    lsr
+    ora #$30
+    sta $400C
+    lda #$08
+    sta $400F
+    jmp SplatRoarShake2
+
+; Two frames per entry, played from right to left. High nibble is volume,
+; low nibble is noise period. A sharp onset rolls into lower, fading bursts.
+DecoyBlastNoise2:
+    .byte $1F,$2E,$3F,$3E,$4F,$6D,$5F,$6E,$7F,$8E,$AD,$9D,$BE,$ED,$DB,$F9

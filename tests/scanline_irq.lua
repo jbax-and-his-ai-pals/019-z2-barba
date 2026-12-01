@@ -21,9 +21,7 @@ local sawHblankMaskWrite=true
 local minDot,maxDot=999,-1
 local sawPalaceNoLava=false
 local sawLavaShimmer=false
-local sawLavaHaze=false
-local hazeX1={}
-local hazeX2={}
+local lavaTintWrites=0
 local shimmerValues={}
 local sawOam0Free=false
 local sawHud31=false
@@ -31,6 +29,9 @@ local sawDarkBarbaLetterbox=false
 local sawEndingLetterbox=false
 
 local irqLines={}
+emu.addMemoryCallback(function(_,v)
+    if frame>=1690 and frame<1740 and (v&0x20)~=0 then lavaTintWrites=lavaTintWrites+1 end
+end,emu.callbackType.write,0x2001)
 emu.addMemoryCallback(function()
     local s=emu.getState()
     local st=r(0x64D6)
@@ -121,12 +122,9 @@ emu.addEventCallback(function()
         w(0x736,0);w(0x73D,0);w(0x726,1)
     end
     if frame>=1690 and frame<1740 and r(0x736)==11 and r(0x726)==0 then
-        if r(0x64E8)==1 and r(0x64D7)==2 then
+        if r(0x64E8)==1 and r(0x64D7)==1 then
             sawLavaShimmer=true
             shimmerValues[r(0x64EF)]=true
-            if irqLines[1]==207 and r(0x64DD)==r(0xFD) and (r(0x64E5)&0x20)~=0 then
-                sawLavaHaze=true
-            end
         end
     end
     if frame==1740 then
@@ -134,8 +132,8 @@ emu.addEventCallback(function()
         for _ in pairs(shimmerValues)do distinct=distinct+1 end
         check(sawLavaShimmer and distinct==4,
             string.format('palace lava room animates 4 R1 CHR banks (distinct=%d)', distinct))
-        check(sawLavaHaze,
-            'palace lava room arms 207 red-emphasis split without X scroll wobble')
+        check(lavaTintWrites==0,
+            'palace lava keeps the HUD split and uses tile colors across the playfield')
     end
 
     -- Phase 5: Dark Barba entrance letterbox ($0707=5, $B6=1, $A1=$23, $0505>0)

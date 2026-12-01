@@ -197,12 +197,22 @@ SCORCH_PALACE_TIME = $18   ; 24 updates (~0.4s) for North Palace Zelda
 SIGN_PENDING = $64D1       ; nonzero: a fireball scorched a sign board ($E3) this room;
                            ; bank-3 SignUpdate copies it to the sign actor and clears it.
                            ; Cleared with the ring (BarbaScorchClear covers $64B0-$64D1).
+.ifdef WALDO_PORTAL
+BarbaTownBurn:
+    lda #>(BarbaTownBurn8-1)
+    pha
+    lda #<(BarbaTownBurn8-1)
+    pha
+    lda #$08
+    jmp $FFCC
+.else
 BarbaTownBurn:
     lda #>(BarbaTownBurn6-1)
     pha
     lda #<(BarbaTownBurn6-1)
     pha
     jmp SwapToBank6
+.endif
 
 BarbaScorchTick:
     lda #>(BarbaScorchTick6-1)
@@ -212,14 +222,22 @@ BarbaScorchTick:
     jmp SwapToBank6
 
 .segment "BANK6"
+.ifdef WALDO_PORTAL
+BarbaTownBurn6_Do:
+    pla
+    jsr BarbaTownBurnBody
+    jmp $FFC5
+.else
 BarbaTownBurn6:
     jsr BarbaTownBurnBody
     jmp $FFC5
+.endif
 BarbaScorchTick6:
     jsr BarbaScorchTickBody
     jmp $FFC5
 
 BarbaTownBurnBody:
+.ifndef WALDO_PORTAL
     lda $0480
     clc
     adc #$03
@@ -278,6 +296,7 @@ BarbaTownBurnBody:
     cmp #$60
     bcs @skip
 @burn:
+.endif
     cmp #$E3                ; sign board (post is $E4)
     bne :+
     sta SIGN_PENDING
@@ -324,7 +343,8 @@ BarbaTownBurnBody:
     bne @next_find
     lda SCORCH_PAGE,x
     cmp $4B
-    beq @skip
+    bne @next_find
+    jmp @skip
 @next_find:
     dex
     bpl @find
@@ -343,6 +363,9 @@ BarbaTownBurnBody:
     lda $0362
     cmp #$1E
     bcc :+
+.ifdef WALDO_PORTAL
+@skip:
+.endif
     rts
 :
     ldx SCORCH_HEAD
@@ -420,8 +443,12 @@ ScorchQueue:
     clc
     adc #$0A
     sta $0362
+SetScorch725:
+    lda $0301               ; yield to PPU buffer 0 (scroll columns / Arcade signs)
+    bne :+
     lda #$01
     sta $0725
+:
     rts
 
 ; Queue a 2x2 tile write for scorch slot X from ScorchTiles,Y, preserving X.
@@ -478,6 +505,10 @@ BarbaScorchClear:
     bpl @clear
     rts
 ScorchRun:
+    lda $0362
+    beq :+
+    jsr SetScorch725
+:
     lda $0707
     beq @tick               ; North Palace: tick every update
     lda $12

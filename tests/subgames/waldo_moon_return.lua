@@ -93,9 +93,9 @@ emu.addEventCallback(function()
         emu.setInput({up = (af >= 10 and af < 14)}, 0)
     elseif phase == 'walk_booth' then
         local curX = read(0x4D)
-        if curX < 0x4C then
+        if curX < 0x64 then
             emu.setInput({right = true}, 0)
-        elseif curX > 0x54 then
+        elseif curX > 0x6C then
             emu.setInput({left = true}, 0)
         else
             emu.setInput({}, 0)
@@ -137,7 +137,7 @@ emu.addEventCallback(function()
             report:write('RESULT FAIL\n'); report:close(); emu.stop(1)
         end
     elseif phase == 'walk_booth' then
-        if read(0x3B) == 0 and math.abs(read(0x4D) - 0x50) <= 4 and read(0x29) == 0xB0 then
+        if read(0x3B) == 0 and math.abs(read(0x4D) - 0x68) <= 4 and read(0x29) == 0xB0 then
             write(0x70, 0)
             departure = location()
             phase = 'enter'

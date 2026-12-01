@@ -24,11 +24,19 @@ local function initTimedPos(tmrAddr, xloAddr, xhiAddr, yAddr, tmrVal)
     w(yAddr, r(0x29))
 end
 
+local function initDecoyHat()
+    initTimedPos(0x6684, 0x6685, 0x6686, 0x6687, 150)
+    w(0x648B, 0x57)
+    w(0x648F, 0x81)
+end
+
 local CASES = {
     {name='p2-idle',      state='p2-crowded-floor', lo=0x00, hi=0x00, expectTicks=false},
     {name='p2-passive',   state='p2-crowded-floor', lo=0x84, hi=0x02, expectTicks=false, init=function() w(0x6683, 3) end},
     {name='p2-decoy',     state='p2-crowded-floor', lo=0x01, hi=0x00, expectTicks=true,
         init=function() initTimedPos(0x6684, 0x6685, 0x6686, 0x6687, 150) end},
+    {name='p2-decoy-hat', state='p2-crowded-floor', lo=0x01, hi=0x00, expectTicks=true,
+        init=initDecoyHat},
     {name='p2-axe',       state='p2-crowded-floor', lo=0x02, hi=0x00, expectTicks=true,
         init=function() initTimedPos(0x6690, 0x6691, 0x6692, 0x6693, 120); w(0x6694, 3); w(0x6695, 0xFC) end},
     {name='p2-double',    state='p2-crowded-floor', lo=0x04, hi=0x00, expectTicks=false},
@@ -42,6 +50,10 @@ local CASES = {
     {name='p2-heavy',     state='p2-crowded-floor', lo=0x00, hi=0x02, expectTicks=false},
     {name='p5-idle',      state='p5-gooma-approach', lo=0x00, hi=0x00, expectTicks=false},
     {name='p5-passive',   state='p5-gooma-approach', lo=0x84, hi=0x02, expectTicks=false, init=function() w(0x6683, 3) end},
+    {name='p3-decoy-hat', state='p3-ironknuckle-blocks', lo=0x01, hi=0x00, expectTicks=true,
+        init=initDecoyHat},
+    {name='p5-decoy-hat', state='p5-gooma-approach', lo=0x01, hi=0x00, expectTicks=true,
+        init=initDecoyHat},
     {name='p5-barrel',    state='p5-gooma-approach', lo=0x08, hi=0x00, expectTicks=true,
         init=function() initTimedPos(0x6688, 0x6689, 0x668A, 0x668B, 120); w(0x668C, 2); w(0x668D, 0) end},
     {name='p5-clock',     state='p5-gooma-approach', lo=0x00, hi=0x01, expectTicks=true, init=function() w(0x6682, 150) end},
@@ -120,12 +132,14 @@ if LABELS.VblankOverrun6 then
     end, emu.callbackType.exec, LABELS.VblankOverrun6)
 end
 
-if LABELS.ArcadeTick2 then
+-- ArcadeTick2 runs every frame (enemy face target); count the spell-tick body only.
+local TICK_BODY = LABELS.ArcadeSpellTick2 or LABELS.ArcadeTick2
+if TICK_BODY then
     emu.addMemoryCallback(function()
         if cur and age > 20 and (R6 >> 1) == 1 then
             cur.tickHits = cur.tickHits + 1
         end
-    end, emu.callbackType.exec, LABELS.ArcadeTick2)
+    end, emu.callbackType.exec, TICK_BODY)
 end
 
 emu.addEventCallback(function()

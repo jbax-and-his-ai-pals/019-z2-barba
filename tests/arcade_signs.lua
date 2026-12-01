@@ -28,16 +28,26 @@ end
 -- edge starts its sign in the previous page). Booth x_lo values come from
 -- tools/portal_pool.py CANDIDATE_DOORS (Rauru $1C, 4 pages, 5 booths).
 local boothDoors = {
-    {page = 0, xlo = 0x38, name = 'P0 Waldo'},
-    {page = 1, xlo = 0x08, name = 'P1 Feud'},
-    {page = 1, xlo = 0xB8, name = 'P1 DK'},
-    {page = 2, xlo = 0x68, name = 'P2 Duck'},
-    {page = 3, xlo = 0x18, name = 'P3 Wheel'},
+    {page = 0, xlo = 0x58, name = 'P0 Waldo',
+     m = {0x00, 0x01, 0x01, 0x00, 0x02, 0x03},
+     rug = {0x12, 0x13, 0x14, 0x15, 0x14, 0x15, 0x14, 0x15, 0x14, 0x15, 0x16, 0x17}},
+    {page = 1, xlo = 0x08, name = 'P1 Feud',
+     m = {0x2A, 0x2B, 0x2C, 0x2D, 0x2E, 0x2F},
+     rug = {0x5D, 0x5F, 0x60, 0x61, 0x62, 0x63, 0x64, 0x65, 0x60, 0x61, 0x66, 0x67}},
+    {page = 1, xlo = 0xB8, name = 'P1 DK',
+     m = {0x68, 0x68, 0x68, 0x68, 0x69, 0x6A},
+     rug = {0x79, 0x7A, 0x7B, 0x7C, 0x7B, 0x7C, 0x7B, 0x7C, 0x7B, 0x7C, 0x7D, 0x7E}},
+    {page = 2, xlo = 0x68, name = 'P2 Duck',
+     m = {0xCA, 0xCA, 0xCA, 0xCA, 0xCB, 0xCB},
+     rug = {0x12, 0x13, 0x14, 0x15, 0x14, 0x15, 0x14, 0x15, 0x14, 0x15, 0x16, 0x17}},
+    {page = 3, xlo = 0x18, name = 'P3 Wheel',
+     m = {0xCA, 0xCA, 0xCA, 0xCA, 0xCB, 0xCB},
+     rug = {0x79, 0x7A, 0x7B, 0x7C, 0x7B, 0x7C, 0x7B, 0x7C, 0x7B, 0x7C, 0x7D, 0x7E}},
 }
 local booths = {}
 for _, d in ipairs(boothDoors) do
     local signCol = math.floor(((d.xlo + 8) & 0xF0) / 8) - 4
-    booths[#booths + 1] = {x0 = d.page * 256 + signCol * 8, name = d.name}
+    booths[#booths + 1] = {x0 = d.page * 256 + signCol * 8, name = d.name, m = d.m, rug = d.rug}
 end
 
 local frame = 0
@@ -70,12 +80,14 @@ local function checkVisibleColumns(dirLabel)
             if colX + 7 >= camX and colX <= camX + 255 then
                 local r16 = readNt(ntBase + 16 * 32 + ntCol)
                 local r19 = readNt(ntBase + 19 * 32 + ntCol)
-                local exp = (c == 0 or c == 9) and 0xCA or 0xCB
-                local ok = (r16 == exp and r19 == exp)
+                local expTop = c == 0 and b.m[1] or (c == 9 and b.m[2] or b.m[5])
+                local expBot = c == 0 and b.m[3] or (c == 9 and b.m[4] or b.m[6])
+                local ok = (r16 == expTop and r19 == expBot)
                 if ok and c >= 2 and c <= 7 then
                     local r26 = readNt(ntBase + 26 * 32 + ntCol)
                     local r27 = readNt(ntBase + 27 * 32 + ntCol)
-                    if r26 ~= 0xA5 or r27 ~= 0xA6 then ok = false end
+                    local ri = (c - 2) * 2 + 1
+                    if r26 ~= b.rug[ri] or r27 ~= b.rug[ri + 1] then ok = false end
                 end
                 if not ok then
                     if dirLabel == 'right' then
