@@ -87,6 +87,8 @@ TitlePartNextRng2:
     rts
 
 TitleLavaParticles2:
+    lda #$00
+    sta DECOY_R4_WANT       ; battery WRAM: no stale DECOY R4 write on the first game NMI
     bit $0100
     bvc :+
     jmp @off

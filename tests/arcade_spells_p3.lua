@@ -16,6 +16,17 @@ local lockClearedBarrel=false
 local lockCrosshairSeen=false
 local lockSteered=false
 local lockY0=nil
+-- DECOY digit lives only in a 1 KB R4 variant bank over the XP popup '7' pair $A6.
+local ppu=emu.memType.nesPpuMemory
+local DECOY_BASE={[0]=104,[2]=107,[4]=107,[8]=107,[10]=107,[12]=107,[16]=110,[18]=107,[20]=107,[22]=113,[24]=107}
+local sevenVanilla,digitMapped,popupHidesDigit,popupSevenIntact,r4Restored=nil,false,false,false,false
+local function pairBytes()
+    local t={}
+    for i=0,31 do t[#t+1]=emu.read(0x1A60+i,ppu) end
+    return table.concat(t,',')
+end
+local function r4Bank() return math.floor(emu.getState()['mapper.chrMemoryOffset24']/1024) end
+local function decoyBase() return DECOY_BASE[r(0x76E)&0xFE] end
 
 local function input()
     local b=newGameInput(frame)
@@ -52,6 +63,7 @@ local function tick()
         return
     end
     local dt=frame-t0
+    if dt==1 then sevenVanilla=pairBytes() end
     if dt==6 then
         -- Move Barba right of Bot (X=160, no camera scroll) while Decoy is left of Bot (X=120)
         w(0x4D,160); w(0x4E+1,140); w(0x60+1,1); w(0xA8+1,4); w(0x051B+1,0)
@@ -68,10 +80,31 @@ local function tick()
         end
         w(0x6684,182)
     end
-    if dt==24 then if r(0x2F4)<=140 and r(0x2F5)==0x52 then decoyCount3=true end; w(0x6684,122) end
-    if dt==28 then if r(0x2F4)<=140 and r(0x2F5)==0x50 then decoyCount2=true end; w(0x6684,62) end
-    if dt==32 then if r(0x2F4)<=140 and r(0x2F5)==0x4E then decoyCount1=true end; w(0x6684,2) end
-    if dt==34 then w(0x4E+1,120); w(0x2A+1,176); w(0x71+1,0); w(0x057E+1,0) end
+    local base=decoyBase()
+    if dt==24 then
+        if r(0x2F4)<=140 and r(0x2F5)==0xA6 and base and r(0x6757)==base+2 then decoyCount3=true end
+        f:write(string.format('INFO $076E=%02X base=%s cur=%d r4=%d\n',r(0x76E),tostring(base),r(0x6757),r4Bank()))
+        w(0x6684,122)
+    end
+    if dt==25 then
+        digitMapped=base~=nil and r4Bank()==r(0x6757) and pairBytes()~=sevenVanilla
+    end
+    if dt==28 then
+        if r(0x2F4)<=140 and r(0x2F5)==0xA6 and base and r(0x6757)==base+1 then decoyCount2=true end
+        -- A 70 XP score popup (index 8: '7','0') in slot 4 needs the real '7' glyph.
+        w(0xB6+4,3); w(0x0414+4,8); w(0x0504+4,0x20); w(0x91+4,0x90); w(0x2A+4,100)
+    end
+    if dt==30 then popupHidesDigit=r(0x2F4)>=0xF0 and r(0x6757)==0 end
+    if dt==31 then
+        popupSevenIntact=r4Bank()~=nil and pairBytes()==sevenVanilla
+        w(0xB6+4,0); w(0x6684,62)
+    end
+    if dt==34 then
+        if r(0x2F4)<=140 and r(0x2F5)==0xA6 and base and r(0x6757)==base then decoyCount1=true end
+        w(0x6684,2)
+    end
+    if dt==36 then w(0x4E+1,120); w(0x2A+1,176); w(0x71+1,0); w(0x057E+1,0) end
+    if dt==78 then r4Restored=r(0x6757)==0 and pairBytes()==sevenVanilla end
     if dt>=5 and dt<82 then
         if r(0x2E0)<0xF0 then decoySpriteSeen=true end
         if r(0x66D4)>0 and r(0x2E1)==0x88 and r(0x2E0)<0xF0 then decoyPopAnim=true end
@@ -81,7 +114,11 @@ local function tick()
         check(decoySpriteSeen,'DECOY draws sprite in OAM $02E0')
         check(decoyAggroLeft,'DECOY redirects enemy facing ($DC91) toward Decoy instead of Barba')
         check(decoyQuietSurvive,'DECOY survives overlap during initial quiet second ($02F4 hidden)')
-        check(decoyCount3 and decoyCount2 and decoyCount1,'DECOY displays 3, 2, 1 countdown in OAM $02F4')
+        check(decoyCount3 and decoyCount2 and decoyCount1,'DECOY displays 3, 2, 1 countdown in OAM $02F4 ($A6 + digit R4 variant)')
+        check(digitMapped,'DECOY digit R4 variant is mapped at $1800 while the digit shows')
+        check(popupHidesDigit,'DECOY digit sits out while a 70 XP popup uses the $A6 glyph')
+        check(popupSevenIntact,'XP popup $A6 glyph stays vanilla during the countdown')
+        check(r4Restored,'DECOY restores the area R4 bank after the countdown')
         check(decoyPopAnim,'DECOY plays animated parting pop burst ($88) on zero')
         check(decoyKilled,'DECOY parting pop kills overlapping Bot on zero')
         -- 2) BARREL (slot 11)

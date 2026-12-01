@@ -40,6 +40,15 @@ import game_over_audio
 
 ROOT = Path(__file__).resolve().parents[1]
 
+# Non-town side-view sprite CHR bank ($076E & $FE) -> first of three 1 KB
+# DECOY digit R4 variant banks ('1', '2', '3'). Must match DecoyWinBase8 in
+# src/arcade_spells.inc.
+DECOY_R4_VARIANTS = {0: 104, 2: 107, 4: 107, 8: 107, 10: 107, 12: 107,
+                     16: 110, 18: 107, 20: 107, 22: 113, 24: 107}
+# Each variant overwrites only this pair: the XP popup '7' glyph, drawn only by
+# 70/700 XP popups (DrawDecoy8 hides the digit while one is on screen).
+DECOY_DIGIT_PAIR = 0xA6
+
 
 class Overlay:
     def __init__(self, source: bytes):
@@ -388,10 +397,11 @@ def build(source_path: Path, output: Path, title_roar_wav: Path | None = ROOT/'a
     overlay.prg(5, 0xA693, b'\x20' + title_hook5.to_bytes(2, 'little'),
                 bytes.fromhex('ad 02 20'), 'Title NMI end -> OAM shadow + IRQ setup')
     # Title lava shimmer: the vanilla $FF pad at $A5E8 holds a stub that runs
-    # TitleLavaChr6 (bank 6) in VBlank, then the native sound call $C032.
-    lava_stub = (bytes.fromhex('20 ee a5 4c 32 c0 a9') + bytes([(labels['TitleLavaChr6'] - 1) >> 8])
-                 + bytes.fromhex('48 a9') + bytes([(labels['TitleLavaChr6'] - 1) & 0xFF])
-                 + bytes.fromhex('48 4c') + labels['SwapToBank6'].to_bytes(2, 'little'))
+    # TitleLavaChr0 (bank 0, which swaps back to bank 5 itself) in VBlank, then
+    # the native sound call $C032.
+    lava_stub = (bytes.fromhex('20 ee a5 4c 32 c0 a9') + bytes([(labels['TitleLavaChr0'] - 1) >> 8])
+                 + bytes.fromhex('48 a9') + bytes([(labels['TitleLavaChr0'] - 1) & 0xFF])
+                 + bytes.fromhex('48 a9 00 4c cc ff'))
     overlay.prg(5, 0xA5E8, lava_stub, b'\xff' * len(lava_stub), 'Title lava shimmer stub (bank 5 pad)')
     overlay.prg(5, 0xA682, bytes.fromhex('20 e8 a5'), bytes.fromhex('20 32 c0'),
                 'Title NMI: lava shimmer CHR swap before the sound driver')
@@ -763,19 +773,10 @@ def build(source_path: Path, output: Path, title_roar_wav: Path | None = ROOT/'a
         ch_off = CHR_OFFSET + bank * 4096 + 0x82 * 16
         overlay.put(ch_off, crosshair_half, source[ch_off:ch_off + 32],
                     f'CHR {bank:02X}: LOCK Duck Hunt crosshair at $82')
-    # DECOY 3..2..1 countdown digits in villager message font across all 11
-    # non-town side-view sprite banks: unused Link pairs $4E/$50/$52 in 10 banks,
-    # and $60/$A4/$52 in bank 22 ($16, where $4E/$50 hold enemy tiles).
+    # DECOY 3..2..1 countdown digits live only in the R4 variant banks built
+    # after all other CHR edits (see DECOY_R4_VARIANTS below); the shared side-view
+    # banks keep their flame ($4E-$53) and XP popup ($60, $9C-$A7) tiles.
     decoy_digits = compile_decoy_digits(ROOT, source)
-    for bank in (0, 2, 4, 8, 10, 12, 16, 18, 20, 24):
-        for digit, tile in ((1, 0x4E), (2, 0x50), (3, 0x52)):
-            d_off = CHR_OFFSET + bank * 4096 + tile * 16
-            overlay.put(d_off, decoy_digits[digit], source[d_off:d_off + 32],
-                        f'CHR {bank:02X}: DECOY countdown digit {digit} at ${tile:02X}')
-    for digit, tile in ((1, 0x60), (2, 0xA4), (3, 0x52)):
-        d_off = CHR_OFFSET + 22 * 4096 + tile * 16
-        overlay.put(d_off, decoy_digits[digit], source[d_off:d_off + 32],
-                    f'CHR 16: DECOY countdown digit {digit} at ${tile:02X}')
     # Ending sprite bank: reuse the four Link pairs displaced by Barba and Zelda.
     ending_fire_graphics = compile_ending_fire()
     fire_off = CHR_OFFSET + 14 * 4096 + 0xE0 * 16
@@ -2572,19 +2573,33 @@ def build(source_path: Path, output: Path, title_roar_wav: Path | None = ROOT/'a
         '3333333333',
     )
     sv_glasses = (
-        '111111..',
-        '13333111',
-        '131331..',
-        '133331..',
-        '111111..',
+        '.221112..',
+        '.21333111',
+        '.113131..',
+        '.213331..',
+        '.221112..',
+    )
+    sv_glasses_attack = (
+        '.22111',
+        '.21333',
+        '111313',
+        '.21333',
+        '.22111',
+    )
+    sv_glasses_up = (
+        '.221112...',
+        '.21333111.',
+        '.213131...',
+        '.213331...',
+        '.221112...',
     )
     sv_r2 = bytearray(overlay.target[CHR_OFFSET:CHR_OFFSET + 1024])
     _overlay_hat_8x16(sv_r2, (0x02, 0x04), 3, 0, sv_hat)
     _overlay_hat_8x16(sv_r2, (0x20,), 3, 0, tuple(r[:5] for r in sv_hat))
     _overlay_hat_8x16(sv_r2, (0x3A, 0x3C), 4, 5, sv_hat)
-    _overlay_hat_8x16(sv_r2, (0x02, 0x04), 3, 4, sv_glasses)
-    _overlay_hat_8x16(sv_r2, (0x20,), 3, 4, tuple(r[:5] for r in sv_glasses))
-    _overlay_hat_8x16(sv_r2, (0x3A, 0x3C), 4, 9, sv_glasses)
+    _overlay_hat_8x16(sv_r2, (0x02, 0x04), 2, 4, sv_glasses)
+    _overlay_hat_8x16(sv_r2, (0x20,), 2, 4, sv_glasses_attack)
+    _overlay_hat_8x16(sv_r2, (0x3A, 0x3C), 3, 9, sv_glasses_up)
     sv_hat_front_rows = (
         '00011133',
         '03311133',
@@ -2655,6 +2670,33 @@ def build(source_path: Path, output: Path, title_roar_wav: Path | None = ROOT/'a
                     r5_buf[dst_off:dst_off + 32] = source[src_spr + pair * 16:src_spr + pair * 16 + 32]
             ext_chr[(r5_bank - 128) * 1024:(r5_bank - 127) * 1024] = r5_buf
 
+    # DECOY countdown digit: R4 ($80-$BF) variant banks in vanilla's unused $FF
+    # 1 KB banks 104-115 (MMC3-safe, < 256). The 11 non-town side-view sprite
+    # banks share 4 distinct R4 windows. Variant d is the window with digit d
+    # over the XP popup '7' pair; the bank is swapped into R4 only while the
+    # digit is on screen and no 70/700 XP popup is (DrawDecoy8, DecoyChrApply6).
+    decoy_windows = {}
+    for bank, base in DECOY_R4_VARIANTS.items():
+        w_off = CHR_OFFSET + bank * 4096 + 0x800
+        window = bytes(overlay.target[w_off:w_off + 1024])
+        if decoy_windows.setdefault(base, window) != window:
+            raise ValueError(f'DECOY R4 window of CHR {bank:02X} differs from its group (base bank {base})')
+    digit_rel = (DECOY_DIGIT_PAIR - 0x80) * 16
+    for base, window in decoy_windows.items():
+        for d in range(3):
+            variant = bytearray(window)
+            variant[digit_rel:digit_rel + 32] = decoy_digits[d + 1]
+            v_off = CHR_OFFSET + (base + d) * 1024
+            overlay.put(v_off, bytes(variant), b'\xff' * 1024,
+                        f'CHR 1K {base + d}: DECOY digit {d + 1} R4 variant (base bank {base})')
+    if output is not None:
+        portal_bin = output / 'barba-portal-bank.bin'
+        win_tbl = labels.get('DecoyWinBase8')
+        if win_tbl is not None and portal_bin.exists():
+            raw = portal_bin.read_bytes()[win_tbl - 0x8000:win_tbl - 0x8000 + 13]
+            want = bytes(DECOY_R4_VARIANTS.get(i * 2, 0) for i in range(13))
+            if raw != want:
+                raise ValueError('DecoyWinBase8 table does not match DECOY_R4_VARIANTS')
     target = bytes(overlay.target) + bytes(ext_chr)
     for bank, expected in enumerate(fingerprints):
         offset = prg_offset(bank, 0x8506 if bank < 7 else 0xC506)
@@ -2706,6 +2748,29 @@ def build(source_path: Path, output: Path, title_roar_wav: Path | None = ROOT/'a
         offset = CHR_OFFSET + bank * 4096 + 0x72 * 16
         if target[offset:offset + 32] != source[offset:offset + 32]:
             raise ValueError(f'Patch overwrote P-Bag pair CHR {bank:02X}:72')
+    # Candle/torch flames ($4E-$53) and XP score popup glyphs ($60, $9C-$A7) are
+    # drawn by vanilla code in every non-town side-view sprite bank.
+    for bank in DECOY_R4_VARIANTS:
+        for lo, hi in ((0x4E, 0x54), (0x60, 0x62), (0x9C, 0xA8)):
+            offset = CHR_OFFSET + bank * 4096
+            if target[offset + lo * 16:offset + hi * 16] != source[offset + lo * 16:offset + hi * 16]:
+                raise ValueError(f'Patch overwrote flame/XP glyph tiles CHR {bank:02X}:{lo:02X}-{hi - 1:02X}')
+    xp_table = prg_offset(7, 0xDD4C)
+    if target[xp_table:xp_table + 32] != source[xp_table:xp_table + 32]:
+        raise ValueError('XP score popup tile tables ($DD4C/$DD5C) changed; DrawDecoy8 reads them')
+    for base in decoy_windows:
+        for d in range(3):
+            v_off = CHR_OFFSET + (base + d) * 1024
+            variant = bytearray(target[v_off:v_off + 1024])
+            if variant[digit_rel:digit_rel + 32] != decoy_digits[d + 1]:
+                raise ValueError(f'DECOY R4 variant bank {base + d} lost digit {d + 1}')
+            variant[digit_rel:digit_rel + 32] = decoy_windows[base][digit_rel:digit_rel + 32]
+            if bytes(variant) != decoy_windows[base]:
+                raise ValueError(f'DECOY R4 variant bank {base + d} drifted from its window')
+    for bank, base in DECOY_R4_VARIANTS.items():
+        w_off = CHR_OFFSET + bank * 4096 + 0x800
+        if target[w_off:w_off + 1024] != decoy_windows[base]:
+            raise ValueError(f'CHR {bank:02X} R4 window changed after its DECOY variants were built')
     # Dialogue glyphs: the box border, font and punctuation the town message box draws
     # must stay vanilla in the town BG bank (only TEXT_GLYPHS are added), and every
     # vanilla message byte must resolve to one of them. 2026-11-16: the town fire art

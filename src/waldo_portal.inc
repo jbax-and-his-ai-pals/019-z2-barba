@@ -131,6 +131,7 @@ BarbaWaldoPortal8:
     bne @wait_enter_msg
     lda $074C
     ora $0479               ; must be grounded & not in dialogue
+    ora $0524               ; nor in the pause / level-up pane ($074C = 0)
     bne @clear_deb
     jsr CheckPortalDoor8
     lda WALDO_ENTER_MSG
@@ -1004,7 +1005,22 @@ CheckPortalDoor8:
     bpl @hyrule_loop
     rts
 
+; Raw Up read, repeated until two reads agree: a DMC fetch during the $4016
+; reads can delete a bit and report Down as Up (2026-11-30: a pause-menu Down
+; opened the Wheel booth). Returns A = 0/1 with Z set from it; clobbers X.
 PollUpKey8:
+    jsr PollUpRaw8
+    pha
+    jsr PollUpRaw8
+    tsx
+    eor $0101,x
+    tax                     ; X = 0 when both reads agree
+    pla
+    cpx #$00
+    bne PollUpKey8
+    and #$01
+    rts
+PollUpRaw8:
     lda #$01
     sta $4016
     lsr a

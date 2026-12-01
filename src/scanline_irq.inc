@@ -77,7 +77,7 @@ NmiVblankSetup6:
 .ifdef WALDO_PORTAL
     jsr UpdateWaldoHatChr6
 .endif
-    jsr UpdateSceneryChr6
+    jsr DecoyChrApply6
     jsr SetupEncounterScenery6
     jsr SplatSoundDriver6 ; native sound driver (Bank 6) + Giant Bot splat SFX
     tsx
@@ -95,6 +95,8 @@ NmiVblankSetup6:
     jmp RestoreNmiPrg6
 
 IRQ_GEN       = $6756   ; monotonic IRQ-exit counter for lock-free NMI $FF/$2000 restore
+DECOY_R4_CUR  = $6757   ; nonzero while a DECOY digit R4 variant bank is mapped
+DECOY_R4_WANT = $6758   ; one-shot R4 bank for DecoyChrApply6 (0 = none)
 
 ; Re-enable NMI ($FF/$2000 bit 7) without SEI so scanline IRQs are never delayed.
 ; If an IRQ updates $FF mid-sequence, $C1AB increments IRQ_GEN and we retry.
@@ -1210,7 +1212,7 @@ ShoutOamPriority6:
     bpl @swap_sprite
 @ret:
     rts
-.segment "BANK6_HAZE"
+.segment "BANK6"
 ShoutSrc6:
     .byte $DC, $C4, $28, $4C, $00
 .segment "BANK6_PAD"
@@ -1426,6 +1428,17 @@ DrawPalaceClouds6:
 
 .segment "BANK6_HAZE"
 
+; DECOY countdown digit: DrawDecoy8 queues a one-shot R4 bank (a digit variant
+; while the digit shows, the area's normal bank once it hides). Apply it in
+; VBlank alongside the OAM it was chosen for, then fall into the scenery swaps
+; (towns still set their own R4 there).
+DecoyChrApply6:
+    lda DECOY_R4_WANT
+    beq UpdateSceneryChr6
+    ldx #$04
+    jsr WriteChrReg6
+    lda #$00
+    sta DECOY_R4_WANT
 ; Encounter water and palace lava share surface patterns $98/$99. Swap R1
 ; during VBlank so bridges, shorelines and walls on the same lines stay still.
 UpdateSceneryChr6:
@@ -1641,19 +1654,6 @@ WriteChrReg6:
     stx $8000
     sta $8001
     rts
-
-.segment "BANK6_HAZE"
-
-; Title lava shimmer: trampoline to Bank 2 (TitleLavaChr2) in VBlank so R0
-; cycles across banks 238/240/242/244 and R5 maps bank 154 for tiny lava bubbles.
-.export TitleLavaChr6
-TitleLavaChr6:
-    lda #>(TitleLavaChr0 - 1)
-    pha
-    lda #<(TitleLavaChr0 - 1)
-    pha
-    lda #$00
-    jmp $FFCC
 
 .segment "BANK6"
 ; Warm red emphasis ($2001 bit 5) over the bottom lava rows (scanline 207+)

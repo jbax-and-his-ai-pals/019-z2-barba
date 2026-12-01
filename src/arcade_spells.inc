@@ -103,6 +103,7 @@ ArcadeAfterTick0:
     lda ARCADE_ACTIVE_LO
     and #$01
     ora ARCADE_DECOY_POP
+    ora DECOY_R4_CUR            ; restore R4 after the decoy ends or is cleared
     beq ArcadeAfterTickRet0
     lda #>(DrawDecoy8 - 1)
     pha
@@ -2828,10 +2829,73 @@ DecoyPopVy8:
     .byte $FE, $FD, $FE, $00, $00, $02, $02
 DecoyTownDigits8:
     .byte $78, $7A, $B2     ; ShoutTile_1, ShoutTile_2, ShoutTile_3
-DecoySvDigits8:
-    .byte $4E, $50, $52     ; villager-font '1', '2', '3' (10 non-town banks)
-DecoyBank22Digits8:
-    .byte $60, $A4, $52     ; villager-font '1', '2', '3' (CHR bank 22 / $16)
+; Non-town side view: the villager-font digits exist only in 1 KB R4 variant
+; banks (tools/build.py DECOY_R4_VARIANTS), first bank indexed by
+; ($076E & $FE) / 2, plus digit 0..2. Each variant replaces only the XP popup
+; '7' pair. 0 = no variant (towns, ending): the digit stays hidden.
+DecoyWinBase8:
+    .byte 104, 107, 107, 0, 107, 107, 107, 0, 110, 107, 107, 113, 107
+DECOY_DIGIT_TILE = $A6
+
+; Queue the area's normal R4 bank if a digit variant is mapped (clobbers A only).
+DecoyRestoreR4_8:
+    lda DECOY_R4_CUR
+    beq @done
+    lda $076E
+    and #$FE
+    asl
+    asl
+    ora #$02
+    sta DECOY_R4_WANT
+    lda #$00
+    sta DECOY_R4_CUR
+@done:
+    rts
+
+; Y = digit d (0..2). Queue the area's digit-d R4 variant unless an XP score
+; popup ($B6,X = 3) draws the '7' pair this frame. Enemy dispatch runs after
+; the spell hook, and a popup's first draw comes the frame after its slot
+; reaches state 3, so the check is exact. Returns C=0, A = digit tile (Y kept),
+; or C=1 (no variant here, or a 70/700 popup is up: the digit sits out).
+DecoyPickSv8:
+    lda $076E
+    and #$FE
+    lsr
+    cmp #13
+    bcs @hide
+    tax
+    lda DecoyWinBase8,x
+    beq @hide
+    sta $04                 ; first variant bank ($04 is rewritten by the body loop)
+    ldx #$05
+@popup:
+    lda $B6,x
+    cmp #$03
+    bne @next_popup
+    stx $02
+    lda $0414,x
+    and #$0F
+    tax
+    lda #DECOY_DIGIT_TILE
+    cmp $DD4C,x             ; native score popup tiles (left, right)
+    beq @hide
+    cmp $DD5C,x
+    beq @hide
+    ldx $02
+@next_popup:
+    dex
+    bpl @popup
+    tya
+    clc
+    adc $04
+    sta DECOY_R4_WANT
+    sta DECOY_R4_CUR
+    lda #DECOY_DIGIT_TILE
+    clc
+    rts
+@hide:
+    sec
+    rts
 
 DrawDecoy8:
     lda ARCADE_DECOY_POP
@@ -2839,6 +2903,7 @@ DrawDecoy8:
     jmp @normal
 :   lda #$F8
     sta $02F4               ; hide countdown digit during pop
+    jsr DecoyRestoreR4_8
     dec ARCADE_DECOY_POP
     bne :+
     jmp DecoyHideAll8
@@ -2951,7 +3016,12 @@ DrawDecoy8:
     rts
 
 @normal:
-    lda #$00
+    lda ARCADE_ACTIVE_LO
+    lsr
+    bcs :+
+    jsr DecoyRestoreR4_8    ; decoy gone: only the R4 restore was pending
+    jmp DecoyRet0_8
+:   lda #$00
     sta $07
     lda #$02
     sta $06
@@ -2999,14 +3069,8 @@ DrawDecoy8:
     lda DecoyTownDigits8,y
     bne @store_digit
 @sv_digit:
-    lda $076E
-    and #$FE
-    cmp #$16
-    beq @bank22_digit
-    lda DecoySvDigits8,y
-    bne @store_digit
-@bank22_digit:
-    lda DecoyBank22Digits8,y
+    jsr DecoyPickSv8
+    bcs @hide_digit
 @store_digit:
     sta $02F5
     lda #$02                ; Palette 2 (matches ShoutGlyphPalette)
@@ -3023,6 +3087,7 @@ DrawDecoy8:
 @hide_digit:
     lda #$F8
     sta $02F4
+    jsr DecoyRestoreR4_8
 @draw_body:
     ldy #$06
     ldx #$18
