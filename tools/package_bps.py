@@ -123,6 +123,11 @@ def _stamp_dir(
                 build_number = subgame_builds[base]
             elif subgame_builds and game_key in subgame_builds:
                 build_number = subgame_builds[game_key]
+            elif sha256_builds and _extract_build_num(source.stem) >= 0:
+                # Unrecorded content with no build of its own (e.g. an old
+                # barba-z2-compat ROM): keep its number. Restamping it with the
+                # current Z2 build would make a stale ROM look fresh.
+                build_number = _extract_build_num(source.stem)
             else:
                 build_number = default_build
         out_builds[base] = build_number
@@ -234,8 +239,8 @@ def _zip_name(prefix: str, version: str | None, build_number: int | None) -> str
 
 def _patch_entry(path: Path, tier: str) -> dict[str, Any]:
     base = _strip_build_suffix(path.stem)
-    if base in PATCH_METADATA:
-        game_key = base
+    if base in PATCH_METADATA or base == 'barba-z2-compat':
+        game_key = 'barba-z2-mmc3' if base == 'barba-z2-compat' else base
         is_compat = tier == 'compat'
     else:
         game_key = base[:-len('-compat')] if base.endswith('-compat') else base

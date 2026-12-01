@@ -64,17 +64,23 @@ end, emu.callbackType.exec, 0xA073)
 
 emu.addEventCallback(function()
     if phase == 'setup' then
+        -- Same route as tests/subgames/waldo_in_rom.lua: Rauru street door -> Arcade R$1C.
         if frame < 1000 then
             emu.setInput(newGameInput(frame), 0)
-        elseif frame >= 1060 and r(0x726) == 0 and r(0x736) == 11 then
-            local curPage, curX = r(0x3B), r(0x4D)
-            if curPage > 0 or curX > 0x54 then
-                emu.setInput({left = true}, 0)
-            elseif curX < 0x4C then
-                emu.setInput({right = true}, 0)
-            else
-                emu.setInput({}, 0)
-            end
+        elseif frame >= 1100 and (r(0x3B) < 1 or r(0x4D) < 0x26) then
+            emu.setInput({right = true}, 0)
+        else
+            emu.setInput({}, 0)
+        end
+    elseif phase == 'enter_arcade' then
+        local af = frame - enterStart
+        emu.setInput({up = (af >= 10 and af < 14)}, 0)
+    elseif phase == 'walk_booth' then
+        local curX = r(0x4D)
+        if curX < 0x4C then
+            emu.setInput({right = true}, 0)
+        elseif curX > 0x54 then
+            emu.setInput({left = true}, 0)
         else
             emu.setInput({}, 0)
         end
@@ -95,19 +101,35 @@ emu.addEventCallback(function()
     frame = frame + 1
     if phase == 'setup' then
         if frame == 1000 then
-            w(0x707, 1); w(0x706, 0); w(0x056B, 0); w(0x70A, 0); w(0x769, 3); w(0x561, 0x1C)
-            w(0x73, 54); w(0x74, 46); w(0x748, 0x2C)
+            w(0x707, 1); w(0x706, 0); w(0x769, 3); w(0x561, 1)
             w(0x701, 0); w(0x75C, 0); w(0x704, 0); w(0x736, 0)
             w(0x73D, 0); w(0x726, 1)
-        elseif frame >= 1060 and r(0x726) == 0 and r(0x736) == 11 and r(0x3B) == 0 and r(0x4D) >= 0x4C and r(0x4D) <= 0x54 then
+        elseif frame > 1100 and r(0x3B) == 1 and r(0x4D) >= 0x26 then
             for slot = 0, 5 do w(0xB6 + slot, 0) end
-            w(0x4D, 0x50); w(0x70, 0)
+            w(0x4D, 40); w(0x70, 0)
+            phase = 'enter_arcade'
+            enterStart = frame
+        end
+    elseif phase == 'enter_arcade' then
+        local af = frame - enterStart
+        if af > 30 and r(0x561) == 0x1C and r(0x726) == 0 and r(0x736) == 0x0B then
+            phase = 'walk_booth'
+            enterStart = frame
+        elseif af > 180 then
+            error('Timed out entering Barba Arcade R$1C')
+        end
+    elseif phase == 'walk_booth' then
+        if r(0x3B) == 0 and math.abs(r(0x4D) - 0x50) <= 4 and r(0x29) == 0xB0 then
+            w(0x70, 0)
             phase = 'enter'
             enterStart = frame
+        elseif frame - enterStart > 300 then
+            error('Timed out walking to the Waldo booth in R$1C')
         end
     elseif phase == 'enter' then
         local ef = frame - enterStart
-        if ef > 250 and r(0xFFFA) == 0x03 and r(0xFFFB) == 0xF6 then
+        -- Waldo's in-ROM NMI vector ($F8FB), as in waldo_in_rom.lua.
+        if ef > 250 and r(0xFFFA) == 0xFB and r(0xFFFB) == 0xF8 then
             phase = 'waldo'
             waldoStart = frame
         elseif ef > 350 then

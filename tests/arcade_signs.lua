@@ -24,18 +24,21 @@ local function finish()
     emu.stop(errors == 0 and 0 or 1)
 end
 
--- Booth sign_col = ((xlo + 8) & 0xF0) / 8 - 4
--- Booths in Rauru $1C:
---   Page 0: x=$40 -> sign_col=4,  x=$B0 -> sign_col=18
---   Page 1: x=$40 -> sign_col=4,  x=$B0 -> sign_col=18
---   Page 2: x=$40 -> sign_col=4
-local booths = {
-    {page = 0, sign_col = 4,  name = 'P0 Booth 0'},
-    {page = 0, sign_col = 18, name = 'P0 Booth 1'},
-    {page = 1, sign_col = 4,  name = 'P1 Booth 2'},
-    {page = 1, sign_col = 18, name = 'P1 Booth 3'},
-    {page = 2, sign_col = 4,  name = 'P2 Booth 4'},
+-- Booth sign_col = ((xlo + 8) & 0xF0) / 8 - 4 (signed: a booth near a page's left
+-- edge starts its sign in the previous page). Booth x_lo values come from
+-- tools/portal_pool.py CANDIDATE_DOORS (Rauru $1C, 4 pages, 5 booths).
+local boothDoors = {
+    {page = 0, xlo = 0x38, name = 'P0 Waldo'},
+    {page = 1, xlo = 0x08, name = 'P1 Feud'},
+    {page = 1, xlo = 0xB8, name = 'P1 DK'},
+    {page = 2, xlo = 0x68, name = 'P2 Duck'},
+    {page = 3, xlo = 0x18, name = 'P3 Wheel'},
 }
+local booths = {}
+for _, d in ipairs(boothDoors) do
+    local signCol = math.floor(((d.xlo + 8) & 0xF0) / 8) - 4
+    booths[#booths + 1] = {x0 = d.page * 256 + signCol * 8, name = d.name}
+end
 
 local frame = 0
 local phase = 'boot'
@@ -59,10 +62,10 @@ local function checkVisibleColumns(dirLabel)
     prevCamX = camX
 
     for _, b in ipairs(booths) do
-        local ntBase = (b.page % 2) * 0x0400
         for c = 0, 9 do
-            local ntCol = b.sign_col + c
-            local colX = b.page * 256 + ntCol * 8
+            local colX = b.x0 + c * 8
+            local ntBase = (math.floor(colX / 256) % 2) * 0x0400
+            local ntCol = math.floor(colX / 8) % 32
             -- Strictly visible on screen: [camX, camX + 255] overlaps [colX, colX + 7]
             if colX + 7 >= camX and colX <= camX + 255 then
                 local r16 = readNt(ntBase + 16 * 32 + ntCol)
@@ -145,14 +148,14 @@ emu.addEventCallback(function()
         end
     elseif phase == 'walk_right' then
         checkVisibleColumns('right')
-        if read(0x3B) >= 2 and read(0x4D) >= 0x80 then
+        if read(0x3B) >= 3 and read(0x4D) >= 0x60 then
             check(walkRightBadCols == 0,
                 string.format('All visible sign/rug columns present while walking right (bad=%d%s)',
                     walkRightBadCols, firstBadDetail and (', first=' .. firstBadDetail) or ''))
             firstBadDetail = nil
             phase = 'walk_left'
             phaseStart = frame
-        elseif frame - phaseStart > 700 then
+        elseif frame - phaseStart > 1000 then
             check(false, string.format('Timed out walking right (page=%d x=%d)', read(0x3B), read(0x4D)))
             finish()
         end
@@ -166,7 +169,7 @@ emu.addEventCallback(function()
                 string.format('Camera scrolled pixel-smoothly (saw1px=%s maxStep=%d)',
                     tostring(sawSmoothStep), maxCamStep))
             finish()
-        elseif frame - phaseStart > 700 then
+        elseif frame - phaseStart > 1000 then
             check(false, string.format('Timed out walking left (page=%d x=%d)', read(0x3B), read(0x4D)))
             finish()
         end

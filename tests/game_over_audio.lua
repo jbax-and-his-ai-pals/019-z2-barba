@@ -92,7 +92,8 @@ emu.addEventCallback(function()
         local expectedAddress={0xD0,0xDC,0xE1,0xE7,0xEA}
         local expectedLength={14,10,12,8,8}
         if compact then
-            expectedAddress={0xF2,0xF2,0xF3,0xF4,0xF5}
+            -- No-portal Souls builds trim the roar to $FC40; compact laughs at $FC40/$FC80/$FCC0/$FD00.
+            expectedAddress={0xF1,0xF1,0xF2,0xF3,0xF4}
             expectedLength={4,3,3,3,3}
         end
         local expectedRate=compact and {6,6,6,10,10} or {15,15,15,15,15}

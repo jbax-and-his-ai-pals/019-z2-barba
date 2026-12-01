@@ -84,7 +84,7 @@ def build_game_mmc3(game: str, out_dir: Path = DEFAULT_OUT_DIR) -> Path:
 
 
 def build_z2_mmc3(out_dir: Path = DEFAULT_OUT_DIR) -> Path:
-    """Build standalone Zelda II: Barba Edition as a Mapper 4 (MMC3) ROM at <out_dir>/barba-z2-mmc3.nes."""
+    """Build standalone Zelda II: Barba Edition as a Mapper 4 (MMC3) ROM at <out_dir>/barba-z2-compat-b<N>.nes."""
     import build as z2_build
     out_dir.mkdir(parents=True, exist_ok=True)
     z2_out = ROOT / 'build' / 'z2-mmc3'
@@ -94,12 +94,22 @@ def build_z2_mmc3(out_dir: Path = DEFAULT_OUT_DIR) -> Path:
         ROOT / 'assets' / 'roar.wav',
         waldo_portal=False,
     )
-    out_path = out_dir / 'barba-z2-mmc3.nes'
-    shutil.copyfile(z2_out / 'barba.nes', out_path)
+    # Name the ROM with its own recorded build number and remove older copies,
+    # so the launcher never picks a stale numbered compat Z2 ROM.
+    stem = f"barba-z2-compat-b{report['build_number']}"
+
+    def _replace(directory: Path, suffix: str, source: Path) -> Path:
+        for old in [*directory.glob(f'barba-z2-compat*{suffix}'), *directory.glob(f'barba-z2-mmc3*{suffix}')]:
+            old.unlink()
+        target = directory / f'{stem}{suffix}'
+        shutil.copyfile(source, target)
+        return target
+
+    out_path = _replace(out_dir, '.nes', z2_out / 'barba.nes')
     if out_dir.resolve() == DEFAULT_OUT_DIR.resolve():
         bps_dir = ROOT / 'play' / 'compat' / 'bps'
         bps_dir.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(z2_out / 'barba.bps', bps_dir / 'barba-z2-mmc3.bps')
+        _replace(bps_dir, '.bps', z2_out / 'barba.bps')
     return out_path
 
 
@@ -125,7 +135,7 @@ def main() -> None:
         choices=MMC3_GAMES,
         help='Subgame to build (repeatable; defaults to all MMC3-compatible subgames)',
     )
-    parser.add_argument('--with-z2', action='store_true', help='Also build standalone barba-z2-mmc3.nes/.bps')
+    parser.add_argument('--with-z2', action='store_true', help='Also build standalone barba-z2-compat-b<N>.nes/.bps')
     parser.add_argument('--out-dir', type=Path, default=DEFAULT_OUT_DIR)
     args = parser.parse_args()
 

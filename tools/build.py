@@ -27,6 +27,7 @@ from build_history import (
     HISTORY_FILE,
     get_all_subgame_variant_build_numbers,
     get_subgame_sha256_builds,
+    get_z2_sha256_builds,
     git_source,
     latest_build_info,
     next_build_number,
@@ -134,8 +135,14 @@ def build(source_path: Path, output: Path, title_roar_wav: Path | None = ROOT/'a
     roar_info = None
     if title_roar_wav:
         sample, roar_info = roar_sample.convert(title_roar_wav, output)
-        if waldo_portal and boss_meter == 'souls' and len(sample) > 0x0840:
+        # Souls builds trim the roar to $F400-$FC40. Combined builds need the
+        # room for the Souls/Vanquished split at $FC48; no-portal builds pack
+        # their compact laughs 64 bytes earlier and use the tail for the split.
+        if boss_meter == 'souls' and len(sample) > 0x0840:
             sample = sample[:0x0841]
+            if not waldo_portal:
+                # The first compact laugh shares the roar's final byte: end on silent dither.
+                sample = sample[:-1] + b'\x55'
         (output/'sample-roar-params.inc').write_text(
             f'ROAR_RATE = {roar_info["rate_index"]}\nROAR_LENGTH = {(len(sample)-1)//16}\n'
             f'HURT_LENGTH = {roar_info["hurt_length"]}\n')
@@ -459,29 +466,27 @@ def build(source_path: Path, output: Path, title_roar_wav: Path | None = ROOT/'a
                         'Mute low-health beep during Vanquished banner ($D4EF)', group='boss_meters')
             hook(5, 0x9B91, 'DarkBarbaPreTriforce5', 0x4C, 'ad 12 05', group='boss_meters')
         else:
-            # Sampled no-portal builds pack the roar and 4 compact laughs into $F400-$FD70,
-            # so place the Souls split across the free displaced-laugh pockets ($F3E0, $FCF1, $FD71).
-            souls_irq_addr = 0xF3E0
-            souls_irq_parts = [
-                (0xF3E0, bytes.fromhex(
-                    'a9 00 8d 01 20 '                # blank scanline 214 immediately in HBlank of 213
-                    'a9 01 8d 00 80 a9 9c 8d 01 80 ' # R1 = 156 (Souls CHR) while rendering is off
-                    'ad d5 64 8d 00 80 '             # restore MMC3 $8000 shadow
-                    '2c 02 20 a9 04 8d 06 20 '       # PPUADDR high byte = $04
-                    '4c f1 fc'                       # JMP $FCF1
-                ), 'Dark Souls bottom boss bar IRQ split part 1 ($F3E0)'),
-                (0xFCF1, bytes.fromhex(
-                    'a9 00 8d 06 20 8d 05 20 '       # PPUADDR low byte = $00 ($0400), PPUSCROLL X = 0
-                    'a9 07 38 e9 01 d0 fb '          # wait ~55 cycles to HBlank of scanline 214
-                    '4c 71 fd'                       # JMP $FD71
-                ), 'Dark Souls bottom boss bar IRQ split part 2 ($FCF1)'),
-                (0xFD71, bytes.fromhex(
-                    'a9 0e 4c 99 c1'                 # $2001 = $0E (BG on, sprites off) -> $C199
-                ), 'Dark Souls bottom boss bar IRQ split part 3 ($FD71)'),
-            ]
-            for part_addr, part_bytes, part_name in souls_irq_parts:
-                part_off = prg_offset(7, part_addr)
-                overlay.prg(7, part_addr, part_bytes, source[part_off:part_off+len(part_bytes)], part_name, group='boss_meters')
+            # Sampled no-portal builds pack the trimmed roar ($F400-$FC40) and 4 compact
+            # laughs ($FC40-$FD30) into the native laugh data, leaving $FD31-$FD70 free.
+            # ITEM_HOLD owns $F3E0-$F3FF, so the whole Souls split lives in that tail.
+            # The original three-part split spent 12 cycles on two JMPs and a page-crossing
+            # wait loop; six NOPs keep the final $2001 write on the same HBlank.
+            souls_irq_addr = 0xFD31
+            souls_irq = bytes.fromhex(
+                'a9 00 8d 01 20 '                # blank scanline 214 immediately in HBlank of 213
+                'a9 01 8d 00 80 a9 9c 8d 01 80 ' # R1 = 156 (Souls CHR) while rendering is off
+                'ad d5 64 8d 00 80 '             # restore MMC3 $8000 shadow
+                '2c 02 20 a9 04 8d 06 20 '       # PPUADDR high byte = $04
+                'a9 00 8d 06 20 8d 05 20 '       # PPUADDR low byte = $00 ($0400), PPUSCROLL X = 0
+                'a9 07 38 e9 01 d0 fb '          # wait loop (no page crossing here)
+                'ea ea ea ea ea ea '             # +12 cycles: same total as the old split
+                'a9 0e 4c 99 c1'                 # $2001 = $0E (BG on, sprites off) -> $C199
+            )
+            if souls_irq_addr + len(souls_irq) > 0xFD71:
+                raise ValueError('No-portal Souls split overflows the laugh data tail')
+            souls_off = prg_offset(7, souls_irq_addr)
+            overlay.prg(7, souls_irq_addr, souls_irq, source[souls_off:souls_off+len(souls_irq)],
+                        'Dark Souls bottom boss bar IRQ split ($FD31, no-portal sampled)', group='boss_meters')
         nmi_tail_bytes = (
             bytes.fromhex('20 4c d2 20 ca c2')
             + b'\x20' + swap_b6.to_bytes(2, 'little')
@@ -2934,7 +2939,8 @@ def build(source_path: Path, output: Path, title_roar_wav: Path | None = ROOT/'a
             ROOT,
             build_num,
             get_all_subgame_variant_build_numbers(HISTORY_FILE),
-            sha256_builds=get_subgame_sha256_builds(HISTORY_FILE),
+            # Z2 builds too, so the standalone compat Z2 ROM keeps its own number.
+            sha256_builds={**get_z2_sha256_builds(HISTORY_FILE), **get_subgame_sha256_builds(HISTORY_FILE)},
         )
         parts = ['barba-bps']
         if release:

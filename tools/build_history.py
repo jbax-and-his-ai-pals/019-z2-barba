@@ -170,6 +170,18 @@ def get_subgame_sha256_builds(history: Path) -> dict[str, int]:
     return {sha: bnum for sha, bnum in rows if sha}
 
 
+def get_z2_sha256_builds(history: Path) -> dict[str, int]:
+    """Return {output_sha256: build_number} for recorded Zelda II ROMs (combined and standalone)."""
+    if not history.is_file():
+        return {}
+    with closing(sqlite3.connect(history, timeout=30)) as connection:
+        connection.execute(SCHEMA)
+        rows = connection.execute(
+            'SELECT output_sha256, build_number FROM builds ORDER BY build_number ASC'
+        ).fetchall()
+    return {sha: bnum for sha, bnum in rows if sha}
+
+
 def next_subgame_build_number(history: Path, game: str) -> int:
     """Return the next build number to embed in a subgame ROM before recording it."""
     return get_subgame_build_number(history, game) + 1

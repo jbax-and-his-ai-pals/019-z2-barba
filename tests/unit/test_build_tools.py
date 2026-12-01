@@ -340,6 +340,33 @@ class StampPlayArtifactsTests(unittest.TestCase):
             self.assertTrue((play / 'compat' / 'bps' / 'waldo-compat-b52.bps').exists())
             self.assertFalse((play / 'compat' / 'nes' / 'waldo-compat-b53.nes').exists())
 
+    def test_stamp_never_advances_stale_compat_z2(self) -> None:
+        import hashlib
+        from build_history import get_z2_sha256_builds, record_build
+        from package_bps import stamp_play_artifacts
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            history = root / 'history.sqlite3'
+            out = root / 'out'
+            out.mkdir()
+            fresh = b'z2-compat-fresh'
+            report = {'output_sha256': hashlib.sha256(fresh).hexdigest()}
+            metadata = {'output_dir': str(out), 'bps_sha256': '', 'audio': 'sampled', 'waldo_portal': 0,
+                        'git_commit': None, 'git_dirty': 0, 'release': None}
+            record_build(history, out, report, metadata)
+            fresh_num = report['build_number']
+            compat = root / 'play' / 'compat' / 'nes'
+            compat.mkdir(parents=True)
+            (compat / 'barba-z2-compat-b1070.nes').write_bytes(b'unrecorded-old')
+            stamp_play_artifacts(root, 2000, {}, sha256_builds=get_z2_sha256_builds(history))
+            # Unknown content keeps its own number instead of the current Z2 build.
+            self.assertTrue((compat / 'barba-z2-compat-b1070.nes').exists())
+            (compat / 'barba-z2-compat-b1070.nes').unlink()
+            (compat / f'barba-z2-compat-b{fresh_num}.nes').write_bytes(fresh)
+            stamp_play_artifacts(root, 2001, {}, sha256_builds=get_z2_sha256_builds(history))
+            self.assertTrue((compat / f'barba-z2-compat-b{fresh_num}.nes').exists())
+            self.assertFalse((compat / 'barba-z2-compat-b2001.nes').exists())
+
     def test_stage_release_assets_creates_individual_bps_and_collection_zips(self) -> None:
         import zipfile
         from package_bps import stage_release_assets
