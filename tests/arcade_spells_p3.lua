@@ -16,6 +16,7 @@ local lockClearedBarrel=false
 local lockCrosshairSeen=false
 local lockSteered=false
 local lockY0=nil
+local decoyPopFlipBad=false
 -- DECOY digit lives only in a 1 KB R4 variant bank over the XP popup '7' pair $A6.
 local ppu=emu.memType.nesPpuMemory
 local DECOY_BASE={[0]=104,[2]=107,[4]=107,[8]=107,[10]=107,[12]=107,[16]=110,[18]=107,[20]=107,[22]=113,[24]=107}
@@ -107,7 +108,14 @@ local function tick()
     if dt==78 then r4Restored=r(0x6757)==0 and pairBytes()==sevenVanilla end
     if dt>=5 and dt<82 then
         if r(0x2E0)<0xF0 then decoySpriteSeen=true end
-        if r(0x66D4)>0 and r(0x2E1)==0x88 and r(0x2E0)<0xF0 then decoyPopAnim=true end
+        -- Up-right shockwave piece ($02E0): diagonal crescent with H-flip while the pop bank is
+        -- mapped, else the $88 crescent facing right; never the old H+V strobe.
+        if r(0x66D4)>0 and r(0x2E0)<0xF0 then
+            local popBank=r(0x6757)>=116
+            local tileOk=(popBank and r(0x2E1)==0xA6) or (not popBank and r(0x2E1)==0x88)
+            if tileOk and (r(0x2E2)&0xC0)==0x40 then decoyPopAnim=true end
+            if (r(0x2E2)&0x80)~=0 then decoyPopFlipBad=true end
+        end
         if r(0xB6+1)~=1 then decoyKilled=true end
     end
     if dt==82 then
@@ -119,7 +127,7 @@ local function tick()
         check(popupHidesDigit,'DECOY digit sits out while a 70 XP popup uses the $A6 glyph')
         check(popupSevenIntact,'XP popup $A6 glyph stays vanilla during the countdown')
         check(r4Restored,'DECOY restores the area R4 bank after the countdown')
-        check(decoyPopAnim,'DECOY plays animated parting pop burst ($88) on zero')
+        check(decoyPopAnim and not decoyPopFlipBad,'DECOY parting pop burst points its up-right shockwave along its motion (no V-flip strobe)')
         check(decoyKilled,'DECOY parting pop kills overlapping Bot on zero')
         -- 2) BARREL (slot 11)
         w(0x4D,120); w(0x3B,0); w(0x29,176); w(0x9F,1); w(0x5F,1)

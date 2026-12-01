@@ -2836,6 +2836,91 @@ DecoyTownDigits8:
 DecoyWinBase8:
     .byte 104, 107, 107, 0, 107, 107, 107, 0, 110, 107, 107, 113, 107
 DECOY_DIGIT_TILE = $A6
+; Parting-pop shockwave R4 banks (tools/build.py DECOY_POP_BANKS), same index.
+; Diagonal crescent at $A6 (bulges up-left), left half of the upward arch at $9E.
+DecoyPopBank8:
+    .byte 116, 117, 117, 0, 117, 117, 117, 0, 118, 117, 117, 119, 117
+DECOY_POP_FIRST = 116
+; Per burst piece (DecoyPopVx8/Vy8 order: UL, U, UR, L, R, DL, DR): the tile and
+; flips that point it along its motion; the $88 fallback only faces left/right.
+DecoyPopTile8:
+    .byte $A6, $9E, $A6, $88, $88, $A6, $A6
+DecoyPopFlip8:
+    .byte $00, $00, $40, $00, $40, $80, $C0
+DecoyPopOldFlip8:
+    .byte $00, $00, $40, $00, $40, $00, $40
+DecoyPopDx8:
+    .byte $08, $04, $08, $08, $08, $08, $08   ; the up arch spans X+4..X+19
+
+; Map the area's pop shockwave bank unless a score popup draws $9E or $A6
+; this frame (or no bank exists here, e.g. towns): then restore the base bank
+; and the burst falls back to $88 crescents.
+DecoyPickPop8:
+    lda $0707
+    beq @sv
+    cmp #$03
+    bcc @no
+@sv:
+    lda $076E
+    and #$FE
+    lsr
+    cmp #13
+    bcs @no
+    tax
+    lda DecoyPopBank8,x
+    beq @no
+    sta $04
+    ldx #$05
+@popup:
+    lda $B6,x
+    cmp #$03
+    bne @next
+    stx $02
+    lda $0414,x
+    and #$0F
+    tax
+    lda $DD4C,x
+    jsr DecoyPopTileBusy8
+    beq @no
+    lda $DD5C,x
+    jsr DecoyPopTileBusy8
+    beq @no
+    ldx $02
+@next:
+    dex
+    bpl @popup
+    lda $04
+    sta DECOY_R4_WANT
+    sta DECOY_R4_CUR
+    rts
+@no:
+    jmp DecoyRestoreR4_8
+; X = OAM offset of the up piece (left half, already written; $03 = its X,
+; $04 = its Y): draw the H-flipped right half 8 px right in $02F4.
+DecoyArchRight8:
+    lda DECOY_R4_CUR
+    cmp #DECOY_POP_FIRST
+    bcc @done
+    lda $03
+    clc
+    adc #$08
+    bcs @done               ; right half off screen
+    sta $02F7
+    lda $04
+    sta $02F4
+    lda #DECOY_POP_ARCH
+    sta $02F5
+    lda $02DA,x
+    ora #$40
+    sta $02F6
+@done:
+    rts
+DecoyPopTileBusy8:          ; Z=1 if A is a tile the pop bank replaces
+    cmp #DECOY_POP_ARCH
+    beq :+
+    cmp #DECOY_DIGIT_TILE
+:   rts
+DECOY_POP_ARCH = $9E
 
 ; Queue the area's normal R4 bank if a digit variant is mapped (clobbers A only).
 DecoyRestoreR4_8:
@@ -2902,8 +2987,8 @@ DrawDecoy8:
     bne :+
     jmp @normal
 :   lda #$F8
-    sta $02F4               ; hide countdown digit during pop
-    jsr DecoyRestoreR4_8
+    sta $02F4               ; hide countdown digit during pop (reused by the up arch)
+    jsr DecoyPickPop8
     dec ARCADE_DECOY_POP
     bne :+
     jmp DecoyHideAll8
@@ -2947,7 +3032,7 @@ DrawDecoy8:
     lda DecoyPopVx8,y
     jsr @scale_t
     clc
-    adc #$08
+    adc DecoyPopDx8,y
     sta $00
     lda #$00
     bit $00
@@ -2970,13 +3055,19 @@ DrawDecoy8:
     bne @b_hide
     lda $04
     sta $02D8,x
+    lda DECOY_R4_CUR
+    cmp #DECOY_POP_FIRST
+    bcc @b_old_tile
+    lda DecoyPopTile8,y     ; shockwave pointed along its motion
+    sta $02D9,x
+    lda DecoyPopFlip8,y
+    bcs @b_flip
+@b_old_tile:
     lda #$88                ; universal 8x16 splatter/debris sprite
     sta $02D9,x
-    lda $05
-    and #$02
-    beq :+
-    lda #$C0                ; H+V flip every 2 frames
-:   sta $02
+    lda DecoyPopOldFlip8,y  ; face left/right with its motion
+@b_flip:
+    sta $02
     tya
     clc
     adc $05
@@ -2987,6 +3078,9 @@ DrawDecoy8:
     sta $02DA,x
     lda $03
     sta $02DB,x
+    cpy #$01                ; up piece: mirrored right half of the arch in $02F4
+    bne @b_next
+    jsr DecoyArchRight8
     jmp @b_next
 @b_hide:
     lda #$F8
@@ -2997,8 +3091,9 @@ DrawDecoy8:
     dex
     dex
     dey
-    bpl @burst_loop
-    jmp DecoyRet0_8
+    bmi :+
+    jmp @burst_loop
+:   jmp DecoyRet0_8
 
 @scale_t:
     stx $06

@@ -48,6 +48,20 @@ DECOY_R4_VARIANTS = {0: 104, 2: 107, 4: 107, 8: 107, 10: 107, 12: 107,
 # Each variant overwrites only this pair: the XP popup '7' glyph, drawn only by
 # 70/700 XP popups (DrawDecoy8 hides the digit while one is on screen).
 DECOY_DIGIT_PAIR = 0xA6
+# DECOY parting-pop R4 banks (one per window, mapped only during the 16-frame pop):
+# diagonal shockwave crescent over $A6, left half of the upward arch over $9E.
+# Must match DecoyPopBank8.
+DECOY_POP_BANKS = {104: 116, 107: 117, 110: 118, 113: 119}
+DECOY_POP_DIAG_PAIR = 0xA6
+DECOY_POP_ARCH_PAIR = 0x9E
+DECOY_POP_DIAG = ('00000000', '00000000', '00000000', '00012333',
+                  '01233000', '02300000', '12300000', '23000100',
+                  '23000000', '30000000', '20000000', '10000000',
+                  '00000000', '00000000', '00000000', '00000000')
+DECOY_POP_ARCH = ('00000000', '00000000', '00000000', '00000000',
+                  '00000012', '00001233', '00023100', '00231000',
+                  '01230000', '02300010', '13000000', '20000000',
+                  '00000000', '00000000', '00000000', '00000000')
 
 
 class Overlay:
@@ -2689,6 +2703,20 @@ def build(source_path: Path, output: Path, title_roar_wav: Path | None = ROOT/'a
             v_off = CHR_OFFSET + (base + d) * 1024
             overlay.put(v_off, bytes(variant), b'\xff' * 1024,
                         f'CHR 1K {base + d}: DECOY digit {d + 1} R4 variant (base bank {base})')
+    pop_art = {DECOY_POP_DIAG_PAIR: encode_tile(DECOY_POP_DIAG[:8]) + encode_tile(DECOY_POP_DIAG[8:]),
+               DECOY_POP_ARCH_PAIR: encode_tile(DECOY_POP_ARCH[:8]) + encode_tile(DECOY_POP_ARCH[8:])}
+    # Great Palace (CHR 10) has a blank $88: give its pop bank the shared debris crescent.
+    splat_src = CHR_OFFSET + 2 * 4096 + 0x88 * 16
+    pop_extra = {110: {0x88: bytes(overlay.target[splat_src:splat_src + 32])}}
+    decoy_pop_expected = {}
+    for base, pop_bank in DECOY_POP_BANKS.items():
+        variant = bytearray(decoy_windows[base])
+        for pair, data in {**pop_art, **pop_extra.get(base, {})}.items():
+            rel = (pair - 0x80) * 16
+            variant[rel:rel + 32] = data
+        decoy_pop_expected[pop_bank] = bytes(variant)
+        overlay.put(CHR_OFFSET + pop_bank * 1024, bytes(variant), b'\xff' * 1024,
+                    f'CHR 1K {pop_bank}: DECOY pop shockwave R4 variant (base bank {base})')
     if output is not None:
         portal_bin = output / 'barba-portal-bank.bin'
         win_tbl = labels.get('DecoyWinBase8')
@@ -2697,6 +2725,10 @@ def build(source_path: Path, output: Path, title_roar_wav: Path | None = ROOT/'a
             want = bytes(DECOY_R4_VARIANTS.get(i * 2, 0) for i in range(13))
             if raw != want:
                 raise ValueError('DecoyWinBase8 table does not match DECOY_R4_VARIANTS')
+            pop_tbl = labels.get('DecoyPopBank8')
+            pop_raw = portal_bin.read_bytes()[pop_tbl - 0x8000:pop_tbl - 0x8000 + 13] if pop_tbl else b''
+            if pop_raw != bytes(DECOY_POP_BANKS.get(b, 0) for b in want):
+                raise ValueError('DecoyPopBank8 table does not match DECOY_POP_BANKS')
     target = bytes(overlay.target) + bytes(ext_chr)
     for bank, expected in enumerate(fingerprints):
         offset = prg_offset(bank, 0x8506 if bank < 7 else 0xC506)
@@ -2771,6 +2803,10 @@ def build(source_path: Path, output: Path, title_roar_wav: Path | None = ROOT/'a
         w_off = CHR_OFFSET + bank * 4096 + 0x800
         if target[w_off:w_off + 1024] != decoy_windows[base]:
             raise ValueError(f'CHR {bank:02X} R4 window changed after its DECOY variants were built')
+    for pop_bank, expected in decoy_pop_expected.items():
+        p_off = CHR_OFFSET + pop_bank * 1024
+        if target[p_off:p_off + 1024] != expected:
+            raise ValueError(f'DECOY pop R4 bank {pop_bank} drifted from its window')
     # Dialogue glyphs: the box border, font and punctuation the town message box draws
     # must stay vanilla in the town BG bank (only TEXT_GLYPHS are added), and every
     # vanilla message byte must resolve to one of them. 2026-11-16: the town fire art
