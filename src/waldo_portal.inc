@@ -1253,17 +1253,8 @@ UpdateArcadeSigns8:
     lsr a
     sec
     sbc #$04
-    sta $0A                 ; $0A = sign_col (even, 10 tiles wide centered on door)
-
-    ; Nametable high bytes for this page
-    lda $0B
-    and #$01
-    asl a
-    asl a
-    ora #$22
-    sta $04                 ; $22 or $26 (rows 16..19)
-    ora #$01
-    sta $05                 ; $23 or $27 (rows 24..27 + attr)
+    sta $0A                 ; $0A = sign_col (even, signed, 10 tiles wide centered on door)
+    ; $04/$05 (nametable high bytes) are set per column in @col_loop.
 
     ; Palette indices for this portal
     ldy PortalTblGameId,x
@@ -1306,17 +1297,39 @@ UpdateArcadeSigns8:
     lda #$00
     sta $03                 ; col_idx = 0..9
 @col_loop:
-    ; Compute dx = col_x - cam_x
+    ; Column page: a door near a page's left edge has sign_col < 0 (e.g. the
+    ; Feud booth at page 1 x=$08 -> -2), so its first columns belong to the
+    ; previous page; a door near the right edge can spill into the next page.
     lda $0A
     clc
     adc $03
+    tay                     ; Y = sign_col + col_idx (signed, -4..35)
+    ldx $0B                 ; X = column page
+    cmp #$20
+    bcc @col_page_ok        ; 0..31: this page
+    dex
+    cmp #$E0
+    bcs @col_page_ok        ; negative: previous page
+    inx                     ; 32..: next page
+    inx
+@col_page_ok:
+    txa
+    and #$01
+    asl a
+    asl a
+    ora #$22
+    sta $04                 ; $22 or $26 (rows 16..19) for this column
+    ora #$01
+    sta $05                 ; $23 or $27 (rows 24..27 + attr)
+    ; Compute dx = col_x - cam_x
+    tya
     asl a
     asl a
     asl a
     sec
     sbc $072C
     sta $0F                 ; $0F = dx_lo
-    lda $0B
+    txa
     sbc $072A               ; A = dx_hi (signed)
     beq @in_draw_win        ; 0 <= dx <= 255: visible on screen
     cmp #$01
@@ -1373,7 +1386,8 @@ UpdateArcadeSigns8:
     lda $0A
     clc
     adc $03
-    sta $0F                 ; $0F = nt_col (0..31)
+    and #$1F
+    sta $0F                 ; $0F = nt_col (0..31, wrapped into the column's page)
     sta $0302,y
     iny
     lda #$84                ; vertical (+32), 4 tiles

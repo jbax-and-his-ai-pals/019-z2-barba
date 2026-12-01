@@ -61,6 +61,9 @@ and patches live under `play/nes/` and `play/bps/` (mainline builds omit
 launchers live in `play/cmd/` and `play/compat/cmd/` (generated and validated by `python tools/generate_play_cmds.py`). You can also rebuild the archive directly with
 `python tools/package_bps.py` (optionally `--build-number N` or
 `--version vX.Y.Z`).
+Run `python tools/build_mmc3.py --with-z2` to include the standalone Zelda II
+ROM in the MMC3 build. Its files under `play/compat/nes/` and `play/compat/bps/`
+use its own recorded build number. Rebuilding it replaces the older copies.
 Relocated overworld graphics use BPS source-copy references to the clean
 Zelda II ROM. The combined BPS also contains literal data for the additional
 game because `roms/waldo.nes` is a build input and BPS reads from a single

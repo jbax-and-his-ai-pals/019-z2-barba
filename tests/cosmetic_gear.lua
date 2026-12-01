@@ -1,7 +1,9 @@
--- Cross-game cosmetic trophies & Gear Bar test:
--- Verifies Select -> Gear Bar navigation, A/B equip/toggle, Hockey Mask R2=181 &
--- deeper roar ($4010), Mega Helmet ($F9/$79) + BLADE blue palette, Red Necktie ($FB/$7B),
--- and Championship Belt ($FD/$7D) stacking.
+-- Cross-game cosmetic trophies & Gear Bar test (2.0 subgame set):
+-- 2.0 ships HAT (Waldo -> DECOY) and TIE (DK -> BARREL). The cut subgames' gear
+-- (MASK/F13 AXE, HELM/MM2 BLADE, BELT/MTPO HEAVY) is inactive in
+-- ArcadeSpellActiveTbl, so their slots and spells must stay unavailable even when
+-- the legacy trophy bytes are set. Verifies Select -> Gear Bar focus, cursor
+-- skipping of cut gear, A toggles, the $7B necktie sprite, and HAT unequip.
 dofile(TEST_DIR .. '/newgame.lua')
 local mem = emu.memType.nesMemory
 local function read(a) return emu.read(a, mem) end
@@ -33,15 +35,6 @@ local function finish(code)
     emu.stop(code)
 end
 
-local sawDeeperRoar = false
-local lastDmcRate = nil
-emu.addMemoryCallback(function(addr, val)
-    lastDmcRate = val & 0x0F
-    if (read(0x648F) & 0x03) == 2 and lastDmcRate <= 0x0D then
-        sawDeeperRoar = true
-    end
-end, emu.callbackType.write, 0x4010)
-
 local function findGearOam(tile)
     for i = 0x20, 0xFC, 4 do
         if read(0x6500 + i + 1) == tile and read(0x6500 + i) < 0xF0 then
@@ -65,7 +58,7 @@ emu.addEventCallback(function()
     currentInput = {}
     if phase == 'boot' then
         if frame >= 900 and read(0x0736) == 0x0B and read(0x0524) == 0 then
-            -- Unlock all 5 trophies + spells (including BLADE) in Rauru
+            -- Unlock all trophies, including the cut subgames' legacy bytes
             write(0x648B, 0x57) -- Waldo Hat / DECOY
             write(0x63B1, 1)    -- F13 Hockey Mask / AXE
             write(0x63B3, 1)    -- DK Red Necktie / BARREL
@@ -73,7 +66,7 @@ emu.addEventCallback(function()
             write(0x63BA, 1)    -- MTPO Champ Belt / HEAVY
             write(0x0773, 0x80)
             write(0x0778, 8)
-            write(0x0749, 14)   -- select BLADE
+            write(0x0749, 8)    -- select DECOY
             phase = 'open1'
             phaseStart = frame
         elseif frame > 1600 then
@@ -86,31 +79,32 @@ emu.addEventCallback(function()
         if dt == 32 then
             check(read(0x0524) == 5, 'menu opened to input state')
             writeFile('gear-menu-open.png', emu.takeScreenshot())
-            phase = 'equip_mask'
+            phase = 'equip_tie'
             phaseStart = frame
         end
-    elseif phase == 'equip_mask' then
+    elseif phase == 'equip_tie' then
         local dt = frame - phaseStart
-        if dt >= 2 and dt < 5 then currentInput = {select = true} end -- focus Gear (HAT=1)
-        if dt >= 10 and dt < 13 then currentInput = {right = true} end -- move to MASK (2)
-        if dt >= 18 and dt < 21 then currentInput = {a = true} end -- equip MASK
-        if dt >= 26 and dt < 29 then currentInput = {start = true} end -- close menu
-        if dt == 60 then
-            check(read(0x0524) == 0, 'menu closed after equipping Hockey Mask')
-            check((read(0x648F) & 0x83) == 0x82, string.format('BARBA_GEAR=$%02X has Hockey Mask (2)', read(0x648F)))
-            writeFile('gear-hockey-mask.png', emu.takeScreenshot())
-            -- Trigger a roar by casting BLADE (Select) or hurt roar
-            phase = 'test_roar'
-            phaseStart = frame
+        if dt >= 2 and dt < 5 then currentInput = {select = true} end -- focus Gear
+        if dt == 8 then
+            check(read(0x6699) == 1, string.format('Gear focus starts on HAT (SPELL_GEAR_SEL=%d)', read(0x6699)))
         end
-    elseif phase == 'test_roar' then
-        local dt = frame - phaseStart
-        if dt == 2 then
-            -- Trigger full sampled roar via ROAR_REQUEST ($05EE = $40)
-            write(0x05EE, 0x40)
+        if dt >= 10 and dt < 13 then currentInput = {right = true} end -- next owned slot
+        if dt == 18 then
+            check(read(0x6699) == 4, string.format('Right skips cut MASK/HELM to TIE (SPELL_GEAR_SEL=%d)', read(0x6699)))
         end
-        if dt == 20 then
-            check(sawDeeperRoar, string.format('Hockey Mask lowered $4010 DMC rate (last=$%s)', tostring(lastDmcRate)))
+        if dt >= 20 and dt < 23 then currentInput = {a = true} end -- toggle TIE on
+        if dt >= 28 and dt < 31 then currentInput = {right = true} end -- wraps past cut BELT
+        if dt == 36 then
+            check(read(0x6699) == 1, string.format('Right skips cut BELT and wraps to HAT (SPELL_GEAR_SEL=%d)', read(0x6699)))
+        end
+        if dt >= 40 and dt < 43 then currentInput = {start = true} end -- close menu
+        if dt == 76 then
+            local g = read(0x648F)
+            check(read(0x0524) == 0, 'menu closed after toggling the Red Necktie')
+            check(g == 0x91, string.format('BARBA_GEAR=$%02X has HAT+TIE ($91)', g))
+            check(findGearOam(0x7B) ~= nil, 'Red Necktie ($7B) drawn in OAM')
+            check(findGearOam(0x79) == nil and findGearOam(0x7D) == nil, 'No cut HELM crest ($79) or BELT ($7D) sprites')
+            writeFile('gear-hat-tie.png', emu.takeScreenshot())
             phase = 'open2'
             phaseStart = frame
         end
@@ -118,40 +112,27 @@ emu.addEventCallback(function()
         local dt = frame - phaseStart
         if dt >= 4 and dt < 7 then currentInput = {start = true} end
         if dt == 32 then
-            phase = 'equip_stacked'
+            phase = 'unequip_hat'
             phaseStart = frame
         end
-    elseif phase == 'equip_stacked' then
+    elseif phase == 'unequip_hat' then
         local dt = frame - phaseStart
-        if dt >= 2 and dt < 5 then currentInput = {select = true} end -- HAT (1)
-        if dt >= 8 and dt < 11 then currentInput = {right = true} end -- MASK (2)
-        if dt >= 14 and dt < 17 then currentInput = {right = true} end -- HELM (3)
-        if dt >= 20 and dt < 23 then currentInput = {a = true} end -- equip HELM
-        if dt >= 26 and dt < 29 then currentInput = {right = true} end -- TIE (4)
-        if dt >= 32 and dt < 35 then currentInput = {a = true} end -- toggle TIE on
-        if dt >= 38 and dt < 41 then currentInput = {right = true} end -- BELT (5)
-        if dt >= 44 and dt < 47 then currentInput = {a = true} end -- toggle BELT on
-        if dt >= 52 and dt < 55 then currentInput = {start = true} end -- close menu
-        if dt == 86 then
+        if dt >= 2 and dt < 5 then currentInput = {select = true} end -- focus HAT
+        if dt >= 8 and dt < 11 then currentInput = {a = true} end -- unequip HAT
+        if dt >= 16 and dt < 19 then currentInput = {start = true} end -- close menu
+        if dt == 50 then
             local g = read(0x648F)
-            check((g & 0xB3) == 0xB3, string.format('BARBA_GEAR=$%02X has HELM+TIE+BELT stacked', g))
-            local hy = findGearOam(0x79)
-            local ty = findGearOam(0x7B)
-            local by = findGearOam(0x7D) -- North Palace (non-town) uses $7D for belt
-            check(hy ~= nil, 'Mega Helmet crest ($79) drawn in OAM')
-            check(ty ~= nil, 'Red Necktie ($7B) drawn in OAM')
-            check(by ~= nil, 'Championship Belt ($7D) drawn in OAM')
+            check(g == 0x90, string.format('A on equipped HAT removes it, TIE stays (BARBA_GEAR=$%02X)', g))
+            check(findGearOam(0x7B) ~= nil, 'Red Necktie still drawn without the hat')
+            write(0x0749, 14) -- legacy BLADE selection
             phase = 'cast_blade'
             phaseStart = frame
         end
     elseif phase == 'cast_blade' then
         local dt = frame - phaseStart
-        if dt >= 2 and dt < 5 then currentInput = {select = true} end -- cast BLADE ($0749=14)
+        if dt >= 2 and dt < 5 then currentInput = {select = true} end -- try to cast BLADE
         if dt == 12 then
-            check((read(0x6680) & 0x40) == 0x40, 'BLADE cast active')
-            check(read(0x69D2) == 0x12 and read(0x69D8) == 0x21,
-                string.format('Mega Helmet + BLADE blue palette ($69D2=%02X $69D8=%02X)', read(0x69D2), read(0x69D8)))
-            writeFile('gear-mega-stacked.png', emu.takeScreenshot())
+            check((read(0x6680) & 0x40) == 0, 'Cut BLADE spell does not cast')
             finish(errors == 0 and 0 or 1)
         end
     end

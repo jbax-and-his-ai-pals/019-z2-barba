@@ -29,6 +29,9 @@ local function isBarba(pc)
         and pc<LABELS.RoarItemFanfareEnd then return true end
     if LABELS.BarbaWaldoPortal6 and pc>=LABELS.BarbaWaldoPortal6 and pc<0x8C00 then return true end
     if LABELS.RoarLaughDelay and pc>=LABELS.RoarLaughDelay and pc<0x8FB4 then return true end
+    -- Bank 8 portal tick: its world-0 early exit clears WALDO_ENTER_MSG/PORTAL_DEBOUNCE ($647F/$6478).
+    if LABELS.BarbaWaldoPortal8 and LABELS.BarbaWaldoEnter8 and pc>=LABELS.BarbaWaldoPortal8
+        and pc<LABELS.BarbaWaldoEnter8 then return true end
     for _,rg in ipairs(barbaRanges) do if pc>=rg[1] and pc<=rg[2] then return true end end
     return false
 end
