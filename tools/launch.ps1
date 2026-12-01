@@ -1,5 +1,5 @@
 param([switch]$NoRebuild, [switch]$TestPack, [switch]$PrepareOnly, [switch]$Compat,
-      [ValidateSet('core','palaces','endgame','bosses','world','gem','items','busy','movement','spells','fireballs','edges','saria','ngplus','overworld','town_npcs','gear','arcade_hub','false_walls')][string]$CheckpointSet = 'core')
+      [ValidateSet('core','palaces','endgame','bosses','world','gem','items','busy','movement','spells','fireballs','lock','edges','saria','ngplus','overworld','town_npcs','gear','arcade_hub','false_walls')][string]$CheckpointSet = 'core')
 $ErrorActionPreference = 'Stop'
 $taskRoot = Split-Path -Parent $PSScriptRoot
 $totalSteps = if ($TestPack) { 4 } else { 3 }

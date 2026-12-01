@@ -19,6 +19,24 @@ For the Barba 2.0 blueprint, MMC3 tradeoffs, and phased execution plan, see [ROA
 
 ## Changes since v1.05
 
+- **LOCK Targets the Closest On-Screen Enemy (`src/arcade_spells.inc`, `tests/lock_target.lua`, `lock` checkpoint set):**
+  - Before, LOCK took the highest live slot with code `>= 2`, even off screen or a non-enemy (ceiling drips, spawners, bubbles). It kept that target until it died. Steering zeroes each captured shot's X speed, and nothing restored it, so shots hung in place when the target was lost (up to 102 frames in the new test) or when another cast ended LOCK (up to 42 frames).
+  - `LockValid8` (bank 8) accepts a slot only if it meets all of these:
+    - it is live (`$B6 = 1`) and on screen, with the 16 px crosshair inside X `< $F0` and Y `$10-$DF`;
+    - it is not flagged "not sword-hittable" (`$6E41` bit 4): drips, generators, crystals, doors, elevators;
+    - it is not on the per-area `LockDeny8` list: items, hidden jars, invincible bubbles, falling blocks, the Palace 1/2/5 ceiling spawner `$1B`, Tinsuit/Moblin generators, Great Palace unused/trigger codes;
+    - in towns, it has HP (Moas qualify, villagers don't).
+  - The fire-immunity table (`$6DF9` bit 5) can't be the filter: Barba's `$E6E2` patch lets fire hurt Ironknuckles, Lizalfos and Stalfos, and Carock takes fireballs through `CarockHit`. The lists were checked against live checkpoint RAM.
+  - `TickLock8` validates the target every frame and reacquires at once when it dies, leaves the screen or becomes ineligible. Every 32 frames it rescans for the closest target: screen-space `|dx|/2 + |dy|/2` from Barba. A rival must be 16 px closer to take the lock, so it doesn't flicker. With no target it hides the crosshair and rescans every 4 frames, and `LockRelease8` gives captured shots their straight speed back.
+  - Casting another Arcade spell runs the same release (`ReleaseLock2` → `LockReleaseFar8`) before `ClearArcadeActive2`. Casting LOCK now just clears the slot; the next tick picks the target.
+  - Rock Lizalfos can be locked outside their throw phase, when fire can't hit them yet. The Great Palace row of `LockDeny8` is untested: no enemy appeared in the Great Palace checkpoint.
+  - **Verification (`Build #1074`, SHA-256 `6078ef45169c50e2e2ae664b5c5c9d2710d93abe5cb18a1e5dd1c2c6775b7d8e`):**
+    - `tests/lock_target.lua` (new, needs `create_test_pack.py --set lock`) `RESULT PASS` over all 10 Lock checkpoints. Checked: the target is valid and never invalid for more than 2 frames; a closer enemy takes the lock within 40 frames; shots never stall; no lock in the Palace 6 lava and Rauru rooms; DECOY ends LOCK and shots fly on.
+    - Negative checks: with either release removed, the stall checks fail (4 rooms and 3 rooms).
+    - `arcade_spells_p3.lua` `RESULT PASS`; `python -m unittest discover -s tests` (`96/96 OK`).
+    - `perf_arcade_spells` `p2-lock` `lag=0`, `nmiAvg=25,383`, `nmiMax=28,695`. `p2-decoy`/`p2-barrel`/`p5-barrel` lag is the pre-existing failure noted below.
+    - Free space: bank 8 5,874 bytes, `BANK1_SPELLS` 232. Synced to `play/barba-b1074.nes`.
+
 - **DECOY Countdown Digits Without Shared-Tile Side Effects (`tools/build.py`, `src/arcade_spells.inc`, `src/scanline_irq.inc`, `tests/arcade_spells_p3.lua`):**
   - The Build #1064 digits overwrote shared sprite tiles. Torch/candle flames (`$52`, plus `$4E/$50` in CHR `02`) blinked a `"3"` on about 12% of shimmer frames (shimmer phase 0 uses base bank 9/89), and Palace 5 (CHR `16`) XP popups lost their `"3"` (`30` read `10`) and `"2"` glyphs. All 33 writes are reverted; a build invariant keeps `$4E-$53`, `$60-$61` and `$9C-$A7` vanilla in all 11 non-town side-view banks.
   - The villager-font `1`/`2`/`3` now lives only in 12 R4 (`$80-$BF`) variant banks (1 KB 104-115, vanilla-unused `$FF`, MMC3-safe), one per distinct window × digit. Each variant replaces only XP glyph pair `$A6` (`"7"`). `DrawDecoy8` → `DecoyPickSv8` queues the bank in `DECOY_R4_WANT`; `DecoyChrApply6` writes R4 in the next VBlank, the same NMI that DMAs the OAM it was chosen for. When the digit hides, pops, or the decoy is cleared, the area's base R4 (`($076E & $FE) * 4 + 2`) is queued back.

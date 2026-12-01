@@ -1988,6 +1988,175 @@
         "instructions": "Long Great Palace corridor. Test full volleys, INFERNO, METEOR, and HEAVY against late-game enemies."
       }
     ],
+    "lock": [
+      {
+        "id": "lock-p2-drip",
+        "name": "Palace 2 crowded corridor with ceiling drip",
+        "profile": "all_spells",
+        "world": 3,
+        "region": 0,
+        "number": 2,
+        "room": 20,
+        "page": 1,
+        "position": {
+          "x": 368,
+          "y": 176
+        },
+        "entry": {
+          "1865": 13
+        },
+        "instructions": "Press Space to cast LOCK. The crosshair should sit on the nearest enemy, never on the ceiling drip that spawns Bots. Breathe and watch the shots home in."
+      },
+      {
+        "id": "lock-p5-spawner",
+        "name": "Palace 5 two-Mago room with ceiling spawner",
+        "profile": "all_spells",
+        "world": 3,
+        "region": 2,
+        "number": 5,
+        "room": 62,
+        "page": 0,
+        "feature": "magos",
+        "magos": 2,
+        "entry": {
+          "1865": 13
+        },
+        "instructions": "Cast LOCK. The crosshair should jump to whichever Mago is closest as they teleport, never to the spawner in the ceiling."
+      },
+      {
+        "id": "lock-p6-wizzrobe",
+        "name": "Palace 6 Wizzrobe hall",
+        "profile": "all_spells",
+        "world": 4,
+        "region": 2,
+        "number": 6,
+        "room": 60,
+        "page": 1,
+        "frames": 96,
+        "position": {
+          "x": 368,
+          "y": 176
+        },
+        "walk_in_view": true,
+        "entry": {
+          "1865": 13
+        },
+        "instructions": "Cast LOCK and walk back and forth. Within about half a second the crosshair should move to the nearer enemy."
+      },
+      {
+        "id": "lock-p3-ironknuckle",
+        "name": "Palace 3 Ironknuckles",
+        "profile": "all_spells",
+        "world": 4,
+        "region": 0,
+        "number": 3,
+        "room": 13,
+        "page": 1,
+        "position": {
+          "x": 360,
+          "y": 176
+        },
+        "walk_in_view": true,
+        "entry": {
+          "1865": 13
+        },
+        "instructions": "Cast LOCK. Walk left until the Ironknuckle scrolls off screen: the crosshair should leave it right away and pick an on-screen enemy, or disappear."
+      },
+      {
+        "id": "lock-gp-corridor",
+        "name": "Great Palace corridor",
+        "profile": "all_spells",
+        "world": 5,
+        "region": 2,
+        "number": 7,
+        "room": 53,
+        "page": 0,
+        "frames": 60,
+        "entry": {
+          "1865": 13,
+          "1754": 255
+        },
+        "instructions": "Cast LOCK and walk right. The crosshair should only ever sit on an on-screen enemy, and fireballs should fly straight when none are in view."
+      },
+      {
+        "id": "lock-p6-no-target",
+        "name": "Palace 6 lava ledge (no valid target)",
+        "profile": "all_spells",
+        "world": 4,
+        "region": 2,
+        "number": 6,
+        "room": 51,
+        "page": 0,
+        "entry": {
+          "1865": 13
+        },
+        "instructions": "Cast LOCK and breathe. Only a drip and a bubble are here, so no crosshair should appear and fireballs should fly straight."
+      },
+      {
+        "id": "lock-water-bridge",
+        "name": "West Hyrule water bridge",
+        "profile": "all_spells",
+        "world": 0,
+        "region": 0,
+        "number": 0,
+        "room": 1,
+        "page": 0,
+        "entry": {
+          "1801": 0,
+          "1864": 19,
+          "1897": 1,
+          "1865": 13
+        },
+        "instructions": "Cast LOCK. Bago Bagos leap from the water: the crosshair should lock onto a fish only while it is on screen, never onto the water spawner."
+      },
+      {
+        "id": "lock-valley",
+        "name": "Valley of Death wall Lizalfos",
+        "profile": "all_spells",
+        "world": 0,
+        "region": 2,
+        "number": 0,
+        "room": 2,
+        "page": 0,
+        "frames": 130,
+        "entry": {
+          "1864": 2,
+          "1897": 2,
+          "1865": 13
+        },
+        "instructions": "Cast LOCK and breathe up at the Lizalfos on the high ledges. Shots should home in on the nearest one."
+      },
+      {
+        "id": "lock-old-kasuto",
+        "name": "Old Kasuto Moa street",
+        "profile": "all_spells",
+        "world": 2,
+        "region": 2,
+        "number": 7,
+        "room": 21,
+        "page": 1,
+        "town": true,
+        "entry": {
+          "1865": 13
+        },
+        "instructions": "Cast LOCK and walk right. The crosshair should follow the nearest Moa."
+      },
+      {
+        "id": "lock-rauru",
+        "name": "Rauru town street (no valid target)",
+        "profile": "all_spells",
+        "world": 1,
+        "region": 0,
+        "number": 0,
+        "room": 0,
+        "page": 1,
+        "town": true,
+        "entry": {
+          "1865": 13
+        },
+        "instructions": "Cast LOCK. Villagers are never targets: no crosshair should appear and fireballs should fly straight."
+      }
+    ],
     "ngplus": [
       {
         "id": "ng-west-mountains",

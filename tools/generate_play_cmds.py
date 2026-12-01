@@ -36,6 +36,7 @@ Z2_TEST_CMDS: tuple[tuple[str, str | None], ...] = (
     ('zelda 2 - fireballs.cmd', 'fireballs'),
     ('zelda 2 - gem celebration.cmd', 'gem'),
     ('zelda 2 - key items.cmd', 'items'),
+    ('zelda 2 - lock spell.cmd', 'lock'),
     ('zelda 2 - ng+.cmd', 'ngplus'),
     ('zelda 2 - overworld & terrain.cmd', 'overworld'),
     ('zelda 2 - palaces.cmd', 'palaces'),

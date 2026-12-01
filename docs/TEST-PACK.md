@@ -179,7 +179,7 @@ Unused F-keys do not point at another set's states. Script equivalent:
 ```
 
 Use `core`, `items`, `palaces`, `endgame`, `bosses`, `world`, `gem`, `busy`,
-`movement`, `spells`, `fireballs`, `ngplus`, `overworld`, `town_npcs`, `gear`,
+`movement`, `spells`, `fireballs`, `lock`, `ngplus`, `overworld`, `town_npcs`, `gear`,
 `arcade_hub`, `false_walls`, or `edges` as the set name. `python tools/create_test_pack.py --force`
 generates and validates all standard sets from an existing ROM, then
 leaves Core selected. Add `--set spells` to regenerate just one set.
@@ -270,6 +270,23 @@ Launch **play/cmd/Test Fireballs.cmd** (`./tools/launch.ps1 -NoRebuild -TestPack
 | F8 | Palace 1 low tunnel | Crouched vs. tucked-head fireball mouth height under a 32 px ceiling. |
 | F9 | Palace 2 crowded corridor | 5-shot volley load governor and multi-target fireball hits. |
 | F10 | Great Palace approach | Full volleys, `INFERNO`, `METEOR`, and `HEAVY` against late-game enemies. |
+
+### lock
+
+Launch **play/cmd/zelda 2 - lock spell.cmd** (`./tools/launch.ps1 -NoRebuild -TestPack -CheckpointSet lock`). Every checkpoint has `LOCK` selected and all spells, so press Space to cast. `tests/lock_target.lua` runs the same 10 rooms headless.
+
+| Key | Where | What to look for |
+| --- | --- | --- |
+| F1 | Palace 2 crowded corridor | Crosshair on the nearest enemy, never on the ceiling drip that spawns Bots. |
+| F2 | Palace 5 two-Mago room | Crosshair moves to whichever Mago is closer; the ceiling spawner is never targeted. |
+| F3 | Palace 6 Wizzrobe hall | Walk back and forth: the nearer enemy takes the lock within about half a second. |
+| F4 | Palace 3 Ironknuckles | Walk left until the Ironknuckle leaves the screen: the lock leaves it at once. |
+| F5 | Great Palace corridor | The crosshair is only ever on an on-screen enemy; with none in view, shots fly straight. |
+| F6 | Palace 6 lava ledge | Only a drip and a bubble: no crosshair, straight shots. |
+| F7 | West Hyrule water bridge | Bago Bagos are locked only while on screen; the water spawner never is. |
+| F8 | Valley of Death wall ledges | Shots home in on the nearest high-ledge Lizalfos. |
+| F9 | Old Kasuto Moa street | The crosshair follows the nearest Moa. |
+| F10 | Rauru town street | Villagers are never targets: no crosshair, straight shots. |
 
 ### items
 

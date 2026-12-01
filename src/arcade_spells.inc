@@ -687,7 +687,15 @@ ArcadeCast2:
     and #$08
     bne @skip_clear
 @clear_other:
-    jsr ClearArcadeActive2  ; single-active-Arcade-spell exclusivity
+    lda ARCADE_ACTIVE_LO
+    and #$20
+    beq :+
+    tya
+    pha
+    jsr ReleaseLock2        ; LOCK ends: captured shots fly straight again
+    pla
+    tay
+:   jsr ClearArcadeActive2  ; single-active-Arcade-spell exclusivity
 @skip_clear:
     tya
     sec
@@ -985,22 +993,22 @@ LaunchAxe2:
     rts
 
 AcquireLockTarget2:
-    ldx #$05
-@loop:
-    lda $B6,x
-    cmp #$01
-    bne @next
-    lda $A1,x
-    cmp #$02
-    bcc @next
-    inx
-    stx ARCADE_LOCK_SLOT
-    rts
-@next:
-    dex
-    bpl @loop
-    lda #$00
+    lda #$00                ; TickLock8 picks the closest valid target
     sta ARCADE_LOCK_SLOT
+    rts
+
+ReleaseLock2:
+    lda #>(@ret - 1)
+    pha
+    lda #<(@ret - 1)
+    pha
+    lda #>(LockReleaseFar8 - 1)
+    pha
+    lda #<(LockReleaseFar8 - 1)
+    pha
+    lda #$08
+    jmp $FFCC
+@ret:
     rts
 
 ; Check overlap between ($00=Xlo, $01=Xhi, $02=Y) and enemy slot X (0..5).
@@ -3259,11 +3267,18 @@ TickLock8:
     bne :+
     jmp @done
 :   ldx ARCADE_LOCK_SLOT
+    bne @locked
+    lda $12                 ; no target: look again every 4 frames
+    and #$03
+    bne @hide
+    beq @reacq
+@locked:
+    lda $12                 ; periodic rescan for a closer target
+    and #LOCK_RESCAN
     beq @reacq
     dex
-    lda $B6,x
-    cmp #$01
-    beq @have
+    jsr LockValid8          ; dead, off screen or ineligible: reacquire now
+    bcs @have
 @reacq:
     jsr AcquireLockTarget8
     ldx ARCADE_LOCK_SLOT
@@ -3324,6 +3339,7 @@ TickLock8:
 @steer:
     lda ARCADE_LOCK_SLOT
     bne :+
+    jsr LockRelease8        ; no target: captured shots fly straight again
     jmp @done
 :   ; Steer native fireballs Y=1..0 toward target center ($04/$05, $06)
     ldy #$01
@@ -3402,23 +3418,207 @@ TickLock8:
     lda #$01
     jmp $FFCC
 
-AcquireLockTarget8:
-    ldx #$05
-@loop:
+; LOCK targets only live, on-screen enemies that fire can destroy.
+LOCK_RESCAN = $1F           ; frames between closest-target rescans (mask on $12)
+LOCK_SWITCH_BIAS = 8        ; a rival must be 16 px closer (half-pixel units) to steal the lock
+; Codes per area that $6E41 bit 4 (not sword-hittable) does not already exclude:
+; items, hidden jars, bubbles, falling blocks, spawners and unused codes.
+; Bit n of byte k = enemy code k*8+n. Rows are 5 bytes ($00-$27).
+LockDeny8:
+    .byte $02, $02, $00, $00, $0A   ; bank 1 West: 01 jar, 09 ?, 21 Moblin gen, 23 ?
+    .byte $02, $02, $00, $00, $00   ; bank 2 East: 01 jar, 09 ?
+    .byte $62, $4A, $00, $08, $00   ; bank 4 palaces: 01 item, 05 hidden jar, 06/0E bubbles,
+                                    ;   09 falling block, 0B Tinsuit gen, 1B ceiling spawner
+    .byte $22, $03, $B0, $98, $0A   ; bank 5 Great Palace: 01, 05, 08, 09, 14/15/17 bubbles,
+                                    ;   1B, 1C, 1F, 21, 23 Dark Link trigger
+LockBit8:
+    .byte $01, $02, $04, $08, $10, $20, $40, $80
+LockSpeed8:
+    .byte $00, $20, $E0             ; VolleySpeed by $6D direction (breath.inc)
+
+; X = enemy slot. C=1 if LOCK may target it; then $02 = screen X, $03 = Y.
+; Preserves X; clobbers A, Y, $07.
+LockValid8:
     lda $B6,x
     cmp #$01
-    bne @next
-    lda $A1,x
+    bne @no
+    lda $4E,x
+    sec
+    sbc $072C
+    sta $02
+    lda $3C,x
+    sbc $072A
+    bne @no                 ; off screen horizontally
+    lda $02
+    cmp #$F0                ; 16 px crosshair must fit
+    bcs @no
+    lda $2A,x
+    cmp #$10
+    bcc @no
+    cmp #$E0
+    bcs @no
+    sta $03
+    ldy $A1,x
+    cpy #$28
+    bcs @no
+    lda $6E41,y             ; drips, generators, crystals, doors, elevators
+    and #$10
+    bne @no
+    lda $0769
+    ldy #$00
+    cmp #$01
+    beq @row
+    ldy #$05
     cmp #$02
-    bcc @next
-    inx
-    stx ARCADE_LOCK_SLOT
+    beq @row
+    ldy #$0A
+    cmp #$04
+    beq @row
+    ldy #$0F
+    cmp #$05
+    beq @row
+    cmp #$03
+    bne @no
+    lda $C2,x               ; towns: Moas have HP, villagers have none
+    beq @no
+    sec
     rts
+@row:
+    sty $07
+    lda $A1,x
+    lsr
+    lsr
+    lsr
+    clc
+    adc $07
+    tay
+    lda LockDeny8,y
+    sta $07
+    lda $A1,x
+    and #$07
+    tay
+    lda LockBit8,y
+    and $07
+    bne @no
+    sec
+    rts
+@no:
+    clc
+    rts
+
+; After LockValid8: A = |dx|/2 + |dy|/2 from Barba, in screen space. Preserves X.
+LockDist8:
+    lda $4D
+    sec
+    sbc $072C
+    sta $07
+    lda $02
+    sec
+    sbc $07
+    bcs :+
+    eor #$FF
+    adc #$01
+:   lsr
+    sta $07
+    lda $03
+    sec
+    sbc $29
+    bcs :+
+    eor #$FF
+    adc #$01
+:   lsr
+    clc
+    adc $07
+    rts
+
+; Lock the closest valid enemy (ARCADE_LOCK_SLOT = slot+1, 0 = none). A still
+; valid current target is kept unless a rival is LOCK_SWITCH_BIAS closer.
+AcquireLockTarget8:
+    lda #$FF
+    sta $00                 ; best distance
+    lda #$00
+    sta $01                 ; best slot+1
+    ldx ARCADE_LOCK_SLOT
+    beq @scan
+    dex
+    jsr LockValid8
+    bcc @scan
+    jsr LockDist8
+    sec
+    sbc #LOCK_SWITCH_BIAS
+    bcs :+
+    lda #$00
+:   sta $00
+    inx
+    stx $01
+@scan:
+    ldx #$05
+@loop:
+    jsr LockValid8
+    bcc @next
+    jsr LockDist8
+    cmp $00
+    bcs @next
+    sta $00
+    inx
+    stx $01
+    dex
 @next:
     dex
     bpl @loop
-    lda #$00
+    lda $01
     sta ARCADE_LOCK_SLOT
+    rts
+
+LockReleaseFar8:            ; from ReleaseLock2 (bank 1) when another cast ends LOCK
+    jsr LockRelease8
+    lda #$01
+    jmp $FFCC
+
+; Steering zeroes a shot's X speed; with no target, give captured shots
+; (zero speed + flat METEOR_WAVE) their straight speed back.
+LockRelease8:
+    ldy #$01
+@native:
+    lda $8D,y
+    cmp #$01
+    bne @nnext
+    lda $7D,y
+    bne @nnext
+    lda VOLLEY_SLOT,y
+    and #METEOR_WAVE
+    cmp #METEOR_WAVE
+    bne @nnext
+    ldx $6D,y
+    cpx #$03
+    bcs @nnext
+    lda LockSpeed8,x
+    sta $7D,y
+@nnext:
+    dey
+    bpl @native
+    ldy #$20
+@extra:
+    lda EXTRA_BASE,y
+    cmp #$01
+    bne @enext
+    lda EXTRA_BASE+$04,y
+    bne @enext
+    lda EXTRA_BASE+$09,y
+    and #METEOR_WAVE
+    cmp #METEOR_WAVE
+    bne @enext
+    ldx EXTRA_BASE+$05,y
+    cpx #$03
+    bcs @enext
+    lda LockSpeed8,x
+    sta EXTRA_BASE+$04,y
+@enext:
+    tya
+    sec
+    sbc #$10
+    tay
+    bpl @extra
     rts
 
 DrawScreenSprite8:
