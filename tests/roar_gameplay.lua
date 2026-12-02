@@ -7,6 +7,12 @@ local cases,index,failures,frame={},0,0,0
 local rate,length,activeCase=nil,nil,false
 local pulseValue=nil
 local ready=false
+local function roarLength()
+ local file=assert(io.open(OUTPUT_DIR..'/sample-roar-params.inc','r'))
+ local text=file:read('*a');file:close()
+ return tonumber(assert(text:match('ROAR_LENGTH%s*=%s*(%d+)')))
+end
+local ROAR_LENGTH=roarLength()
 local function check(ok,msg)
  f:write((ok and 'PASS ' or 'FAIL ')..msg..'\n');if not ok then failures=failures+1 end
 end
@@ -103,7 +109,7 @@ end)
 add('gem voice before refill and XP',6,LABELS.RoarAudio,function()
  w(0x5EE,0x48);w(0x70C,255);w(0x70D,255);w(0x756,20);w(0x74C,1)
 end,function()
- check(playing() and length==136 and r(0x5EE)==0x88,'gem roar starts immediately without waiting for refill, XP or level-up')
+ check(playing() and length==ROAR_LENGTH and r(0x5EE)==0x88,'gem roar starts immediately without waiting for refill, XP or level-up')
 end)
 add('gem voice drains its final bits',6,LABELS.RoarAudio,function()
  w(0x5EE,0x88)
@@ -143,7 +149,7 @@ end,function()
 end)
 add('victory overrides cooldown',6,LABELS.RoarAudio,function()
  w(0x5EE,0x40);w(0x5EF,200)
-end,function()check(playing() and length==136,'gem victory always plays the full roar')end)
+end,function()check(playing() and length==ROAR_LENGTH,'gem victory always plays the full roar')end)
 add('victory waits for XP',6,LABELS.RoarAudio,function()
  w(0x5EE,0x40);w(0x756,20)
 end,function()check(not playing() and r(0x5EE)==0x40,'victory roar waits for experience tally to finish')end)

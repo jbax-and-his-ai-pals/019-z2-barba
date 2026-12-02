@@ -42,6 +42,11 @@ CaveFireLightHop6:
     cmp #$08
     beq @hop1
 @chk_double:
+    lda $0707
+    cmp #$01
+    beq @not_dark
+    cmp #$02
+    beq @not_dark
     lda ARCADE_ACTIVE_LO
     and #$04
     bne @hop1
@@ -68,9 +73,11 @@ Bank1Hop6_Cave:
     lda #$08
     jmp $FFCC
 
-.segment "BANK6_HAZE"
+.segment "BANK6"
 
 CaveEmph6:
+    lda $0524
+    bne :+
     lda CAVE_LIGHT_DISP
     and #$E0
     beq :+
@@ -79,15 +86,14 @@ CaveEmph6:
 :
     rts
 
+.segment "BANK6_HAZE"
+
 CaveApplyPalHop6:
-    lda CAVE_PAL_PEND
-    and #$0F
-    cmp #$01
-    bne :+
+    lda $0524
+    bne @skip_pal
     lda OW_FOL_SKIP
-    beq :+
     bpl @skip_pal
-:   jsr @hop2
+    jsr @hop2
     jmp VblankHudReset6
 @skip_pal:
     rts

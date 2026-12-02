@@ -63,8 +63,11 @@ emu.addEventCallback(function()
         sawXP=sawXP or xpQueued
     end
     if r(0x5EE)==0x88 and r(0x5FA)==72 then
-        if r(0x220)==r(0x5F4)+32 and r(0x224)==r(0x220)
-            and r(0x204)==r(0x5F4)-8 then
+        -- Gem pose (11-24, same spec as roar_gameplay): head raised 8 px, foot-level
+        -- bend in $214/$218, extra torso chunks in $220/$224 bridging at +16.
+        local top=r(0x5F4)
+        if r(0x204)==top-8 and r(0x214)==top+32 and r(0x218)==r(0x214)
+            and r(0x220)==top+16 and r(0x224)==r(0x220) then
             sawTorso=true
             torsoFrames=torsoFrames+1
             if torsoFrames==10 then screenshot('gem-checkpoint-roar') end

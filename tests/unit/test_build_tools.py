@@ -288,6 +288,22 @@ class StampPlayArtifactsTests(unittest.TestCase):
             self.assertFalse((play / 'barba-b100.nes').exists())
             self.assertEqual((play / 'barba-b101.nes').read_bytes(), b'b100')
 
+    def test_public_flat_zip_leaves_combined_bps_local(self) -> None:
+        import zipfile
+        from package_bps import build_public_flat_zip
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / 'play' / 'bps').mkdir(parents=True)
+            (root / 'play' / 'compat' / 'bps').mkdir(parents=True)
+            (root / 'play' / 'barba-b100.bps').write_bytes(b'combined')
+            (root / 'play' / 'bps' / 'dk-b21.bps').write_bytes(b'dk')
+            (root / 'play' / 'compat' / 'bps' / 'dk-compat-b22.bps').write_bytes(b'dkc')
+            out = root / 'dist' / 'barba-bps-b100.zip'
+            written = build_public_flat_zip(out, root)
+            self.assertEqual([p.name for p in written], ['dk-b21.bps', 'dk-compat-b22.bps'])
+            with zipfile.ZipFile(out) as zf:
+                self.assertEqual(sorted(zf.namelist()), ['dk-b21.bps', 'dk-compat-b22.bps'])
+
     def test_stamp_separates_compat_and_prefers_sha256_match(self) -> None:
         import hashlib
         from build_history import (

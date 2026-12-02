@@ -122,8 +122,9 @@ def make_duck_wram_code(
     a.emit(0xEE, DUCK_DEBOUNCE & 0xFF, DUCK_DEBOUNCE >> 8)      # INC $7FFF
     a.branch(0xD0, 'normal_nmi')                                # BNE normal_nmi (always taken)
     a.label('check_pad')
-    a.emit(0xA5, DUCK_PAD1_ZP, 0x29, DUCK_START_SELECT, 0xC9, DUCK_START_SELECT)
-    a.branch(0xF0, 'do_return')                                 # BEQ do_return
+    if not standalone_stub:
+        a.emit(0xA5, DUCK_PAD1_ZP, 0x29, DUCK_START_SELECT, 0xC9, DUCK_START_SELECT)
+        a.branch(0xF0, 'do_return')                                 # BEQ do_return
     a.label('normal_nmi')
     if enable_transitions:
         assert trans_syms is not None

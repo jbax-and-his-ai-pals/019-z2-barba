@@ -171,6 +171,11 @@ emu.addEventCallback(function()
                 local p=PACK_SCENES[index].position
                 w(0x3B,math.floor(p.x/256));w(0x4D,p.x%256);w(0x29,p.y)
                 w(0x57D,0);w(0x479,0)
+                -- Empty the room's enemy slots when a roaming enemy would
+                -- otherwise overlap the placed player at capture.
+                if PACK_SCENES[index].clear_enemies then
+                    for slot=0,5 do w(0xB6+slot,0) end
+                end
             elseif PACK_SCENES and PACK_SCENES[index].town and age==80 then
                 w(0x4D,112);w(0x57D,0);w(0x479,0)
             end

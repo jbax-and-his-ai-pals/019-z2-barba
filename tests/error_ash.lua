@@ -177,8 +177,8 @@ emu.addEventCallback(function()
                 local txt=decodeTownLine(0x63C0)
                 check(ashPtr>=0x63C0 and ashPtr<0x6400,
                     string.format('ash pile uses custom text pointer (%04X: %s)',ashPtr,txt))
-                check(txt=="I AM/ERROR'S/ASH PILE.",
-                    string.format('ash pile text is "I AM/ERROR\'S/ASH PILE." (got "%s")',txt))
+                check(txt=="I AM ASH PILE.",
+                    string.format('ash pile text is "I AM ASH PILE." (got "%s")',txt))
                 check(sawAshOamDuringTalk,'ash pile OAM remains visible during dialogue')
                 check(r(0xAF+slot)==0xBF and r(0x05C3+slot)==0,
                     'ash pile stays in ash state after closing dialogue')

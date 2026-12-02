@@ -1,5 +1,6 @@
 -- Verify that in Where's Barba? Bank 14 (Cave), walking down/up preserves Barba's
 -- last horizontal facing (left/right) instead of switching left-right every 2 frames.
+-- Standalone ROM only: --rom play/nes/waldo-b<N>.nes (or play/compat/nes/waldo-compat-b<N>.nes).
 local mem = emu.memType.nesMemory
 local function r(a) return emu.read(a, mem) end
 

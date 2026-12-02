@@ -10,6 +10,9 @@ end
 local buildReport=readFile(OUTPUT_DIR..'/build-report.json')
 local digest=assert(buildReport:match('"output_sha256"%s*:%s*"(%x+)"'))
 local sample=readFile(OUTPUT_DIR..'/roar.dmc')
+-- roar.dmc is the untrimmed conversion; combined builds trim it for the Arcade rug split.
+local roarLength=tonumber(assert(readFile(OUTPUT_DIR..'/sample-roar-params.inc'):match('ROAR_LENGTH%s*=%s*(%d+)')))
+sample=sample:sub(1,roarLength*16+1)
 local sampleRate=tonumber(assert(buildReport:match('"rate_index"%s*:%s*(%d+)')))
 local checkpoint=OUTPUT_DIR..'/test-pack/'..digest:sub(1,12)..'/movement/p6-drop-shaft.mss'
 local frame,loadFrame,lives=0,nil,nil

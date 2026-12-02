@@ -1,4 +1,5 @@
 -- Native open-door entry and return, with a generated villager nearby.
+-- Room $1C is Barba's Arcade: its only exit is the left one back to Rauru (Build #1197).
 dofile(TEST_DIR..'/newgame.lua')
 local m=emu.memType.nesMemory
 local function r(a)return emu.read(a,m)end
@@ -14,7 +15,7 @@ emu.addEventCallback(function()
     local b=newGameInput(frame)
     if frame>=1000 then
         b={start=false,select=false,a=false,b=false,up=frame>=1180 and frame<1183,
-            down=false,left=false,right=frame>=1450 and frame<2200 and not returned}
+            down=false,left=frame>=1450 and frame<2200 and not returned,right=false}
     end
     emu.setInput(b,0)
 end,emu.eventType.inputPolled)

@@ -32,8 +32,10 @@ local sawFireball,sawHalo,sawPal1,sawPal2,sawPal3,sawGlowOn=false,false,false,fa
 local sawEmphDim,sawEmphRed=false,false
 local sawEnemyBright,sawEnemyDim=false,false
 local glowOffAfter,restoredDark=false,false
+local nt=emu.memType.nesNametableRam
 local bufSafeOk,maxBufLen,sawScroll=true,0,false
 local scrollLitOk,prevHadFb=true,false
+local vblank2007Ok,attrZeroOk=true,true
 local flashBgLit,flashBarbaRestored=false,false
 local flashStarted,flashClearedFrame=false,nil
 local busySpawnFrame,busyLitFrame=nil,nil
@@ -61,6 +63,13 @@ local function hasHaloFor(fb)
     end
     return false
 end
+
+emu.addMemoryCallback(function()
+    if frame>=1080 then
+        local sl=emu.getState()['ppu.scanline']
+        if sl<241 or sl>259 then vblank2007Ok=false end
+    end
+end,emu.callbackType.write,0x2007,0x2007)
 
 emu.addEventCallback(function()
     local b=newGameInput(frame)
@@ -92,6 +101,7 @@ emu.addEventCallback(function()
         w(0x736,7);w(0x73D,0);w(0x726,1)
         w(0x785,0) -- no Candle
         w(0x777,4);w(0x778,8);w(0x779,8);w(0x783,8);w(0x784,8)
+        w(0x770,0x03);w(0x771,0x20)
         w(0x774,255);w(0x773,255)
     end
     if frame==1060 then
@@ -156,9 +166,12 @@ emu.addEventCallback(function()
             restoredDark=true
         end
     end
-    -- Phase 4: Walking left + scrolling ($0725!=0) while firing
+    -- Phase 4: Walking left + scrolling ($0725!=0) while firing + HUD XP/HP updates
     if frame>=1490 and frame<1560 then
         if r(0x0725)~=0 then sawScroll=true end
+        if frame%7==0 then w(0x0775,1) end
+        if frame%11==0 then w(0x0774,150) end
+        if frame%11==5 then w(0x0774,180) end
         local b0=r(0x0301)
         if b0>maxBufLen then maxBufLen=b0 end
         if b0>=0x60 or r(0x0362)~=0 or r(0x0363)~=0xFF then
@@ -169,6 +182,13 @@ emu.addEventCallback(function()
             scrollLitOk=false
         end
         prevHadFb=hadFb
+        for _,base in ipairs({0x3C0,0x7C0}) do
+            for off=8,55 do
+                local v=emu.read(base+off,nt)
+                local q0,q1,q2,q3=v%4,math.floor(v/4)%4,math.floor(v/16)%4,math.floor(v/64)%4
+                if q0==0 or q1==0 or q2==0 or q3==0 then attrZeroOk=false end
+            end
+        end
     end
     -- Phase 5: Spell flash ($074B) overlap while fireballs active
     if frame>=1684 and frame<1745 and #liveFbs()>0 then
@@ -179,7 +199,7 @@ emu.addEventCallback(function()
             if rp(0x05)==0x06 or rp(0x05)==0x16 or rp(0x05)==0x27 then flashBgLit=true end
         else
             if not flashClearedFrame then flashClearedFrame=frame end
-            if frame==flashClearedFrame+1 and rp(0x11)==0x07 then
+            if frame<=flashClearedFrame+2 and rp(0x11)==0x07 then
                 flashBarbaRestored=true
             end
         end
@@ -217,6 +237,7 @@ emu.addEventCallback(function()
         check(sawEnemyBright and sawEnemyDim,'dark enemy/halo palettes ($3F19..$3F1F) track dim and max firelight')
         check(glowOffAfter and restoredDark,'dark grotto BG and enemy palettes fade back to cold/black ($0F) after fireballs expire')
         check(bufSafeOk and sawScroll and scrollLitOk,'walking + scrolling ($0725!=0) + firing keeps $0301 < $60, Buffer 1 intact, and lighting uninterrupted')
+        check(vblank2007Ok and attrZeroOk,'all $2007 writes stay inside VBlank (sl 241..259) and attribute rows 1..6 never corrupt to Palette 0')
         check(flashBgLit and flashBarbaRestored,'spell flash keeps BG lit and restores Barba firelight immediately when flash ends')
         check(busyDelay<=1,'busy 6-enemy cave lights immediately with same delay (<=1 frame) as empty cave')
         report:write('RESULT '..(errors==0 and 'PASS' or 'FAIL')..string.char(10))

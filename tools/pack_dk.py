@@ -1758,6 +1758,7 @@ def make_dk_wram_code(
     rng_adv_addr: int = 0xF4ED,
     mmc3_mode: bool = False,
     enable_transitions: bool = False,
+    standalone_stub: bool = False,
 ) -> bytes:
     """Assemble the 1024-byte ($7800-$7BFF) WRAM helper for Barba Kong."""
     out = bytearray(b'\xFF' * 0x400)
@@ -1778,8 +1779,9 @@ def make_dk_wram_code(
     a.emit(0xEE, DK_DEBOUNCE & 0xFF, DK_DEBOUNCE >> 8)          # INC $7FFF
     a.branch(0xD0, 'normal_nmi')                                # BNE normal_nmi (always taken)
     a.label('check_pad')
-    a.emit(0xA5, DK_PAD1_ZP, 0x29, DK_START_SELECT, 0xC9, DK_START_SELECT)  # LDA $14; AND #$30; CMP #$30
-    a.branch(0xF0, 'do_return')                                 # BEQ do_return
+    if not standalone_stub:
+        a.emit(0xA5, DK_PAD1_ZP, 0x29, DK_START_SELECT, 0xC9, DK_START_SELECT)  # LDA $14; AND #$30; CMP #$30
+        a.branch(0xF0, 'do_return')                                 # BEQ do_return
     a.label('normal_nmi')
     if enable_transitions:
         a.emit(0xAD, DK_WIPE_DONE & 0xFF, DK_WIPE_DONE >> 8)
@@ -1965,6 +1967,7 @@ def make_dk_bank0(
         rng_adv_addr=rng_adv_addr,
         mmc3_mode=mmc3_mode,
         enable_transitions=enable_transitions,
+        standalone_stub=standalone_stub,
     )
     if enable_transitions:
         aw = Asm6502(DK_B0_WIPE_IN)
@@ -2056,6 +2059,8 @@ def _patch_dk_prg_mmc3(
     bank1_syms: dict[str, int],
     pose_grids: dict[str, list[int]],
     roar_dmc: bytes,
+    *,
+    standalone_stub: bool = False,
 ) -> bytes:
     """Patch DK's 16 KB fixed PRG ($C000-$FFFF) for Barba Kong MMC3 + roar.dmc."""
     prg = bytearray(orig_prg)
@@ -2077,7 +2082,8 @@ def _patch_dk_prg_mmc3(
     patch(0xFFFA, bytes([DK_NMI_HOOK & 0xFF, DK_NMI_HOOK >> 8]), bytes([DK_ORIG_NMI & 0xFF, DK_ORIG_NMI >> 8]))
 
     # 2. 100m rescue cutscene completion ($C8B3) -> JMP DK_WIN_HOOK ($7870)
-    patch(DK_WIN_PATCH_ADDR, bytes([0x4C, DK_WIN_HOOK & 0xFF, DK_WIN_HOOK >> 8]), bytes.fromhex('a9 00 8d'))
+    if not standalone_stub:
+        patch(DK_WIN_PATCH_ADDR, bytes([0x4C, DK_WIN_HOOK & 0xFF, DK_WIN_HOOK >> 8]), bytes.fromhex('a9 00 8d'))
 
     # 3. Boot RNG seed once after RAM clear ($C7C2: JSR $C7E7 -> JSR DK_SEED_RNG -> JMP $C7E7)
     #    and keep $C7E1 idle loop advancing the relocated LFSR ($F4ED -> _reloc_addr(0xF4ED))
@@ -2264,7 +2270,7 @@ def build_standalone(
 
     chr32, pose_grids = build_barba_kong_chr(orig_chr, z2_bytes)
     bank1, bank1_syms = _assemble_bank1(orig_prg, roar_info, len(roar_dmc), build_number=build_number)
-    fixed_prg16k = bytearray(_patch_dk_prg_mmc3(orig_prg, bank1_syms, pose_grids, roar_dmc))
+    fixed_prg16k = bytearray(_patch_dk_prg_mmc3(orig_prg, bank1_syms, pose_grids, roar_dmc, standalone_stub=True))
 
     # Patch standalone reset vector ($FFFC) to $8000 (bank 0 loader)
     rst_off = 0xFFFC - 0xC000

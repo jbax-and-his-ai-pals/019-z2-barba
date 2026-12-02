@@ -1,4 +1,5 @@
--- Standalone Wheel of Fortune (NES 2.0 Mapper 176) portal adapter verification.
+-- Standalone Wheel of Fortune (NES 2.0 Mapper 176) adapter verification.
+-- Standalone ROMs have no Zelda II host: Start+Select and the Bonus Round win stay in the game.
 local mem = emu.memType.nesMemory
 local function read(a) return emu.read(a, mem) end
 local function write(a, v) emu.write(a, v, mem) end
@@ -71,6 +72,9 @@ end, emu.callbackType.exec, 0x78A0)
 emu.addMemoryCallback(function()
     restoreHits = restoreHits + 1
 end, emu.callbackType.exec, 0x80F0)
+local bonusWinHits = 0
+-- The forced jump skips the exec callback on $C988 itself, so count the vanilla instructions after it.
+emu.addMemoryCallback(function() bonusWinHits = bonusWinHits + 1 end, emu.callbackType.exec, 0xC98A, 0xC98F)
 
 emu.addEventCallback(function()
     if phase == 'start_select' then
@@ -97,40 +101,32 @@ emu.addEventCallback(function()
         end
 
     elseif phase == 'start_select' then
+        -- Standalone ROMs have no host to return to (by design): Start+Select stays in Wheel.
         emu.setInput({start = true, select = true}, 0)
-        if restoreHits >= 1 then
-            check(true, 'Start+Select jumped to WHEEL_RETURN -> $80F0')
+        if frame - phaseStart == 30 then
+            check(restoreHits == 0, 'Standalone Start+Select stays in game (no WHEEL_RETURN -> $80F0, hits=' .. restoreHits .. ')')
+            check(nmiHookCount >= 85 and origNmiCount >= 85, string.format('NMI keeps ticking through Start+Select (hook %d, orig %d)', nmiHookCount, origNmiCount))
             check(read(0x648E) ~= 0x57, string.format('Start+Select did not set reward flag ($648E=$%02X)', read(0x648E)))
             emu.setInput({}, 0)
             nmiHookCount = 0
             origNmiCount = 0
             restoreHits = 0
             winHookCount = 0
-            phase = 'win_reset'
-            phaseStart = frame
-            triggerBoot = true
-        elseif frame - phaseStart > 15 then
-            check(false, 'Start+Select did not reach $80F0 within 15 frames')
-            finish()
-        end
-
-    elseif phase == 'win_reset' then
-        if frame - phaseStart == 70 then
-            check(nmiHookCount >= 60, 'Post-reset NMI ticked (' .. nmiHookCount .. ')')
             -- Trigger Bonus Round Win ($C988) in Bank 0 via exec callback
             triggerWin = true
+            bonusWinHits = 0
             phase = 'win_wait'
             phaseStart = frame
         end
 
     elseif phase == 'win_wait' then
-        if restoreHits >= 1 then
-            check(winHookCount >= 1, 'WHEEL_WIN_HOOK ($78A0) executed (' .. winHookCount .. ')')
-            check(true, 'Bonus Round win jumped to WHEEL_RETURN -> $80F0')
-            check(read(0x648E) == 0x57, string.format('Reward flag $648E == $57 in WRAM bank 0 (got $%02X)', read(0x648E)))
-            finish()
-        elseif frame - phaseStart > 15 then
-            check(false, 'Win hook did not reach $80F0 within 15 frames (winHookCount=' .. winHookCount .. ')')
+        -- Standalone builds leave the vanilla Bonus Round win in place: no win hook, no exit, no reward flag.
+        if frame - phaseStart == 30 then
+            check(not triggerWin and bonusWinHits >= 1, string.format('Bonus Round Win ($C988) ran (%d, pending=%s, $7FFD=$%02X)', bonusWinHits, tostring(triggerWin), read(0x7FFD)))
+            check(winHookCount == 0, 'Standalone Bonus Round win keeps vanilla flow (WHEEL_WIN_HOOK hits=' .. winHookCount .. ')')
+            check(restoreHits == 0, 'Standalone Bonus Round win does not jump to $80F0 (hits=' .. restoreHits .. ')')
+            check(nmiHookCount >= 25, 'NMI keeps ticking after the Bonus Round win (' .. nmiHookCount .. ')')
+            check(read(0x648E) ~= 0x57, string.format('Standalone win sets no Barba reward flag ($648E=$%02X)', read(0x648E)))
             finish()
         end
     end

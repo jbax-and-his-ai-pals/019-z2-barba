@@ -14,10 +14,13 @@ TOOLS_DIR = ROOT / "tools"
 if str(TOOLS_DIR) not in sys.path:
     sys.path.insert(0, str(TOOLS_DIR))
 
+import arcade_marquee_dashboard  # noqa: E402
 import build_dashboard  # noqa: E402
 import capture_subgame_previews  # noqa: E402
 import fe_catalog  # noqa: E402
+import feud_puzzles_dashboard  # noqa: E402
 import title_dashboard  # noqa: E402
+import wheel_puzzles_dashboard  # noqa: E402
 import z2_strings_dashboard  # noqa: E402
 
 
@@ -81,10 +84,16 @@ class TestDashboardBuilder(unittest.TestCase):
         for marker in (
             'id="view-waldo"',
             'id="view-feud"',
+            'id="view-feudpuzzles"',
+            'id="view-wheelpuzzles"',
+            'id="view-arcademarquee"',
             'id="view-duck"',
             'id="view-z2strings"',
             "waldo_tagger.js",
             "feud_cast_ui.js",
+            "feud_puzzles_ui.js",
+            "wheel_puzzles_ui.js",
+            "arcade_marquee_ui.js",
             "duck_tiles_ui.js",
             "z2_strings_ui.js",
             "local_state.js",
@@ -92,6 +101,9 @@ class TestDashboardBuilder(unittest.TestCase):
             "local_subgames_data.js",
             "local_title_review_data.js",
             "local_z2_strings_data.js",
+            "local_feud_puzzles_data.js",
+            "local_wheel_puzzles_data.js",
+            "local_arcade_marquee_data.js",
             'id="cli-cmd"',
             'id="seed-input"',
             'id="flagstring"',
@@ -108,10 +120,16 @@ class TestDashboardBuilder(unittest.TestCase):
         for marker in (
             'id="view-waldo"',
             'id="view-feud"',
+            'id="view-feudpuzzles"',
+            'id="view-wheelpuzzles"',
+            'id="view-arcademarquee"',
             'id="view-duck"',
             'id="view-z2strings"',
             "waldo_tagger.js",
             "feud_cast_ui.js",
+            "feud_puzzles_ui.js",
+            "wheel_puzzles_ui.js",
+            "arcade_marquee_ui.js",
             "duck_tiles_ui.js",
             "z2_strings_ui.js",
             "local_state.js",
@@ -119,6 +137,9 @@ class TestDashboardBuilder(unittest.TestCase):
             "local_subgames_data.js",
             "local_title_review_data.js",
             "local_z2_strings_data.js",
+            "local_feud_puzzles_data.js",
+            "local_wheel_puzzles_data.js",
+            "local_arcade_marquee_data.js",
             'id="cli-cmd"',
             'id="seed-input"',
             'id="flagstring"',
@@ -306,6 +327,9 @@ class TestDashboardBuilder(unittest.TestCase):
             loc_row_ids,
             [
                 "sub-locgame",
+                "feudpuzzles",
+                "wheelpuzzles",
+                "arcademarquee",
                 "arcaderugs",
                 "owtiles",
                 "sub-unfgame",
@@ -322,7 +346,7 @@ class TestDashboardBuilder(unittest.TestCase):
             rows[1],
             r'class="tab-btn is-local-only"[^>]*data-tab="sub-unfgame"[^>]*>.*?<span class="tab-local-pill">Local</span><span class="tab-unfinished-pill">Unfinished</span></button>',
         )
-        for dev_id in ("arcaderugs", "owtiles"):
+        for dev_id in ("feudpuzzles", "wheelpuzzles", "arcademarquee", "arcaderugs", "owtiles"):
             self.assertRegex(
                 rows[1],
                 rf'class="tab-btn is-local-only"[^>]*data-tab="{dev_id}"[^>]*>.*?<span class="tab-local-pill">Local</span></button>',
@@ -354,8 +378,14 @@ class TestDashboardBuilder(unittest.TestCase):
                 "local_subgames_data.js",
                 "local_title_review_data.js",
                 "local_z2_strings_data.js",
+                "local_feud_puzzles_data.js",
+                "local_wheel_puzzles_data.js",
+                "local_arcade_marquee_data.js",
                 "waldo_tagger.js",
                 "feud_cast_ui.js",
+                "feud_puzzles_ui.js",
+                "wheel_puzzles_ui.js",
+                "arcade_marquee_ui.js",
                 "duck_tiles_ui.js",
                 "z2_strings_ui.js",
             ):
@@ -645,6 +675,67 @@ class TestOverworldTilesLab(unittest.TestCase):
         self.assertGreaterEqual(len(payload["forest_possibilities"]), 4)
         for tile_flat in payload["environments"][0]["frames"]:
             self.assertEqual(len(tile_flat), 64)
+
+
+class TestFeudPuzzlesDashboard(unittest.TestCase):
+    def test_build_feud_puzzles_payload_and_formatting(self) -> None:
+        payload = feud_puzzles_dashboard.build_feud_puzzles_payload()
+        summary = payload["summary"]
+        self.assertEqual(summary["main_count"], 35)
+        self.assertEqual(summary["fm_count"], 27)
+        self.assertEqual(summary["total_count"], 62)
+        self.assertLessEqual(summary["total_bytes"], 4096)
+        self.assertEqual(summary["non_100_count"], 0)
+        self.assertEqual(len(payload["puzzles"]), 62)
+
+        fmt = feud_puzzles_dashboard.format_pattern_display
+        self.assertEqual(fmt("HORSE[+]HEAD"), "HORSE HEAD")
+        self.assertEqual(fmt("LA(V/B)A"), "LAVA")
+        self.assertEqual(fmt("IRON[+]KNUCKLEs"), "IRON KNUCKLES")
+        self.assertEqual(fmt("PARAPA[+PALACE]"), "PARAPA PALACE")
+        self.assertEqual(fmt("P[-]BAG"), "P-BAG")
+
+        parts = feud_puzzles_dashboard.split_top_level_alts("P[-]BAG/POINT+BAG/LA(V/B)A")
+        self.assertEqual(parts, ["P[-]BAG", "POINT+BAG", "LA(V/B)A"])
+
+
+class TestWheelPuzzlesDashboard(unittest.TestCase):
+    def test_build_wheel_puzzles_payload(self) -> None:
+        import wheel_puzzles
+
+        payload = wheel_puzzles_dashboard.build_wheel_puzzles_payload()
+        summary = payload["summary"]
+        self.assertEqual(summary["total_count"], 98)
+        self.assertLessEqual(summary["total_bytes"], 0x4B00)
+        self.assertEqual(summary["over_limit_count"], 0)
+        self.assertLessEqual(summary["max_line_len"], 12)
+        self.assertEqual(len(payload["puzzles"]), 98)
+        cat_names = [c["name"] for c in payload["categories"]]
+        self.assertEqual(cat_names, ["PLACE", "BOSS", "ENEMY", "ITEM", "SPELLS & ABILITIES", "PHRASE"])
+
+
+class TestArcadeMarqueeDashboard(unittest.TestCase):
+    def test_build_arcade_marquee_payload(self) -> None:
+        payload = arcade_marquee_dashboard.build_arcade_marquee_payload()
+        summary = payload["summary"]
+        self.assertEqual(summary["ticker_count"], 24)
+        self.assertEqual(summary["entry_point_count"], 16)
+        self.assertEqual(summary["booth_count"], 12)
+        self.assertEqual(summary["clear_count"], 10)
+        self.assertEqual(summary["total_count"], 46)
+        self.assertEqual(summary["invalid_count"], 0)
+
+
+if __name__ == "__main__":
+
+        sa_puzzles = [p["full_text"] for p in payload["puzzles"] if p["category"] == "SPELLS & ABILITIES"]
+        self.assertEqual(len(sa_puzzles), 10)
+        for expected in ("SPELL", "DOWNWARD THRUST", "UPWARD THRUST"):
+            self.assertIn(expected, sa_puzzles)
+
+        all_text = " ".join(p["full_text"] for p in payload["puzzles"]) + " " + " ".join(wheel_puzzles.WHEEL_BARBA_CONTESTANTS)
+        for forbidden in ("LIZALFOS", "KOBOLD", "PARUTAMU", "ANERU", "FIRE BAGO-BAGO", "RED POTION"):
+            self.assertNotIn(forbidden, all_text)
 
 
 if __name__ == "__main__":

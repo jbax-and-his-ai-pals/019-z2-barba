@@ -16,6 +16,13 @@ local silentDuringRoar,resumedAfterRoar=true,false
 local enemiesFrozen,noEnemyHit=true,true
 local frozenEnemies={}
 local startHp
+-- Combined builds trim the roar for the Arcade rug split; read the built length.
+local function roarLength()
+    local file=assert(io.open(OUTPUT_DIR..'/sample-roar-params.inc','r'))
+    local text=file:read('*a');file:close()
+    return tonumber(assert(text:match('ROAR_LENGTH%s*=%s*(%d+)')))
+end
+local ROAR_LENGTH=roarLength()
 local function check(ok,message)
     report:write((ok and 'PASS ' or 'FAIL ')..message..'\n')
     if not ok then failures=failures+1 end
@@ -45,7 +52,7 @@ emu.addMemoryCallback(function(_,value)
     end
 end,emu.callbackType.write,0x5EE)
 emu.addMemoryCallback(function(_,value)
-    if loaded and r(0x5EE)==0x8A and (value==136 or value==132) then sampleStarts=sampleStarts+1 end
+    if loaded and r(0x5EE)==0x8A and value==ROAR_LENGTH then sampleStarts=sampleStarts+1 end
 end,emu.callbackType.write,0x4013)
 emu.addEventCallback(function()
     frame=frame+1

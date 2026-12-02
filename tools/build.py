@@ -137,14 +137,17 @@ def build(source_path: Path, output: Path, title_roar_wav: Path | None = ROOT/'a
     roar_info = None
     if title_roar_wav:
         sample, roar_info = roar_sample.convert(title_roar_wav, output)
-        # Souls builds trim the roar to $F400-$FC40. Combined builds need the
-        # room for the Souls/Vanquished split at $FC48; no-portal builds pack
-        # their compact laughs 64 bytes earlier and use the tail for the split.
-        if boss_meter == 'souls' and len(sample) > 0x0840:
-            sample = sample[:0x0841]
-            if not waldo_portal:
-                # The first compact laugh shares the roar's final byte: end on silent dither.
-                sample = sample[:-1] + b'\x55'
+        # Souls builds trim the roar to $F400-$FC20 (combined) or $F400-$FC40
+        # (no-portal). Combined builds need the room for the Souls/Vanquished/
+        # Arcade-Rug split at $FC28; no-portal builds pack their compact laughs
+        # 64 bytes earlier and use the tail for the split.
+        if boss_meter == 'souls':
+            roar_cap = 0x0820 if waldo_portal else 0x0840
+            if len(sample) > roar_cap:
+                sample = sample[:roar_cap + 1]
+                if not waldo_portal:
+                    # The first compact laugh shares the roar's final byte: end on silent dither.
+                    sample = sample[:-1] + b'\x55'
         (output/'sample-roar-params.inc').write_text(
             f'ROAR_RATE = {roar_info["rate_index"]}\nROAR_LENGTH = {(len(sample)-1)//16}\n'
             f'HURT_LENGTH = {roar_info["hurt_length"]}\n')
@@ -152,7 +155,7 @@ def build(source_path: Path, output: Path, title_roar_wav: Path | None = ROOT/'a
     # it before assembling so the ROM and renderer always share one layout.
     mapping, graphics, ow, _ = compile_assets(ROOT, source_path)
     from arcade_booth_art import compile_arcade_booth_art, write_arcade_booths_inc
-    _, _, _arcade_tbl = compile_arcade_booth_art(
+    _, _, _, _arcade_tbl = compile_arcade_booth_art(
         source[CHR_OFFSET + 7 * 4096 : CHR_OFFSET + 8 * 4096]
     )
     write_arcade_booths_inc(_arcade_tbl)
@@ -464,9 +467,9 @@ def build(source_path: Path, output: Path, title_roar_wav: Path | None = ROOT/'a
         if waldo_portal or not title_roar_wav:
             souls_irq_addr = labels['SoulsVanqIrq7']
             vanq_irq_bin = (output / 'barba-vanq-irq.bin').read_bytes()
-            vanq_irq_off = prg_offset(7, 0xFC48)
-            overlay.prg(7, 0xFC48, vanq_irq_bin, source[vanq_irq_off:vanq_irq_off+len(vanq_irq_bin)],
-                        'Dark Souls boss bar + Vanquished banner IRQ split ($FC48)', group='boss_meters')
+            vanq_irq_off = prg_offset(7, 0xFC28)
+            overlay.prg(7, 0xFC28, vanq_irq_bin, source[vanq_irq_off:vanq_irq_off+len(vanq_irq_bin)],
+                        'Dark Souls boss bar + Vanquished banner + Arcade rug IRQ split ($FC28)', group='boss_meters')
             overlay.prg(7, 0xDDEC, b'\x4c' + labels['VanquishedGate7'].to_bytes(2, 'little'), bytes.fromhex('bd 14 04'),
                         'Hold boss key/XP drop for Vanquished banner ($DDEC)', group='boss_meters')
             overlay.prg(7, 0xD4EF, b'\x20' + labels['VanqLowHpGate7'].to_bytes(2, 'little') + b'\xea', bytes.fromhex('09 40 85 ef'),
@@ -602,6 +605,12 @@ def build(source_path: Path, output: Path, title_roar_wav: Path | None = ROOT/'a
                     "Rauru $01 page 1 enters Barba's Arcade page 0", group='crossover_portals')
         overlay.prg(3, 0x878B, b'\x05', b'\x00',
                     "Barba's Arcade page 0 left exit returns to Rauru $01", group='crossover_portals')
+        overlay.prg(3, 0x8A13, b'\x00', b'\x01',
+                    "Rauru $02 page 1 house closed (no east Arcade entry)", group='crossover_portals')
+        overlay.prg(3, 0x8820, b'\x00', b'\x73',
+                    "Rauru $02 page 1 door destination cleared (no Arcade page 3 entry)", group='crossover_portals')
+        overlay.prg(3, 0x878E, b'\x00', b'\x09',
+                    "Barba's Arcade page 3 right exit disabled (solid wall only)", group='crossover_portals')
         mini_arcade = labels['MiniArcadeArea'].to_bytes(2, 'little')
         # 4 open town Mini-Arcade houses (Ruto dk, Saria feud, Mido duck, Nabooru wheel)
         for name, door_addr, ddst_addr, ddst_new, dst_room, ap_addr, ap_orig, ep_addr, ep_orig, conn_addr, back_conn in (
@@ -1092,13 +1101,16 @@ def build(source_path: Path, output: Path, title_roar_wav: Path | None = ROOT/'a
     if title_roar_wav or boss_meter == 'souls':
         pg2 = labels['PauseGate2'] - 1
         pause_gate_stub = bytes([
+            0xA5, 0xF7,             # LDA $F7
+            0x29, 0x10,             # AND #$10 (Start held)
+            0xF0, 0x30,             # BEQ $9DCC (fast-out without bank swap)
             0xA9, (pg2 >> 8) & 0xFF,
             0x48,
             0xA9, pg2 & 0xFF,
             0x48,
             0xA9, 0x02,
             0x4C, 0xCC, 0xFF,
-        ]) + b'\xEA' * 6
+        ])
         overlay.prg(0, 0x9D96, pause_gate_stub,
                     bytes.fromhex('ad 44 07 29 10 85 00 a5 f7 29 10 f0 29 c5 00 f0 25'),
                     'Block side-view pause pane during item celebrations or Vanquished banner')
@@ -2164,26 +2176,6 @@ def build(source_path: Path, output: Path, title_roar_wav: Path | None = ROOT/'a
             overlay.put(hat_off, sv_hat_tall, source[hat_off:hat_off + 32],
                         f'CHR {bank:02X}: tall Waldo hat + puffball at $5E')
 
-        # Cross-game cosmetic trophy OAM tiles: Red Necktie at $7A in non-town side-view banks
-        # (and $52 in town-only R3 bank 182 so shared CHR 06:$4E/$50 stay vanilla for Ache/Bat).
-        necktie_rows = (
-            '..111...',
-            '.12321..',
-            '..121...',
-            '..121...',
-            '.12221..',
-            '.12221..',
-            '..121...',
-            '...1....',
-        )
-        blank8 = ('00000000',) * 8
-        norm_rows = tuple(r.replace('.', '0') for r in necktie_rows)
-        necktie_bytes = encode_tile(norm_rows) + encode_tile(blank8)
-        for bank in (0, 2, 4, 8, 10, 12, 16, 18, 20, 22, 24):
-            t_off = CHR_OFFSET + bank * 4096 + 0x7A * 16
-            overlay.put(t_off, necktie_bytes, source[t_off:t_off + 32],
-                        f'CHR {bank:02X}: cosmetic trophy tile at $7A')
-
     # R3 banks 214..227 are shimmer variants of the candle flame ($52/$53):
     # 214..220 from 1 KB bank 9 (identical to 41, 49, 57, 73, 81, 97) and
     # 221..227 from 1 KB bank 89 ($076E = $16).
@@ -2290,24 +2282,25 @@ def build(source_path: Path, output: Path, title_roar_wav: Path | None = ROOT/'a
             ext_chr[town_cloud_bank_off + rel:town_cloud_bank_off + rel + 32] = data
         else:
             raise ValueError(f'Unexpected town-only shout glyph pair 06:{pair:02X}')
-    # LOCK Duck Hunt crosshair at $9A in town-only R4 banks 183 (indoor) and 229 (outdoor).
-    ext_chr[town_indoor_r4_off + (0x9A - 0x80) * 16:town_indoor_r4_off + (0x9A - 0x80) * 16 + 32] = crosshair_half
+    # LOCK Duck Hunt crosshair at $8C in indoor town R4 bank 183 (so Magic Key $9A stays vanilla)
+    # and at $9A in outdoor town R4 bank 229 (where $8C-$90 are clouds).
+    ext_chr[town_indoor_r4_off + (0x8C - 0x80) * 16:town_indoor_r4_off + (0x8C - 0x80) * 16 + 32] = crosshair_half
     ext_chr[town_cloud_bank_off + (0x9A - 0x80) * 16:town_cloud_bank_off + (0x9A - 0x80) * 16 + 32] = crosshair_half
-    # BARREL rolling barrel baseline at $6C and Red Necktie at $52 in town-only R3 bank 182,
+    # BARREL rolling barrel baseline at $6C in town-only R3 bank 182,
     # and BARREL wobble at $82 in R4 banks 183/229 so shared CHR 06 ($4E/$50 Ache, $68/$6A Wyrmling, $B8 Moa) stays vanilla.
     ext_chr[town_r3_bank_off + (0x6C - 0x40) * 16:town_r3_bank_off + (0x6C - 0x40) * 16 + 32] = barrel_half
-    if waldo_portal:
-        ext_chr[town_r3_bank_off + (0x52 - 0x40) * 16:town_r3_bank_off + (0x52 - 0x40) * 16 + 32] = necktie_bytes
     ext_chr[town_indoor_r4_off + (0x82 - 0x80) * 16:town_indoor_r4_off + (0x82 - 0x80) * 16 + 32] = barrel_wobble_half
     ext_chr[town_cloud_bank_off + (0x82 - 0x80) * 16:town_cloud_bank_off + (0x82 - 0x80) * 16 + 32] = barrel_wobble_half
 
-    # Barba's Arcade (Rauru $1C) dedicated 2 KB R0 (128/129) and 2 KB R1 (130/131)
+    # Barba's Arcade (Rauru $1C) dedicated 2 KB R0 (128/129), 2 KB R1 (130/131),
+    # and 2 KB Rug R0 (186/187, reclaiming unused Rebonack $12 liquid-ripple slot),
     # cloned from patched Town BG bank 7 so TEXT_GLYPHS ($33/$35) & TOWN_FIRE stay intact.
-    arcade_r0, arcade_r1, _ = compile_arcade_booth_art(
+    arcade_r0, arcade_r1, arcade_rug_r0, _ = compile_arcade_booth_art(
         bytes(overlay.target[CHR_OFFSET + 7 * 4096 : CHR_OFFSET + 8 * 4096])
     )
     ext_chr[0:2048] = arcade_r0
     ext_chr[2048:4096] = arcade_r1
+    ext_chr[(186 - 128) * 1024 : (188 - 128) * 1024] = arcade_rug_r0
 
     # R0 banks 230, 232, 234, 236 (2 KB each): overworld water/lava ($6E) and swamp ($6F).
     # Grass ($6D) and forest ($68/$6A) animate asynchronously per-tile via CHR 31 R1 ($9E..$AF).
@@ -2661,14 +2654,25 @@ def build(source_path: Path, output: Path, title_roar_wav: Path | None = ROOT/'a
         raise ValueError('CHR bank 254 is already allocated')
     ext_chr[(254 - 128) * 1024:(255 - 128) * 1024] = ds_r2
 
-    # Dynamic R4 spell banks (132, 133, 181, 255) for BARREL ($8E/$90) and LOCK ($92)
-    # so shared side-view banks keep Acheman ($7C-$83) 100% vanilla.
+    # Dynamic R4 spell banks (132, 133, 181, 255) for W0/3/5: BARREL at $90/$92
+    # (Raft/Boots), LOCK at $9A (Magic Key), keeping Candle ($8C), Glove ($8E),
+    # Flute ($94), Cross ($96), Hammer ($98), and Acheman ($7C-$83) 100% vanilla.
     for src_bank, ext_bank in ((0x00, 132), (0x02, 133), (0x10, 181), (0x16, 255)):
+        if ext_bank != 181 and any(ext_chr[(ext_bank - 128) * 1024:(ext_bank - 127) * 1024]):
+            raise ValueError(f'CHR bank {ext_bank} is already allocated')
         r4_buf = bytearray(overlay.target[CHR_OFFSET + src_bank * 4096 + 0x800:CHR_OFFSET + src_bank * 4096 + 0xC00])
-        r4_buf[0x0E * 16:0x10 * 16] = barrel_half
-        r4_buf[0x10 * 16:0x12 * 16] = barrel_wobble_half
-        r4_buf[0x12 * 16:0x14 * 16] = crosshair_half
+        r4_buf[0x10 * 16:0x12 * 16] = barrel_half
+        r4_buf[0x12 * 16:0x14 * 16] = barrel_wobble_half
+        r4_buf[0x1A * 16:0x1C * 16] = crosshair_half
         ext_chr[(ext_bank - 128) * 1024:(ext_bank - 127) * 1024] = r4_buf
+    # World 4 (Palaces 3/4/6) dynamic R4 spell bank 184 (reuses unused Rebonack $12
+    # ripple slot): BARREL at $8C/$8E, LOCK at $9A, keeping Raft ($90), Boots ($92),
+    # and Cross ($96) 100% vanilla.
+    r4_w4_buf = bytearray(overlay.target[CHR_OFFSET + 0x02 * 4096 + 0x800:CHR_OFFSET + 0x02 * 4096 + 0xC00])
+    r4_w4_buf[0x0C * 16:0x0E * 16] = barrel_half
+    r4_w4_buf[0x0E * 16:0x10 * 16] = barrel_wobble_half
+    r4_w4_buf[0x1A * 16:0x1C * 16] = crosshair_half
+    ext_chr[(184 - 128) * 1024:(185 - 128) * 1024] = r4_w4_buf
     if boss_meter == 'souls':
         ext_chr[(156 - 128) * 1024:(158 - 128) * 1024] = compile_souls_bar_chr()
         # R5 banks 175-180: odd-bank ($076E+1) sprite pairs ($08..$2E -> $C1..$E7,
@@ -2745,6 +2749,12 @@ def build(source_path: Path, output: Path, title_roar_wav: Path | None = ROOT/'a
             pop_raw = portal_bin.read_bytes()[pop_tbl - 0x8000:pop_tbl - 0x8000 + 13] if pop_tbl else b''
             if pop_raw != bytes(DECOY_POP_BANKS.get(b, 0) for b in want):
                 raise ValueError('DecoyPopBank8 table does not match DECOY_POP_BANKS')
+            # Guard TownPause R4 (bank 26 = CHR 6 R4) keeps key items ($8C-$9A) & Little Kid ($B0/$B1, $BA-$BF) vanilla
+            chr6_r4_off = CHR_OFFSET + 26 * 1024
+            for pair in (0x8C, 0x8E, 0x90, 0x92, 0x94, 0x96, 0x98, 0x9A, 0xB0, 0xBA, 0xBC, 0xBE):
+                rel = (pair - 0x80) * 16
+                if overlay.target[chr6_r4_off + rel:chr6_r4_off + rel + 32] != source[chr6_r4_off + rel:chr6_r4_off + rel + 32]:
+                    raise ValueError(f'TownPause R4 (bank 26) pair ${pair:02X} modified from vanilla')
     target = bytes(overlay.target) + bytes(ext_chr)
     for bank, expected in enumerate(fingerprints):
         offset = prg_offset(bank, 0x8506 if bank < 7 else 0xC506)
@@ -2803,6 +2813,20 @@ def build(source_path: Path, output: Path, title_roar_wav: Path | None = ROOT/'a
             offset = CHR_OFFSET + bank * 4096
             if target[offset + lo * 16:offset + hi * 16] != source[offset + lo * 16:offset + hi * 16]:
                 raise ValueError(f'Patch overwrote native item tiles CHR {bank:02X}:{lo:02X}-{hi - 1:02X}')
+    # Dynamic R4 spell banks must preserve all item tiles that can appear in their worlds.
+    for src_bank, ext_bank in ((0x00, 132), (0x02, 133), (0x10, 181), (0x16, 255)):
+        src_r4 = CHR_OFFSET + src_bank * 4096 + 0x800
+        ext_r4 = CHR_OFFSET + ext_bank * 1024
+        for pair in (0x8A, 0x8C, 0x8E, 0x94, 0x96, 0x98):
+            rel = (pair - 0x80) * 16
+            if target[ext_r4 + rel:ext_r4 + rel + 32] != source[src_r4 + rel:src_r4 + rel + 32]:
+                raise ValueError(f'Dynamic R4 bank {ext_bank} overwrote item tile ${pair:02X}')
+    src_r4_w4 = CHR_OFFSET + 0x02 * 4096 + 0x800
+    ext_r4_w4 = CHR_OFFSET + 184 * 1024
+    for pair in (0x8A, 0x90, 0x92, 0x94, 0x96, 0x98):
+        rel = (pair - 0x80) * 16
+        if target[ext_r4_w4 + rel:ext_r4_w4 + rel + 32] != source[src_r4_w4 + rel:src_r4_w4 + rel + 32]:
+            raise ValueError(f'Dynamic R4 bank 184 overwrote item tile ${pair:02X}')
     # Candle/torch flames ($4E-$53) and XP score popup glyphs ($60, $9C-$A7) are
     # drawn by vanilla code in every non-town side-view sprite bank.
     for bank in DECOY_R4_VARIANTS:
@@ -2965,7 +2989,11 @@ def build(source_path: Path, output: Path, title_roar_wav: Path | None = ROOT/'a
             parts.append(release)
         parts.append(f'b{build_num}')
         zip_path = ROOT/'dist'/f"{'-'.join(parts)}.zip"
-        package_bps.build_flat_zip(zip_path, package_bps.collect_bps_files(ROOT))
+        # Public-safe patches only; the combined BPS above stays local in play/.
+        try:
+            package_bps.build_public_flat_zip(zip_path, ROOT)
+        except (ValueError, FileNotFoundError) as error:
+            print(f'Skipped {zip_path.name}: {error}')
     return report
 
 

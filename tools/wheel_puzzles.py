@@ -8,19 +8,19 @@ WHEEL_BARBA_CATEGORIES: list[str] = [
     'PLACE',     # 0
     'BOSS',      # 1
     'ITEM',      # 2
-    'PLACE',     # 3 (unused compound slot)
+    'SPELLS',    # 3 (compound line 1 -> "SPELLS / ABILITY")
     'PHRASE',    # 4
     'ITEM',      # 5 (unused)
     'PLACE',     # 6 (unused)
     'ENEMY',     # 7
-    'SPELL',     # 8
+    'SPELL',     # 8 (unused)
     'ENEMY',     # 9 (unused compound slot)
-    'PLACE',     # 10 (unused suffix for cat 3)
+    'ABILITY',   # 10 (compound line 2 for cat 3)
     'ENEMY',     # 11 (unused suffix for cat 9)
 ]
 
-# 97 curated Zelda II puzzles (all lines <= 12 chars, all puzzles >= 4 letters).
-# Active Category IDs: 0=PLACE, 1=BOSS, 2=ITEM, 4=PHRASE, 7=ENEMY, 8=SPELL
+# 98 curated Zelda II puzzles (all lines <= 12 chars, all puzzles >= 4 letters).
+# Active Category IDs: 0=PLACE, 1=BOSS, 2=ITEM, 3=SPELLS & ABILITIES, 4=PHRASE, 7=ENEMY
 WHEEL_BARBA_PUZZLES: list[tuple[int, list[str]]] = [
     # 0: PLACE (20)
     (0, ['PARAPA', 'PALACE']),
@@ -75,12 +75,12 @@ WHEEL_BARBA_PUZZLES: list[tuple[int, list[str]]] = [
     (7, ['BLUE DEELER']),
     (7, ['RED MOA']),
     (7, ['BLUE MOA']),
-    (7, ['ORANGE', 'WIZZROBE']),
+    (7, ['WIZZROBE']),
     (7, ['RED FOKKA']),
     (7, ['BLUE FOKKA']),
     (7, ['FOKKERU']),
     (7, ['BAGO-BAGO']),
-    (7, ['FIRE', 'BAGO-BAGO']),
+    (7, ['DOOMKNOCKER']),
     (7, ['GELDARM']),
     (7, ['TEKTITE']),
     (7, ['LEEVER']),
@@ -89,10 +89,10 @@ WHEEL_BARBA_PUZZLES: list[tuple[int, list[str]]] = [
     (7, ['ACHEMAN']),
     (7, ['BUBBLE']),
     (7, ['MOBY']),
-    (7, ['PARUTAMU']),
-    (7, ['ANERU']),
+    (7, ['WOSU']),
+    (7, ['MEGMAT']),
     (7, ['MAGO']),
-    (7, ['KOBOLD']),
+    (7, ['RED MYU']),
     # 2: ITEM (12)
     (2, ['HANDY GLOVE']),
     (2, ['MAGIC CANDLE']),
@@ -105,29 +105,30 @@ WHEEL_BARBA_PUZZLES: list[tuple[int, list[str]]] = [
     (2, ['HEART', 'CONTAINER']),
     (2, ['MAGIC', 'CONTAINER']),
     (2, ['LINK DOLL']),
-    (2, ['RED POTION']),
-    # 8: SPELL (7)
-    (8, ['SHIELD']),
-    (8, ['JUMP']),
-    (8, ['LIFE']),
-    (8, ['FAIRY']),
-    (8, ['FIRE']),
-    (8, ['REFLECT']),
-    (8, ['THUNDER']),
-    # 4: PHRASE (10)
+    (2, ['RED MAGIC', 'JAR']),
+    # 3: SPELLS & ABILITIES (10)
+    (3, ['SHIELD']),
+    (3, ['JUMP']),
+    (3, ['LIFE']),
+    (3, ['FAIRY']),
+    (3, ['FIRE']),
+    (3, ['REFLECT']),
+    (3, ['SPELL']),
+    (3, ['THUNDER']),
+    (3, ['DOWNWARD', 'THRUST']),
+    (3, ['UPWARD', 'THRUST']),
+    # 4: PHRASE (8)
     (4, ['I AM ERROR']),
     (4, ['RETURN OF', 'GANON']),
     (4, ['THE', 'ADVENTURE', 'OF LINK']),
     (4, ['BAGU IS MY', 'NAME']),
     (4, ['EASTMOST', 'PENNINSULA']),
-    (4, ['THANKS A', 'MILLION']),
-    (4, ['DOWNWARD', 'THRUST']),
-    (4, ['UPWARD', 'THRUST']),
+    (4, ['YOU SAVED', 'HYRULE']),
     (4, ['TRIFORCE OF', 'COURAGE']),
     (4, ['AWAKEN', 'PRINCESS', 'ZELDA']),
 ]
 
-assert len(WHEEL_BARBA_PUZZLES) == 97
+assert len(WHEEL_BARBA_PUZZLES) == 98
 
 WHEEL_BARBA_CONTESTANTS: list[str] = [
     'DARK LINK ',
@@ -144,7 +145,7 @@ WHEEL_BARBA_CONTESTANTS: list[str] = [
     'HORSEHEAD ',
     'HELMETHD  ',
     'WIZZROBE  ',
-    'LIZALFOS  ',
+    'STALFOS   ',
     'IRONKNKL  ',
     'DARUNIA   ',
     'SARIA     ',

@@ -1,4 +1,5 @@
--- Standalone Duck Hunt (NES 2.0 Mapper 176) portal adapter verification.
+-- Standalone Duck Hunt (NES 2.0 Mapper 176) adapter verification.
+-- Standalone ROMs have no Zelda II host: Start+Select stays in the game.
 local mem = emu.memType.nesMemory
 local function read(a) return emu.read(a, mem) end
 local function write(a, v) emu.write(a, v, mem) end
@@ -75,15 +76,14 @@ emu.addEventCallback(function()
         end
 
     elseif phase == 'start_select' then
+        -- Standalone ROMs have no host to return to (by design): Start+Select stays in Duck Hunt.
         emu.setInput({start = true, select = true}, 0)
-        if restoreHits >= 1 then
-            check(true, 'Start+Select jumped to DUCK_RETURN -> $80F0')
+        if frame - phaseStart == 30 then
+            check(restoreHits == 0, 'Standalone Start+Select stays in game (no DUCK_RETURN -> $80F0, hits=' .. restoreHits .. ')')
+            check(nmiHookCount >= 85 and origNmiCount >= 85, string.format('NMI keeps ticking through Start+Select (hook %d, orig %d)', nmiHookCount, origNmiCount))
             check(read(0x648F) ~= 0x48, string.format('Start+Select did not set reward flag ($648F=$%02X)', read(0x648F)))
             check(read(0xD39B) == 0xA2 and read(0xD39C) == 0x02 and read(0xD39D) == 0xA4,
                 'Standalone leaves $D39B unpatched so rounds continue instead of freezing at $80F0')
-            finish()
-        elseif frame - phaseStart > 15 then
-            check(false, 'Start+Select did not reach $80F0 within 15 frames')
             finish()
         end
     end

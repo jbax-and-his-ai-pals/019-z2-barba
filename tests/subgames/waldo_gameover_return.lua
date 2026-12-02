@@ -29,12 +29,19 @@ local function location()
         read(0x72A), read(0x72C), read(0x774), read(0x773))
 end
 
-emu.addMemoryCallback(function()
-    if phase == 'waldo' and not triggeredGameOver and (frame - waldoStart) >= 60 then
-        triggeredGameOver = true
-        emu.setState({['cpu.pc'] = 0xE1BA})
+-- Reach Game Over the way a player does: start a search level, then let Waldo's
+-- 16-bit frame clock ($12/$13) run out. Jumping the PC to $E1BA from an
+-- arbitrary instruction (often inside NMI or with another bank mapped) crashed.
+local levelFrame = nil
+emu.addEventCallback(function()
+    if phase == 'waldo' and not triggeredGameOver and read(0x7F00) == 1 then
+        levelFrame = levelFrame or frame
+        if frame - levelFrame == 60 then
+            triggeredGameOver = true
+            write(0x12, 0x30); write(0x13, 0x00)
+        end
     end
-end, emu.callbackType.exec, 0x8000, 0xFFFF)
+end, emu.eventType.endFrame)
 
 emu.addMemoryCallback(function()
     if phase == 'waldo' and triggeredGameOver then
@@ -94,7 +101,9 @@ emu.addEventCallback(function()
             b = (ef >= 250 and ef < 254),
         }, 0)
     elseif phase == 'waldo' then
-        if sawGameOverWait and not sawMeltOut then
+        local wf = frame - waldoStart
+        if (not triggeredGameOver and (wf == 120 or wf == 180 or wf == 240 or wf == 300 or wf == 400))
+            or (sawGameOverWait and not sawMeltOut) then
             emu.setInput({start = true}, 0)
         else
             emu.setInput({}, 0)
@@ -108,6 +117,7 @@ emu.addEventCallback(function()
 end, emu.eventType.inputPolled)
 
 emu.addEventCallback(function()
+    if phase == 'done' then return end
     frame = frame + 1
     if phase == 'setup' then
         if frame == 1000 then
@@ -135,24 +145,25 @@ emu.addEventCallback(function()
         end
     elseif phase == 'enter' then
         local ef = frame - enterStart
-        if ef > 250 and read(0xFFFA) == 0x03 and read(0xFFFB) == 0xF6 then
+        if ef > 250 and read(0xFFFA) == 0xFB and read(0xFFFB) == 0xF8 then
             phase = 'waldo'
             waldoStart = frame
         elseif ef > 350 then
             check(false, 'Timed out entering Waldo')
-            report:write('RESULT FAIL\n'); report:close(); emu.stop(1)
+            report:write('RESULT FAIL\n'); report:close(); phase = 'done'; emu.stop(1)
         end
     elseif phase == 'waldo' then
         local wf = frame - waldoStart
-        if read(0xFFFA) ~= 0x03 or read(0xFFFB) ~= 0xF6 then
+        if read(0xFFFA) ~= 0xFB or read(0xFFFB) ~= 0xF8 then
             check(sawGameOver, 'Game Over entered summary screen ($F50E)')
             check(not sawMainMenu, 'Game Over skipped Waldo main menu ($E0F2)')
             check(sawMeltOut, 'Game Over ran WaldoMeltOut ($8F10) before restoring Barba')
             phase = 'return'
             returnStart = frame
-        elseif wf > 1200 then
-            check(false, 'Timed out waiting for Game Over return transition')
-            report:write('RESULT FAIL\n'); report:close(); emu.stop(1)
+        elseif wf > 1500 then
+            check(false, string.format('Timed out waiting for Game Over return transition (level=%s timeout=%s summary=%s)',
+                tostring(levelFrame ~= nil), tostring(triggeredGameOver), tostring(sawGameOver)))
+            report:write('RESULT FAIL\n'); report:close(); phase = 'done'; emu.stop(1)
         end
     elseif phase == 'return' then
         local rf = frame - returnStart
@@ -162,13 +173,10 @@ emu.addEventCallback(function()
             check(wipeCount >= 5, 'Wave-in varied horizontal scroll across scanlines (' .. wipeCount .. ' values)')
             local arrival = location()
             check(arrival == departure, 'Exact Rauru return: ' .. arrival .. ' == ' .. departure)
-            check(read(0x74C) == 0x02, 'Return opened villager-style message box ($074C=2)')
-        elseif rf == 240 then
-            check(read(0x524) == 0x09 and read(0x766) == 0x01, 'Message box finished typing and awaits B')
-        elseif rf == 280 then
-            check(read(0x74C) == 0x00 and read(0x524) == 0x00, 'Pressing B dismissed the return message box')
+            check(read(0x74C) == 0x00 and read(0xDE) == 0x00, 'Game Over return is silent ($074C=0, $DE=0)')
             report:write(errors == 0 and 'RESULT PASS\n' or 'RESULT FAIL\n')
             report:close()
+            phase = 'done'
             emu.stop(errors == 0 and 0 or 1)
         end
     end

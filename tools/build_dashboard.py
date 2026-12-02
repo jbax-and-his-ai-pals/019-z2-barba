@@ -26,13 +26,16 @@ _TOOLS_DIR = Path(__file__).resolve().parent
 if str(_TOOLS_DIR) not in sys.path:
     sys.path.insert(0, str(_TOOLS_DIR))
 
+import arcade_marquee_dashboard  # noqa: E402
 import arcade_rugs_dashboard  # noqa: E402
 import barrel_dashboard  # noqa: E402
 import capture_subgame_previews  # noqa: E402
 import double_fire_dashboard  # noqa: E402
 import fe_catalog  # noqa: E402
+import feud_puzzles_dashboard  # noqa: E402
 import ow_tiles_dashboard  # noqa: E402
 import title_dashboard  # noqa: E402
+import wheel_puzzles_dashboard  # noqa: E402
 import z2_strings_dashboard  # noqa: E402
 
 ROOT = _TOOLS_DIR.parent
@@ -98,6 +101,9 @@ def _render_subgame_tab_button(g: dict[str, Any], include_local: bool) -> str:
 
 
 DEV_TABS: tuple[tuple[str, str, bool], ...] = (
+    ("feudpuzzles", "Barba's Beef Puzzles", False),
+    ("wheelpuzzles", "Wheel of Barba Puzzles", False),
+    ("arcademarquee", "Arcade Marquee Strings", False),
     ("arcaderugs", "Arcade Room Lab", False),
     ("barrel", "Barrel Lab", True),
     ("doublefire", "Double Fireball Lab", True),
@@ -263,6 +269,12 @@ LOCAL_SCRIPTS_HTML = """\
   <script src="waldo_tagger.js"></script>
   <script src="feud_cast_data.js"></script>
   <script src="feud_cast_ui.js"></script>
+  <script src="local_feud_puzzles_data.js"></script>
+  <script src="feud_puzzles_ui.js"></script>
+  <script src="local_wheel_puzzles_data.js"></script>
+  <script src="wheel_puzzles_ui.js"></script>
+  <script src="local_arcade_marquee_data.js"></script>
+  <script src="arcade_marquee_ui.js"></script>
   <script src="duck_tiles_data.js"></script>
   <script src="duck_tiles_ui.js"></script>"""
 
@@ -459,8 +471,7 @@ RELEASE_GAME_SUMMARIES: dict[str, str] = {
     ),
     "dk": (
         "Lil' Barba climbs construction girders to rescue Princess Zelda from Big Bad Link, wielding "
-        "Flame Fury dragon breath against Z2 Shields, Bombs, and Bubbles. Completing it unlocks "
-        "Barba's Red Necktie in Zelda II."
+        "Flame Fury dragon breath against Z2 Shields, Bombs, and Bubbles."
     ),
     "duck": (
         "Zelda II forest, grass, and desert biomes replace the meadow while flying villagers, Fokka, "
@@ -616,7 +627,7 @@ def render_release_sections(
         "<summary>What&apos;s different in Compat?</summary>"
         '<div class="release-hashes-body">'
         "<span><strong>No in-game subgames or arcade portals:</strong> Rauru&apos;s Arcade and town Mini-Arcade houses are omitted (play the 5 standalone <code>Compat .bps</code> patches below instead).</span>"
-        "<span><strong>No cross-game unlockable cosmetics:</strong> Subgame completion gear (Waldo Hat &amp; Glasses, Red Necktie) is omitted.</span>"
+        "<span><strong>No cross-game unlockable cosmetics:</strong> Subgame completion gear (Waldo Hat &amp; Glasses) is omitted.</span>"
         "<span><strong>Compact sampled audio:</strong> Uses shorter roar and shared-tail Game Over laugh samples instead of Mapper 176&apos;s full banked audio.</span>"
         "</div>"
         "</details>"
@@ -954,6 +965,9 @@ def build_flavors(
             written.append(double_fire_dashboard.write_double_fire_data_js(out_dir=target_dir))
             written.append(barrel_dashboard.write_barrel_data_js(out_dir=target_dir))
             written.append(arcade_rugs_dashboard.write_arcade_rugs_data_js(out_dir=target_dir))
+            written.append(feud_puzzles_dashboard.write_feud_puzzles_data_js(out_dir=target_dir))
+            written.append(wheel_puzzles_dashboard.write_wheel_puzzles_data_js(out_dir=target_dir))
+            written.append(arcade_marquee_dashboard.write_arcade_marquee_data_js(out_dir=target_dir))
     template = TEMPLATE_PATH.read_text(encoding="utf-8")
 
     if flavor in ("public", "all"):

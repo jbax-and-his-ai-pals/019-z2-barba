@@ -35,6 +35,7 @@ Z2_TEST_CMDS: tuple[tuple[str, str | None], ...] = (
     ('zelda 2 - endgame.cmd', 'endgame'),
     ('zelda 2 - false walls.cmd', 'false_walls'),
     ('zelda 2 - fireballs.cmd', 'fireballs'),
+    ('zelda 2 - dark caves.cmd', 'dark_caves'),
     ('zelda 2 - gem celebration.cmd', 'gem'),
     ('zelda 2 - key items.cmd', 'items'),
     ('zelda 2 - lock spell.cmd', 'lock'),

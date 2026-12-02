@@ -1499,7 +1499,8 @@
           "y": 176
         },
         "feature": "ceiling",
-        "walk_in_view": true
+        "walk_in_view": true,
+        "clear_enemies": true
       },
       {
         "id": "p1-shaft",
@@ -2773,6 +2774,140 @@
           "y": 144
         },
         "instructions": "Walk right over the breakable blocks to the 2-tile false brick floor."
+      }
+    ],
+    "dark_caves": [
+      {
+        "id": "dark-medicine-bridge",
+        "name": "West Hyrule Medicine Cave (no Candle)",
+        "profile": "dark_cave",
+        "world": 0,
+        "region": 0,
+        "number": 0,
+        "room": 14,
+        "page": 0,
+        "position": {
+          "x": 112,
+          "y": 128
+        },
+        "entry": {
+          "1801": 0,
+          "1864": 15,
+          "1897": 1
+        },
+        "instructions": "Unlit cave over collapsing bridge. Fire volleys while walking/scrolling."
+      },
+      {
+        "id": "dark-parapa-trophy",
+        "name": "West Hyrule Parapa Trophy Grotto (no Candle)",
+        "profile": "dark_cave",
+        "world": 0,
+        "region": 0,
+        "number": 0,
+        "room": 33,
+        "page": 3,
+        "entry": {
+          "1801": 0,
+          "1897": 1,
+          "1864": 1
+        },
+        "instructions": "Unlit Parapa Trophy grotto. Test firelight and fireball halos."
+      },
+      {
+        "id": "dark-south-ruto-1",
+        "name": "West Hyrule Grotto South of Ruto Pt. 1 (no Candle)",
+        "profile": "dark_cave",
+        "world": 0,
+        "region": 0,
+        "number": 0,
+        "room": 9,
+        "page": 0,
+        "entry": {
+          "1801": 0,
+          "1897": 1,
+          "1864": 12
+        },
+        "instructions": "Unlit grotto south of Ruto. Test firelight while moving."
+      },
+      {
+        "id": "dark-south-ruto-aches",
+        "name": "West Hyrule Grotto South of Ruto Pt. 3 (no Candle)",
+        "profile": "dark_cave",
+        "world": 0,
+        "region": 0,
+        "number": 0,
+        "room": 11,
+        "page": 3,
+        "entry": {
+          "1801": 0,
+          "1897": 1,
+          "1864": 13
+        },
+        "instructions": "Unlit grotto with Aches & Acheman. Test combat + firelight."
+      },
+      {
+        "id": "dark-200xp-goriya",
+        "name": "West Hyrule 200 XP Bag Grotto (no Candle)",
+        "profile": "dark_cave",
+        "world": 0,
+        "region": 0,
+        "number": 0,
+        "room": 12,
+        "page": 0,
+        "entry": {
+          "1801": 0,
+          "1897": 1,
+          "1864": 14
+        },
+        "instructions": "Unlit grotto with Megmats & Goriya. Test combat + firelight."
+      },
+      {
+        "id": "dark-kings-tomb-tunnel",
+        "name": "West Hyrule Tunnel South of Kings Tomb (no Candle)",
+        "profile": "dark_cave",
+        "world": 0,
+        "region": 0,
+        "number": 0,
+        "room": 18,
+        "page": 0,
+        "entry": {
+          "1801": 0,
+          "1897": 1,
+          "1864": 17
+        },
+        "instructions": "Unlit tunnel south of Kings Tomb."
+      },
+      {
+        "id": "dark-east-cave-11",
+        "name": "East Hyrule Unlit Cave 1 (no Candle)",
+        "profile": "dark_cave",
+        "world": 0,
+        "region": 2,
+        "number": 0,
+        "room": 11,
+        "page": 0,
+        "entry": {
+          "1801": 0,
+          "1897": 2,
+          "1864": 14
+        },
+        "instructions": "Unlit East Hyrule cave (room 11)."
+      },
+      {
+        "id": "dark-east-cave-24",
+        "name": "East Hyrule Unlit Cave 2 (no Candle)",
+        "profile": "dark_cave",
+        "world": 0,
+        "region": 2,
+        "number": 0,
+        "room": 24,
+        "page": 0,
+        "entry": {
+          "1801": 0,
+          "1897": 2,
+          "1864": 31
+        },
+        "instructions": "Unlit East Hyrule cave (room 24)."
       }
     ]
   }

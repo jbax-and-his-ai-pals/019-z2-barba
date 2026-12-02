@@ -435,7 +435,10 @@ VanquishedTickAndEmbers2:
 ; Called from CheckSoulsBossIrq6 (Bank 6 -> Bank 2 hop) when $0728 != 0.
 ; Arms Stage 1 (enter band at start_line - 1) and Stage 2 (exit band at start_line + VANQ_BAND_H).
 CheckBossIrq2:
-    lda VANQ_STATE
+    lda $0524
+    beq :+
+    jmp @check_souls
+:   lda VANQ_STATE
     cmp #$02
     bcs :+
     jmp @check_souls
@@ -716,13 +719,17 @@ VanquishedGate7:
 @vg_hold:
     rts
 
-; Unified Souls Boss Bar ($FC48+) + Vanquished Banner IRQ split (100% fixed bank).
+; Unified Souls Boss Bar ($FC28+) + Vanquished Banner + Arcade Rug IRQ split (100% fixed bank).
 ; Entered from MaskWrite ($C18E) via early BCS $C1B4 at sl=S+1 dot=144..157 (169 DMC).
 .export SoulsVanqIrq7
 SoulsVanqIrq7:
     tya
     pha
-    lda $64E4,x             ; IRQ_MASK[X]: $0F = Souls bar, $1F = Enter banner, $2F = Exit banner
+    lda $64E4,x             ; IRQ_MASK[X]: $03 = Arcade Rug R0, $0F = Souls bar, $1F/$2F = Vanquished
+    cmp #$03
+    bne :+
+    jmp ArcadeRugR0Irq7
+:
     cmp #$1F
     bcs VanquishedIrq7
 @souls:
@@ -758,7 +765,6 @@ SoulsVanqIrq7:
     stx $2006
     stx $2005
     ; Align $2001=$0E to sl=214 dot=258..271 (318 max): after dot 256, before dot 321 prefetch.
-    nop
     ldy #5
     bit $FF
 :
@@ -860,6 +866,22 @@ VanquishedIrq7:
     jmp $C199
 VanqMaskTbl7:
     .byte $0E, $BE          ; Enter: $0E (BG on, sprites off -> banner covers all sprites); Exit: $BE (dimmed room + sprites)
+
+ArcadeRugR0Irq7:
+    ; Fired at sl=206 dot=260; wait to sl=207 HBlank (dots 258..315) before swapping R0.
+    ldy #$09
+:
+    dey
+    bne :-
+    lda #$00
+    sta $8000
+    lda #186                ; Barba's Arcade Rug R0 (186/187)
+    sta $8001
+    lda $64D5
+    sta $8000               ; restore MMC3 $8000 select shadow
+    pla
+    tay
+    jmp $C11A               ; advance IRQ_STAGE / exit IRQ
 
 ; Hooked at $D4EF (A = $EF): skip low-health beep ($EF |= $40) while VANQ_STATE != 0.
 .export VanqLowHpGate7

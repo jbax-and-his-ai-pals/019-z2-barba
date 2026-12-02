@@ -79,7 +79,17 @@ emu.addEventCallback(function()
             if r(0xAF+healerSlot)==0 and r(0x2A+healerSlot)>=168 then emerged=true end
             if r(0x74C)~=0 and r(0x48B)==healerSlot then
                 talked=true
-                if r(0x569)+256*r(0x56A)==LABELS.TownHealerText then healerText=true end
+                -- Town lines live in bank 8 and are copied to ARCADE_DLG_BUF ($63C0) before display.
+                if r(0x569)+256*r(0x56A)==0x63C0 then
+                    local want='MY RUB DOWNS'
+                    local ok=true
+                    for i=1,#want do
+                        local c=want:sub(i,i)
+                        local tile=(c==' ') and 0xF4 or (c:byte()-65+0xDA)
+                        if r(0x63C0+i-1)~=tile then ok=false end
+                    end
+                    if ok and r(0x63C0+#want)==0xFD then healerText=true end
+                end
             end
             if talked and not doorOpened then
                 for off=0,13*16*4-1 do

@@ -5,7 +5,9 @@
 --   3. Barba walks fast (4 px/frame) to a letter target ($B3) and enters the unveil state ($B0=$09).
 --   3. Big Spin ($A660 -> $FC6F) and Puzzle Solve ($9750 -> $FC69) trigger Barba DMC roar ($4012=$88, $4013=$88, $4015=$1F).
 --   4. Relocated Bonus Prize copy ($E130 -> $FC84) swaps R6=2 and restores R6=$1C cleanly.
---   5. Start+Select exits to $80F0 without reward, and Bonus Win ($C988 -> $78A0) sets $648E=$57.
+--   5. Standalone ROMs have no Zelda II host (by design): Start+Select and the Bonus Win ($C988) stay in
+--      Wheel with no win hook ($78A0) and no reward flag ($648E). Native Wheel code also runs at $80F0,
+--      so the checks use the win hook and the NMI hook ($7850) instead of $80F0 hits.
 
 local results = {}
 local done = false
@@ -101,6 +103,11 @@ emu.addMemoryCallback(function()
 end, emu.callbackType.exec, 0xFC84)
 emu.addMemoryCallback(function() winHookHits = winHookHits + 1 end, emu.callbackType.exec, 0x78A0)
 emu.addMemoryCallback(function() restoreHits = restoreHits + 1 end, emu.callbackType.exec, 0x80F0)
+local bonusWinHits = 0
+-- The forced jump skips the exec callback on $C988 itself, so count the vanilla instructions after it.
+emu.addMemoryCallback(function() bonusWinHits = bonusWinHits + 1 end, emu.callbackType.exec, 0xC98A, 0xC98F)
+local nmiTicks = 0
+emu.addMemoryCallback(function() nmiTicks = nmiTicks + 1 end, emu.callbackType.exec, 0x7850)
 
 for _, reg in ipairs({0x4010, 0x4011, 0x4012, 0x4013, 0x4015}) do
     emu.addMemoryCallback(function(addr, val)
@@ -446,35 +453,27 @@ emu.addEventCallback(function()
 
     elseif phase == 'test_start_select' then
         inp = {start = true, select = true}
-        if restoreHits >= 1 then
-            check(true, 'Start+Select exited cleanly to $80F0')
+        if frame - phaseStart == 1 then nmiTicks = 0; winHookHits = 0 end
+        if frame - phaseStart == 30 then
+            check(winHookHits == 0 and nmiTicks >= 25,
+                string.format('Standalone Start+Select stays in Wheel (NMI hook %d, win hook %d)', nmiTicks, winHookHits))
             check(read(0x648E) ~= 0x57, string.format('Start+Select did not set win flag ($648E=$%02X)', read(0x648E)))
             inp = {}
-            restoreHits = 0
             winHookHits = 0
-            triggerBoot = true
-            phase = 'wait_win_reboot'
-            phaseStart = frame
-        elseif frame - phaseStart > 20 then
-            check(false, 'Start+Select did not reach $80F0 within 20 frames')
-            finish()
-        end
-
-    elseif phase == 'wait_win_reboot' then
-        inp = {}
-        if frame - phaseStart >= 70 and (read(0x7FFD) & 0x03) == 0 then
             triggerWin = true
+            bonusWinHits = 0
             phase = 'test_win_hook'
             phaseStart = frame
         end
 
     elseif phase == 'test_win_hook' then
-        if restoreHits >= 1 then
-            check(winHookHits >= 1, 'Bonus Round Win hook ($78A0) executed (' .. winHookHits .. ')')
-            check(read(0x648E) == 0x57, string.format('Reward flag $648E == $57 (got $%02X)', read(0x648E)))
-            finish()
-        elseif frame - phaseStart > 20 then
-            check(false, 'Bonus Round Win did not reach $80F0 within 20 frames')
+        inp = {}
+        if frame - phaseStart == 1 then nmiTicks = 0 end
+        if frame - phaseStart == 30 then
+            check(not triggerWin and bonusWinHits >= 1, 'Bonus Round Win ($C988) ran (' .. bonusWinHits .. ')')
+            check(winHookHits == 0 and nmiTicks >= 25,
+                string.format('Standalone Bonus Round Win keeps vanilla flow (NMI hook %d, win hook %d)', nmiTicks, winHookHits))
+            check(read(0x648E) ~= 0x57, string.format('Standalone win sets no reward flag ($648E=$%02X)', read(0x648E)))
             finish()
         end
     end

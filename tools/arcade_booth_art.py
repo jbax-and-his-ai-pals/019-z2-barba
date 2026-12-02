@@ -56,18 +56,36 @@ BOOTH_DESIGNS: list[dict[str, str]] = [
 ]
 
 # Unused Town BG tile IDs in Barba's Arcade (Rauru $1C), preserving:
-# - $30-$3F (punctuation $33-$36, etc.)
+# - $00-$27 (town villager 8x16 sprites)
+# - $33-$36 (punctuation: comma, ?, apostrophe, !)
 # - $40-$41, $47-$4B, $54, $56-$5B, $5E, $97 (ceiling/brick/floor/vanilla door)
+# - all 18 bank-7 shout/combo 8x16 sprite pairs ($7E-$81, $84-$8D, $92-$95, $9C-$A3, $A8-$AB, $BA-$BF)
+# - $A4, $A7, $AC, $C0-$C2 (TOWN_FIRE_TILE_SHA256 flame & char)
 # - $C6-$FF (HUD borders, $CA-$CC current marquee, $D0-$F5 font/blank, $F6-$FF HUD)
-FREE_SLOTS: list[int] = (
-    list(range(0x00, 0x30))
+FREE_SLOTS_R0: list[int] = (
+    list(range(0x28, 0x33))
+    + list(range(0x37, 0x40))
     + list(range(0x42, 0x47))
     + list(range(0x4C, 0x54))
-    + [0x5C, 0x5D]
-    + list(range(0x5F, 0x80))
-    + list(range(0x80, 0x97))
-    + list(range(0x98, 0xC6))
+    + [0x55, 0x5C, 0x5D]
+    + list(range(0x5F, 0x7E))
 )
+FREE_SLOTS_R1: list[int] = (
+    [0x82, 0x83, 0x8E, 0x8F, 0x90, 0x91, 0x96, 0x98, 0x99, 0x9A, 0x9B, 0xA5, 0xA6]
+    + list(range(0xAD, 0xBA))
+    + [0xC3, 0xC4, 0xC5]
+)
+FREE_SLOTS_MAIN: list[int] = FREE_SLOTS_R0 + FREE_SLOTS_R1
+
+_RESERVED_TILES: set[int] = (
+    set(range(0x00, 0x28))
+    | {0x33, 0x34, 0x35, 0x36}
+    | {0x40, 0x41, 0x47, 0x48, 0x49, 0x4A, 0x4B, 0x54, 0x56, 0x57, 0x58, 0x59, 0x5A, 0x5B, 0x5E, 0x97}
+    | {p + o for p in (0x7E, 0x80, 0x84, 0x86, 0x88, 0x8A, 0x8C, 0x92, 0x94, 0x9C, 0x9E, 0xA0, 0xA2, 0xA8, 0xAA, 0xBA, 0xBC, 0xBE) for o in (0, 1)}
+    | set(assets.TOWN_FIRE_TILE_SHA256.keys())
+    | set(range(0xC6, 0x100))
+)
+assert not (set(FREE_SLOTS_MAIN) & _RESERVED_TILES), f"Arcade FREE_SLOTS_MAIN overlaps reserved tiles: {set(FREE_SLOTS_MAIN) & _RESERVED_TILES}"
 
 
 def _swap_12(rows: list[str]) -> list[str]:
@@ -94,10 +112,10 @@ def _extract_grid_tile(grid: list[str], tx: int, ty: int) -> list[str]:
 
 def compile_arcade_booth_art(
     town_bg_chr: bytes,
-) -> tuple[bytes, bytes, dict[str, Any]]:
-    """Pack all 10 booth designs into 2KB R0 (128/129) and 2KB R1 (130/131) banks.
+) -> tuple[bytes, bytes, bytes, dict[str, Any]]:
+    """Pack marquees+doors into 2KB R0 (128/129) + 2KB R1 (130/131), and rugs into 2KB R0 (186/187).
 
-    Returns (r0_2kb, r1_2kb, tables_dict).
+    Returns (r0_2kb, r1_2kb, rug_r0_2kb, tables_dict).
     """
     if len(town_bg_chr) != 4096:
         raise ValueError(f"Expected 4096-byte Town BG CHR bank 7, got {len(town_bg_chr)}")
@@ -146,8 +164,12 @@ def compile_arcade_booth_art(
         ]
         chr_buf[wall_tid * 16 : (wall_tid + 1) * 16] = assets.encode_tile(masked)
 
+    # Snapshot R0 base (with room walls/floor/side-walls/$40-$41) for the rug bank (186/187)
+    # before allocating marquees and doors.
+    rug_r0_buf = bytearray(chr_buf[:2048])
+
     tile_to_slot: dict[bytes, int] = {}
-    free_iter = iter(FREE_SLOTS)
+    free_iter = iter(FREE_SLOTS_MAIN)
 
     def alloc_tile(rows: list[str]) -> int:
         encoded = assets.encode_tile(_swap_12(rows))
@@ -159,6 +181,21 @@ def compile_arcade_booth_art(
             raise RuntimeError("Out of free Arcade CHR slots in 128..131") from exc
         tile_to_slot[encoded] = slot
         chr_buf[slot * 16 : (slot + 1) * 16] = encoded
+        return slot
+
+    rug_tile_to_slot: dict[bytes, int] = {}
+    rug_free_iter = iter(FREE_SLOTS_R0)
+
+    def alloc_rug_tile(rows: list[str]) -> int:
+        encoded = assets.encode_tile(_swap_12(rows))
+        if encoded in rug_tile_to_slot:
+            return rug_tile_to_slot[encoded]
+        try:
+            slot = next(rug_free_iter)
+        except StopIteration as exc:
+            raise RuntimeError("Out of free Arcade Rug CHR slots in 186..187") from exc
+        rug_tile_to_slot[encoded] = slot
+        rug_r0_buf[slot * 16 : (slot + 1) * 16] = encoded
         return slot
 
     marquee_rows: list[list[int]] = []
@@ -193,14 +230,15 @@ def compile_arcade_booth_art(
         r_cols: list[int] = []
         for tx in range(6):
             for ty in range(2):
-                r_cols.append(alloc_tile(_extract_grid_tile(rgrid, tx, ty)))
+                r_cols.append(alloc_rug_tile(_extract_grid_tile(rgrid, tx, ty)))
         rug_rows.append(r_cols)
 
-    return bytes(chr_buf[:2048]), bytes(chr_buf[2048:]), {
+    return bytes(chr_buf[:2048]), bytes(chr_buf[2048:]), bytes(rug_r0_buf), {
         "marquees": marquee_rows,
         "doors": door_rows,
         "rugs": rug_rows,
         "used_slots": len(tile_to_slot),
+        "used_rug_slots": len(rug_tile_to_slot),
     }
 
 

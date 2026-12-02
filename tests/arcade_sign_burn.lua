@@ -52,8 +52,8 @@ local function checkFeudSign()
         local ntCol = math.floor(colX / 8) % 32
         local r16 = readNt(ntBase + 16 * 32 + ntCol)
         local r19 = readNt(ntBase + 19 * 32 + ntCol)
-        local expTop = c == 0 and 0x2A or (c == 9 and 0x2B or 0x2E)
-        local expBot = c == 0 and 0x2C or (c == 9 and 0x2D or 0x2F)
+        local expTop = c == 0 and 0x51 or (c == 9 and 0x52 or 0x5C)
+        local expBot = c == 0 and 0x53 or (c == 9 and 0x55 or 0x5D)
         if r16 ~= expTop or r19 ~= expBot then
             feudBadCols = feudBadCols + 1
             if not firstBad then
@@ -116,10 +116,10 @@ emu.addEventCallback(function()
             finish()
         end
     elseif phase == 'walk_and_burn' then
-        if activeScorchCount() >= 4 then burnSeen = true end
+        if activeScorchCount() > 0 then burnSeen = true end
         if checkFeudSign() then
-            check(burnSeen, 'Burn clutter active while walking toward Feud booth')
-            check(feudBadCols == 0, 'Feud marquee sign fully visible under burn clutter' .. (firstBad and (' (' .. firstBad .. ')') or ''))
+            check(not burnSeen, 'Arcade background tiles stayed fireproof while breathing fire')
+            check(feudBadCols == 0, 'Feud marquee sign fully visible' .. (firstBad and (' (' .. firstBad .. ')') or ''))
             finish()
         elseif frame - phaseStart > 1200 then
             check(false, string.format('Timed out reaching Feud booth (page=%d x=%d)', read(0x3B), read(0x4D)))

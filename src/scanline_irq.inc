@@ -79,12 +79,12 @@ NmiVblankSetup6:
 .endif
     jsr DecoyChrApply6
     jsr SetupEncounterScenery6
-    jsr SplatSoundDriver6 ; native sound driver (Bank 6) + Giant Bot splat SFX
     tsx
     lda $0104,x         ; clear I flag in saved NMI status byte so IRQs stay
     and #$FB            ; enabled after NMI returns to the main loop (RTI)
     sta $0104,x
-    cli                 ; enable scanline IRQs for the frame
+    cli                 ; enable scanline IRQs before sound driver so early splits (sl 6) never tear
+    jsr SplatSoundDriver6 ; native sound driver (Bank 6) + Giant Bot splat SFX
 .ifdef WALDO_PORTAL
     jsr BarbaWaldoPortal6
 .endif
@@ -98,20 +98,30 @@ IRQ_GEN       = $6756   ; monotonic IRQ-exit counter for lock-free NMI $FF/$2000
 DECOY_R4_CUR  = $6757   ; nonzero while a DECOY digit R4 variant bank is mapped
 DECOY_R4_WANT = $6758   ; one-shot R4 bank for DecoyChrApply6 (0 = none)
 
-; Re-enable NMI ($FF/$2000 bit 7) without SEI so scanline IRQs are never delayed.
-; If an IRQ updates $FF mid-sequence, $C1AB increments IRQ_GEN and we retry.
+; Re-enable NMI ($FF/$2000 bit 7) in Bank 0 (NmiEnable0) so a nested NMI can
+; never fire while Bank 6 or SwapPRG is active and RTI into Bank 0.
 NmiEndRestore6:
     bit $2002
     bpl :+
     jsr VblankOverrun6
 :
-    ldy IRQ_GEN
+    lda $0736
+    cmp #$01
+    bne @prg0
+    lda $076C
+    bne @prg0
     lda $FF
     ora #$80
     sta $FF
     sta $2000
-    cpy IRQ_GEN
-    bne :-
+    lda #$05
+    jmp $FFCC
+@prg0:
+    lda #>(NmiEnable0 - 1)
+    pha
+    lda #<(NmiEnable0 - 1)
+    pha
+    jmp $FFC5
 RestoreNmiPrg6:
     lda $0736
     cmp #$01
@@ -284,7 +294,11 @@ CopyAndFinishScene6:
     beq @finish
     lda $074C
     cmp #$02                  ; town dialogue ($074C = 2) keeps Barba on screen
+.ifdef WALDO_PORTAL
+    bne @tail8
+.else
     bne @skip
+.endif
 @finish:
     jsr FinishSceneOam6
 .ifdef WALDO_PORTAL
@@ -858,6 +872,7 @@ IsSpriteCloudRoom6:
 VblankHudReset6:
     lda $0726
     bne @done
+    bit $2002
     lda $FF
     and #$FC
     sta $FF
@@ -1511,8 +1526,14 @@ UpdateSceneryChr6:
     lda $074C
     cmp #$02
     bcc @chr_active
+    beq @chk_arcade_dlg
 @exit_chr:
     rts
+@chk_arcade_dlg:
+    lda $0707
+    cmp #$01
+    bne @exit_chr
+    jmp TownFoulWaterChr6
 @overworld_chr:
     jmp OwFoliageHop6
 @chr_active:
@@ -1541,7 +1562,7 @@ UpdateSceneryChr6:
     bcs :+
     lda $0524
     beq @town_restore_r4
-    lda #34                 ; vanilla R4 (CHR bank 8) for intact pause key items ($8C-$9A)
+    lda #26                 ; vanilla R4 (Town CHR bank 6) for intact pause key items & Little Kids
     bne @town_set_r4
 @town_restore_r4:
     lda IS_CLOUD_ROOM
@@ -1869,13 +1890,17 @@ CheckCapSoulsHaze6:
 .segment "BANK6"
 RestoreSoulsOverrun6:
     jsr RestoreSoulsBg6
+    jsr VblankHudReset6
     lda $0726
-    bne @hud
+    bne @done
+    lda SOULS_ACTIVE
+    beq @chr
     lda $FE
     sta $2001
-    jsr UpdateSceneryChr6
-@hud:
-    jmp VblankHudReset6
+@chr:
+    jmp UpdateSceneryChr6
+@done:
+    rts
 LagSoulsBg6:
     sta $E000
     jsr VblankOverrun6

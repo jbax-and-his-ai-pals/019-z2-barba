@@ -169,7 +169,7 @@ emu.addMemoryCallback(function()
         end
     end
     local world=r(0x707)
-    local tile=(world>=1 and world<3) and 0x9B or 0x93
+    local tile=0x9B
     -- The drawn pair must hold the crosshair art (first row of each tile plane).
     local base=0x1000+(tile&0xFE)*16
     local ppu=emu.memType.nesPpuMemory
