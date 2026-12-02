@@ -305,15 +305,10 @@ emu.addEventCallback(function()
         end
     elseif phase == 'start_select' then
         if restoreHits >= 1 then
-            check(read(0x648F) ~= 0x44, 'Start+Select exited cleanly without setting reward')
-            restoreHits = 0
-            inExitTrampoline = false
-            write(0xA001, 0xA3)
-            emu.setState({['cpu.pc'] = 0x7AE0})
-            phase = 'win_reset'
-            phaseStart = frame
+            check(false, 'Standalone Start+Select should not exit to $80F0')
+            finish()
         elseif frame - phaseStart > 20 then
-            check(false, 'Start+Select exit timed out')
+            check(true, 'Standalone Start+Select did not freeze/exit to $80F0')
             finish()
         end
 

@@ -1,5 +1,6 @@
 -- Verify that in Where's Barba?, the crowd automatically flees from Barba
 -- while Barba stays intact and clickable.
+-- Standalone ROM only: --rom play/nes/waldo-b<N>.nes (or play/compat/nes/waldo-compat-b<N>.nes).
 local mem = emu.memType.nesMemory
 local function r(a) return emu.read(a, mem) end
 

@@ -37,7 +37,7 @@ emu.addMemoryCallback(function(addr,val)
         local st=emu.getState()
         local sl=st['ppu.scanline'] or -1
         local pc=st['cpu.pc'] or -1
-        if (sl==261 or (sl>=0 and sl<241)) and pc~=0xC1B1 and not (addr==0x2000 and pc>=0xB500 and pc<=0xB600) then
+        if (sl==261 or (sl>=0 and sl<241)) and pc~=0xC1B1 and not (addr==0x2000 and pc>=0xAA40 and pc<=0xAA60) then
             latePpuWrites=latePpuWrites+1
         end
     end

@@ -22,6 +22,9 @@ local letters={}
 emu.addMemoryCallback(function()
     if phase~=1 and phase~=3 then return end
     if not talking() then return end
+    -- Other PRG banks (grown portal code) also execute at $B743; keep only bank 3 (PRG offset $F743).
+    local rom=emu.convertAddress(0xB743,emu.memType.nesMemory)
+    if not rom or rom.address~=0xF743 then return end
     local addr=r(0x0302)*256+r(0x0303)
     local tile=r(0x0306)
     -- Convert PPU nametable address to (row, col) in 0..31 / 0..63 across $2000/$2400

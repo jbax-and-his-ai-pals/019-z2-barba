@@ -25,9 +25,9 @@ class WheelBarbaTests(unittest.TestCase):
 
     def test_puzzles_and_categories_valid(self) -> None:
         self.assertEqual(len(wheel_puzzles.WHEEL_BARBA_CATEGORIES), 12)
-        self.assertEqual(len(wheel_puzzles.WHEEL_BARBA_PUZZLES), 97)
+        self.assertEqual(len(wheel_puzzles.WHEEL_BARBA_PUZZLES), 98)
         for cat_id, lines in wheel_puzzles.WHEEL_BARBA_PUZZLES:
-            self.assertIn(cat_id, {0, 1, 2, 4, 7, 8})
+            self.assertIn(cat_id, {0, 1, 2, 3, 4, 7})
             self.assertTrue(1 <= len(lines) <= 4)
             letters = sum(1 for ch in ''.join(lines) if ch.isalpha())
             self.assertGreaterEqual(letters, 4, f'Puzzle too short: {lines!r}')
@@ -44,9 +44,9 @@ class WheelBarbaTests(unittest.TestCase):
             0: {'PLACE', 'PLACES'},
             1: {'BOSS', 'BOSSES'},
             2: {'ITEM', 'ITEMS'},
+            3: {'SPELLS', 'ABILITY', 'ABILITIES'},
             4: {'PHRASE', 'PHRASES'},
             7: {'ENEMY', 'ENEMIES'},
-            8: {'SPELL', 'SPELLS'},
         }
         for cat_id, lines in wheel_puzzles.WHEEL_BARBA_PUZZLES:
             words = set(' '.join(lines).replace('-', ' ').split())

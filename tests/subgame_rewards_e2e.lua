@@ -5,7 +5,7 @@
 --   4. Tests feud Start+Select negative case (silent clean return: $074C==0, $DE==0, $6804==0, $4015==0, $63B2==0).
 --   5. Enters all 5 active booths in Barba's Arcade, triggers each patched win hook, asserts >=25f melt-out,
 --      verifies ACTIVE_GAME_ID (1/3/4/6/8 -> 0) and RA_LAST_WIN_GAME ($6804 == gameId), unlocks all rewards,
---      and verifies pause menu & Gear Bar trophies (HAT & TIE).
+--      and verifies pause menu & Gear Bar trophy (HAT).
 dofile(TEST_DIR .. '/newgame.lua')
 local mem = emu.memType.nesMemory
 local function read(a) return emu.read(a, mem) end
@@ -361,18 +361,18 @@ emu.addEventCallback(function()
         elseif dt == 72 then
             check(read(0x0749) == 15, string.format('Arcade slot 15 (LUCKY, Wheel) selectable (sel=%d)', read(0x0749)))
         elseif dt >= 76 and dt < 79 then
-            -- Focus Gear Bar (HAT) and equip TIE ($10)
+            -- Focus Gear Bar (HAT) and toggle HAT off then back on
             currentInput = {select = true}
         elseif dt >= 84 and dt < 87 then
-            currentInput = {right = true}
+            currentInput = {a = true} -- unequip HAT ($80)
         elseif dt >= 92 and dt < 95 then
-            currentInput = {a = true} -- equip TIE ($10)
+            currentInput = {a = true} -- re-equip HAT ($81)
         elseif dt >= 100 and dt < 103 then
             currentInput = {start = true} -- close menu
         elseif dt == 135 then
             check(read(0x0524) == 0, 'Pause menu closed cleanly')
-            check((read(0x648F) & 0x91) == 0x91,
-                string.format('Active Gear Bar trophies equipped ($648F=$%02X)', read(0x648F)))
+            check(read(0x648F) == 0x81,
+                string.format('Active Gear Bar trophy equipped ($648F=$%02X)', read(0x648F)))
             finish()
         end
     end

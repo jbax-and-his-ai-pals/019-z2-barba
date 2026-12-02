@@ -715,7 +715,7 @@ window.BARBA_FE_CATALOG = {
       "requires": [
         "crossover_portals"
       ],
-      "description": "Winning subgames in Barba's Arcade unlocks 11+ bonus spells in a 2-column pause menu and 5 stackable/swappable cosmetic trophies (HAT, MASK, HELM, TIE, BELT)."
+      "description": "Winning subgames in Barba's Arcade unlocks 5 bonus spells (DECOY, DOUBLE, BARREL, LOCK, LUCKY) in a 2-column pause menu and the Waldo Hat & Glasses cosmetic trophy (HAT)."
     },
     {
       "id": "sampled_roar",

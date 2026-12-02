@@ -3,7 +3,7 @@
 .export BarbaOverworld, BarbaOverworldA, BarbaDisplay, BarbaUpdate, BarbaInferno, ThunderHit
 .export OwTerrainPal0
 .export LavaSurface, LavaLinkPlayerUpdate
-.export EnemyFireGateway, ShieldFireGateway, ShieldReboundGateway, LagNmiInBank6, DmcPadRetry0
+.export EnemyFireGateway, ShieldFireGateway, ShieldReboundGateway, LagNmiInBank6, DmcPadRetry0, NmiEnable0
 
 ROAR_TIMER = $05F0 ; cleared by the original $0500..$05FF reset loop; no original references
 .ifdef SAMPLED_ROAR
@@ -19,7 +19,7 @@ INFERNO_AIM = $6473 ; nonzero during Inferno wave emission (dir | volley flags)
 LAIR_CONTROL_LOCK = 2 ; $0728 during the entrance, then 1 until the boss key
 LAIR_SHAKE_X = $64FA   ; signed display scroll offset during the Lava Link entrance roar
 
-.segment "BANK0"
+.segment "BANK0_SPELL2"
 
 ; Replaces the overworld renderer's LDX #$0E / LDY #$00 pair.
 ; Two even-numbered 8x16 tiles use the dedicated sprite pattern bank.
@@ -29,6 +29,17 @@ BarbaOverworld:
     lda #<(BarbaOverworld2 - 1)
     pha
     jmp Bank2Hop0
+
+.segment "BANK0"
+NmiEnable0:
+    ldy $6756               ; IRQ_GEN
+    lda $FF
+    ora #$80
+    sta $FF
+    sta $2000
+    cpy $6756
+    bne NmiEnable0
+    rts
 
 .segment "BANK2_SMOKE"
 BarbaOverworld2:

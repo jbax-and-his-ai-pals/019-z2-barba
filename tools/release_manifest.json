@@ -10,20 +10,20 @@
       "title": "Complete BPS Collection",
       "description": "Zelda II: Barba Edition + all standalone subgames (Flagship + MMC3 Compat).",
       "filename": "barba-bps.zip",
-      "size_bytes": 984101,
+      "size_bytes": 984095,
       "file_count": 11,
       "files": [
-        "dk-b36.bps",
-        "duck-b45.bps",
+        "dk-b38.bps",
+        "duck-b47.bps",
         "feud-b91.bps",
         "waldo-b76.bps",
-        "wheel-b65.bps",
-        "barba-z2-compat-b1185.bps",
-        "dk-compat-b37.bps",
-        "duck-compat-b46.bps",
+        "wheel-b68.bps",
+        "barba-z2-compat-b1191.bps",
+        "dk-compat-b39.bps",
+        "duck-compat-b48.bps",
         "feud-compat-b89.bps",
-        "waldo-compat-b75.bps",
-        "wheel-compat-b64.bps"
+        "waldo-compat.bps",
+        "wheel-compat-b69.bps"
       ]
     },
     {
@@ -31,14 +31,14 @@
       "title": "Standalone Subgames",
       "description": "All 5 standalone Barba subgame .bps patches (Mapper 176).",
       "filename": "barba-subgames-bps.zip",
-      "size_bytes": 505540,
+      "size_bytes": 505482,
       "file_count": 5,
       "files": [
-        "dk-b36.bps",
-        "duck-b45.bps",
+        "dk-b38.bps",
+        "duck-b47.bps",
         "feud-b91.bps",
         "waldo-b76.bps",
-        "wheel-b65.bps"
+        "wheel-b68.bps"
       ]
     },
     {
@@ -46,15 +46,15 @@
       "title": "Standalone Subgames (Compat)",
       "description": "Universal Mapper 4 / MMC3 compatibility .bps patches for standalone subgames.",
       "filename": "barba-compat-bps.zip",
-      "size_bytes": 478583,
+      "size_bytes": 478635,
       "file_count": 6,
       "files": [
-        "barba-z2-compat-b1185.bps",
-        "dk-compat-b37.bps",
-        "duck-compat-b46.bps",
+        "barba-z2-compat-b1191.bps",
+        "dk-compat-b39.bps",
+        "duck-compat-b48.bps",
         "feud-compat-b89.bps",
-        "waldo-compat-b75.bps",
-        "wheel-compat-b64.bps"
+        "waldo-compat.bps",
+        "wheel-compat-b69.bps"
       ]
     }
   ],
@@ -64,8 +64,8 @@
       "game": "dk",
       "tier": "subgames",
       "title": "Barba Kong",
-      "filename": "dk-b36.bps",
-      "size_bytes": 294245,
+      "filename": "dk-b38.bps",
+      "size_bytes": 294243,
       "mapper": "NES 2.0 Mapper 176",
       "base_rom": "Donkey Kong (USA / Rev A)"
     },
@@ -74,7 +74,7 @@
       "game": "duck",
       "tier": "subgames",
       "title": "Barba's Hunt",
-      "filename": "duck-b45.bps",
+      "filename": "duck-b47.bps",
       "size_bytes": 327197,
       "mapper": "NES 2.0 Mapper 176",
       "base_rom": "Duck Hunt (World)"
@@ -95,7 +95,7 @@
       "tier": "subgames",
       "title": "There's Barba!",
       "filename": "waldo-b76.bps",
-      "size_bytes": 411069,
+      "size_bytes": 411039,
       "mapper": "NES 2.0 Mapper 176",
       "base_rom": "Where's Waldo? (USA)"
     },
@@ -104,7 +104,7 @@
       "game": "wheel",
       "tier": "subgames",
       "title": "Wheel of Barba",
-      "filename": "wheel-b65.bps",
+      "filename": "wheel-b68.bps",
       "size_bytes": 1041252,
       "mapper": "NES 2.0 Mapper 176",
       "base_rom": "Wheel of Fortune (USA)"
@@ -114,8 +114,8 @@
       "game": "barba-z2-mmc3",
       "tier": "compat",
       "title": "Zelda II: Barba Edition (Standalone MMC3)",
-      "filename": "barba-z2-compat-b1185.bps",
-      "size_bytes": 419054,
+      "filename": "barba-z2-compat-b1191.bps",
+      "size_bytes": 419180,
       "mapper": "Mapper 4 (MMC3)",
       "base_rom": "Zelda II: The Adventure of Link (USA PRG0)"
     },
@@ -124,8 +124,8 @@
       "game": "dk",
       "tier": "compat",
       "title": "Barba Kong (MMC3 Compat)",
-      "filename": "dk-compat-b37.bps",
-      "size_bytes": 294273,
+      "filename": "dk-compat-b39.bps",
+      "size_bytes": 294271,
       "mapper": "Mapper 4 (MMC3)",
       "base_rom": "Donkey Kong (USA / Rev A)"
     },
@@ -134,7 +134,7 @@
       "game": "duck",
       "tier": "compat",
       "title": "Barba's Hunt (MMC3 Compat)",
-      "filename": "duck-compat-b46.bps",
+      "filename": "duck-compat-b48.bps",
       "size_bytes": 327227,
       "mapper": "Mapper 4 (MMC3)",
       "base_rom": "Duck Hunt (World)"
@@ -154,7 +154,7 @@
       "game": "waldo",
       "tier": "compat",
       "title": "There's Barba! (MMC3 Compat)",
-      "filename": "waldo-compat-b75.bps",
+      "filename": "waldo-compat.bps",
       "size_bytes": 411074,
       "mapper": "Mapper 4 (MMC3)",
       "base_rom": "Where's Waldo? (USA)"
@@ -164,7 +164,7 @@
       "game": "wheel",
       "tier": "compat",
       "title": "Wheel of Barba (MMC3 Compat)",
-      "filename": "wheel-compat-b64.bps",
+      "filename": "wheel-compat-b69.bps",
       "size_bytes": 190668,
       "mapper": "Mapper 4 (MMC3)",
       "base_rom": "Wheel of Fortune (USA)"

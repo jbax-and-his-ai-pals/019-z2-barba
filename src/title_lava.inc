@@ -90,6 +90,9 @@ TitleLavaParticles2:
     lda #$00
     sta DECOY_R4_WANT       ; battery WRAM: no stale DECOY R4 write on the first game NMI
     sta DECOY_R4_CUR
+.ifdef WALDO_PORTAL
+    sta DOWNSTAB_HAT_WANT
+.endif
     bit $0100
     bvc :+
     jmp @off

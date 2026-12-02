@@ -137,5 +137,15 @@ Current baseline in [`src/arcade_spells.inc`](../src/arcade_spells.inc#L2238-L22
 - [x] Finalize per-game `.bps` patches and public multi-ROM patcher packaging (zero third-party ROM literals in public patches).
 
 ### Phase 7 — Release Freeze & Ship *(RetroAchievements Deferred Post-2.0)*
+Release gates from the [12-01 audit](AUDIT-2026-12-01.md), in order (agreed 2026-12-02):
+- [x] Fix the Dark Wyrmling breath regression (Build #1210) and the 10 stale test literals.
+- [ ] Producer playtests the current working tree (Arcade marquee split and rug, dark caves, Wyrmling), then approves committing it.
+- [x] Triage the six unexplained failures (`extra_fire`, `gem_checkpoint`, `heal_door`, `waldo_gameover_return`, `waldo_cave_facing`, `waldo_crowd_flee`): all test or harness faults, fixed 2026-12-02.
+- [ ] Fix or sign off the remaining pre-existing failure: `perf_arcade_spells` p2 (1 lag frame). (The `movement` `p1-low-ceiling` checkpoint was fixed 2026-12-02 by clearing its enemy slots.)
+- [ ] Producer decides the three-barrel chase lag (58 of 455 frames): ship as is, or cut further.
+- [ ] Confirm IRQs are disarmed on the `NmiEndRestore6` bank-5 path (audit code note).
+- [ ] Add an in-portal Start+Select return test for DK, Duck and Wheel (only Feud and Waldo have one).
+- [ ] `python tools/build.py --release 2.0.0`, rebuild the compat ROMs, then run the full suite on the Mapper 176 and MMC3 ROMs.
+- [ ] Regenerate `tools/release_manifest.json` (now `version: null`, `tag: dev`, stale BPS names) with `tools/package_bps.py`, and confirm public patches hold no third-party ROM literals.
 - [ ] Freeze all 2.0 ROM hashes (standalone MMC3 ROMs + combined `barba.nes`) and RAM/WRAM maps.
 - *(Deferred post-2.0 stabilization)* Build symbol-driven generator (`tools/ra_achievements.py`) and author/verify standalone MMC3 + combined RetroAchievements sets once 2.0 stabilizes.

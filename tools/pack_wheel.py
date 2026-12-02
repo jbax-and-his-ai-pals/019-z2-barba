@@ -145,6 +145,7 @@ def make_wheel_wram_code(
     enable_transitions: bool = False,
     game_id: int | None = None,
     mmc3_standalone: bool = False,
+    standalone_stub: bool = False,
 ) -> bytes:
     """Assemble the 1024-byte ($7800-$7BFF) WRAM helper for Wheel of Fortune."""
     out = bytearray(b'\xFF' * 0x400)
@@ -264,8 +265,9 @@ def make_wheel_wram_code(
     a.emit(0xEE, WHEEL_DEBOUNCE & 0xFF, WHEEL_DEBOUNCE >> 8)    # INC $7FFF
     a.branch(0xD0, 'normal_nmi')                                # BNE normal_nmi (always taken)
     a.label('check_pad')
-    a.emit(0xA5, WHEEL_PAD1_ZP, 0x29, WHEEL_START_SELECT, 0xC9, WHEEL_START_SELECT)
-    a.branch(0xF0, 'do_return')                                 # BEQ do_return
+    if not standalone_stub:
+        a.emit(0xA5, WHEEL_PAD1_ZP, 0x29, WHEEL_START_SELECT, 0xC9, WHEEL_START_SELECT)
+        a.branch(0xF0, 'do_return')                                 # BEQ do_return
     a.label('normal_nmi')
     if enable_transitions:
         a.emit(0x20, WHEEL_WIPE_CHECK & 0xFF, WHEEL_WIPE_CHECK >> 8)
@@ -562,6 +564,7 @@ def make_wheel_boot_bank0(
         enable_transitions=enable_transitions,
         game_id=game_id,
         mmc3_standalone=mmc3_standalone,
+        standalone_stub=standalone_stub,
     )
     return bytes(bank0)
 
@@ -588,6 +591,7 @@ def patch_wheel(
     z2_bytes: bytes | None = None,
     build_number: int | None = None,
     mmc3_standalone: bool = False,
+    standalone_stub: bool = False,
     wram_assets_out: bytearray | None = None,
 ) -> list[bytes]:
     """Verify and patch Wheel of Fortune -> Wheel of Barba (AxROM, 4x32KB PRG) -> [bank0..bank3]."""
@@ -662,11 +666,12 @@ def patch_wheel(
 
         # 5. Bonus Round win hook in Bank 0 ($C988) -> JMP WHEEL_WIN_HOOK ($78A0)
         if b == 0:
-            patch(
-                WHEEL_WIN_PATCH_ADDR,
-                bytes([0x4C, WHEEL_WIN_HOOK & 0xFF, WHEEL_WIN_HOOK >> 8]),
-                bytes.fromhex('a2 3e a0'),
-            )
+            if not standalone_stub:
+                patch(
+                    WHEEL_WIN_PATCH_ADDR,
+                    bytes([0x4C, WHEEL_WIN_HOOK & 0xFF, WHEEL_WIN_HOOK >> 8]),
+                    bytes.fromhex('a2 3e a0'),
+                )
             # 5b. Per-screen Vertical-mirroring scroll fix: $B774/$926B use X=$F8 wrapping onto NT1/NT0.
             patch(
                 0xB776,
@@ -1140,6 +1145,7 @@ def patch_wheel_for_combined(
     z2_bytes: bytes | None = None,
     enable_transitions: bool = False,
     game_id: int | None = None,
+    standalone_stub: bool = False,
 ) -> bytes:
     """Build 1024KB PRG (4 x 256KB outer blocks) for Wheel of Barba inside barba.nes."""
     banks = patch_wheel(wheel_bytes, base_5ff1=base_5ff1, z2_bytes=z2_bytes)
@@ -1192,6 +1198,7 @@ def build_standalone(
             z2_bytes=z2_bytes,
             build_number=build_number,
             mmc3_standalone=True,
+            standalone_stub=True,
             wram_assets_out=wram_assets,
         )
         # Cold-boot reset stub in Bank 0 Q3 ($FF00, fixed at $E000-$FFFF on MMC3 power-on)
@@ -1246,7 +1253,7 @@ def build_standalone(
         out_path.write_bytes(rom_bytes)
         return out_path
 
-    banks = patch_wheel(wheel_bytes, z2_bytes=z2_bytes, build_number=build_number)
+    banks = patch_wheel(wheel_bytes, z2_bytes=z2_bytes, build_number=build_number, standalone_stub=True)
 
     # Patch standalone reset vector ($FFFC) in Bank 0, Bank 1 (504..512KB power-on!), and Bank 3.
     cold_ram = bytes.fromhex(

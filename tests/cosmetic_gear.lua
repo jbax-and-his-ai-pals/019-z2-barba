@@ -1,13 +1,22 @@
 -- Cross-game cosmetic trophies & Gear Bar test (2.0 subgame set):
--- 2.0 ships HAT (Waldo -> DECOY) and TIE (DK -> BARREL). The cut subgames' gear
--- (MASK/F13 AXE, HELM/MM2 BLADE, BELT/MTPO HEAVY) is inactive in
--- ArcadeSpellActiveTbl, so their slots and spells must stay unavailable even when
--- the legacy trophy bytes are set. Verifies Select -> Gear Bar focus, cursor
--- skipping of cut gear, A toggles, the $7B necktie sprite, and HAT unequip.
+-- 2.0 ships only HAT (Waldo -> DECOY). The archived/removed gear
+-- (MASK/F13 AXE, HELM/MM2 BLADE, TIE/DK, BELT/MTPO HEAVY) is inactive in
+-- ArcadeSpellActiveTbl / GearSpellIdTbl, so their slots stay unavailable even when
+-- the legacy trophy bytes ($63B1/$63B3/$63B7/$63BA) are set. Verifies Select -> Gear Bar focus,
+-- cursor staying on HAT, A toggle off, no $7B necktie OAM even if bit 4 is set, and BLADE blocked.
 dofile(TEST_DIR .. '/newgame.lua')
 local mem = emu.memType.nesMemory
+local ppu = emu.memType.nesPpuMemory
 local function read(a) return emu.read(a, mem) end
+local function readPpu(a) return emu.read(a, ppu) end
 local function write(a, v) emu.write(a, v, mem) end
+local function hatBadgeTile()
+    local nt = 0x2000 + ((read(0x0746) & 1) * 0x400)
+    for c = 0, 31 do
+        if readPpu(nt + 20 * 32 + c) == 0xF8 then return 0xF8 end
+    end
+    return 0xF4
+end
 local function writeFile(name, data)
     local f = assert(io.open(OUTPUT_DIR .. '/' .. name, 'wb'))
     f:write(data)
@@ -88,23 +97,18 @@ emu.addEventCallback(function()
         if dt == 8 then
             check(read(0x6699) == 1, string.format('Gear focus starts on HAT (SPELL_GEAR_SEL=%d)', read(0x6699)))
         end
-        if dt >= 10 and dt < 13 then currentInput = {right = true} end -- next owned slot
+        if dt >= 10 and dt < 13 then currentInput = {right = true} end -- should skip all cut slots and stay on HAT
         if dt == 18 then
-            check(read(0x6699) == 4, string.format('Right skips cut MASK/HELM to TIE (SPELL_GEAR_SEL=%d)', read(0x6699)))
+            check(read(0x6699) == 1, string.format('Right skips cut MASK/HELM/TIE/BELT and stays on HAT (SPELL_GEAR_SEL=%d)', read(0x6699)))
         end
-        if dt >= 20 and dt < 23 then currentInput = {a = true} end -- toggle TIE on
-        if dt >= 28 and dt < 31 then currentInput = {right = true} end -- wraps past cut BELT
-        if dt == 36 then
-            check(read(0x6699) == 1, string.format('Right skips cut BELT and wraps to HAT (SPELL_GEAR_SEL=%d)', read(0x6699)))
-        end
-        if dt >= 40 and dt < 43 then currentInput = {start = true} end -- close menu
-        if dt == 76 then
+        if dt >= 20 and dt < 23 then currentInput = {start = true} end -- close menu
+        if dt == 56 then
             local g = read(0x648F)
-            check(read(0x0524) == 0, 'menu closed after toggling the Red Necktie')
-            check(g == 0x91, string.format('BARBA_GEAR=$%02X has HAT+TIE ($91)', g))
-            check(findGearOam(0x7B) ~= nil, 'Red Necktie ($7B) drawn in OAM')
-            check(findGearOam(0x79) == nil and findGearOam(0x7D) == nil, 'No cut HELM crest ($79) or BELT ($7D) sprites')
-            writeFile('gear-hat-tie.png', emu.takeScreenshot())
+            check(read(0x0524) == 0, 'menu closed cleanly')
+            check(g == 0x00, string.format('BARBA_GEAR=$%02X defaults to HAT ($00)', g))
+            check(findGearOam(0x7B) == nil and findGearOam(0x79) == nil and findGearOam(0x7D) == nil,
+                'No cut HELM ($79), TIE ($7B), or BELT ($7D) sprites')
+            writeFile('gear-hat-only.png', emu.takeScreenshot())
             phase = 'open2'
             phaseStart = frame
         end
@@ -118,12 +122,33 @@ emu.addEventCallback(function()
     elseif phase == 'unequip_hat' then
         local dt = frame - phaseStart
         if dt >= 2 and dt < 5 then currentInput = {select = true} end -- focus HAT
+        if dt == 6 then
+            check(hatBadgeTile() == 0xF8, string.format('HAT heart badge ($F8) visible before toggle (got $%02X)', hatBadgeTile()))
+        end
         if dt >= 8 and dt < 11 then currentInput = {a = true} end -- unequip HAT
-        if dt >= 16 and dt < 19 then currentInput = {start = true} end -- close menu
-        if dt == 50 then
+        if dt == 14 then
+            check(hatBadgeTile() == 0xF4, string.format('HAT heart badge cleared ($F4) after unequip (got $%02X)', hatBadgeTile()))
+        end
+        if dt >= 16 and dt < 19 then currentInput = {a = true} end -- re-equip HAT
+        if dt == 22 then
+            check(hatBadgeTile() == 0xF8, string.format('HAT heart badge restored ($F8) after re-equip (got $%02X)', hatBadgeTile()))
+        end
+        if dt >= 24 and dt < 27 then currentInput = {a = true} end -- unequip HAT again
+        if dt == 30 then
+            check(hatBadgeTile() == 0xF4, string.format('HAT heart badge cleared ($F4) again (got $%02X)', hatBadgeTile()))
+        end
+        if dt >= 32 and dt < 35 then currentInput = {start = true} end -- close menu
+        if dt == 66 then
             local g = read(0x648F)
-            check(g == 0x90, string.format('A on equipped HAT removes it, TIE stays (BARBA_GEAR=$%02X)', g))
-            check(findGearOam(0x7B) ~= nil, 'Red Necktie still drawn without the hat')
+            check(g == 0x80, string.format('A on equipped HAT removes it (BARBA_GEAR=$%02X)', g))
+            write(0x648F, 0x90) -- simulate legacy save with bit 4 (TIE) set
+            phase = 'legacy_tie_check'
+            phaseStart = frame
+        end
+    elseif phase == 'legacy_tie_check' then
+        local dt = frame - phaseStart
+        if dt == 4 then
+            check(findGearOam(0x7B) == nil, 'Legacy BARBA_GEAR bit 4 does not draw Red Necktie ($7B)')
             write(0x0749, 14) -- legacy BLADE selection
             phase = 'cast_blade'
             phaseStart = frame

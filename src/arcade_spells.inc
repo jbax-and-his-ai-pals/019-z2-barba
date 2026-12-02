@@ -50,6 +50,7 @@ SPELL_ROW_BUF1     = $66BA ; 26 bytes ($66BA..$66D3)
 ARCADE_CLOCK_XY    = $66E6 ; 18 bytes ($66E6..$66F7): 6x (Xlo, Xhi, Y) for CLOCK freeze
 SPELL_ATTR_BUF     = $6710 ; 42 bytes ($6710..$6739): 6 attr rows x 7 attr cols
 SPELL_ATTR_TMP     = $673A ;  7 bytes ($673A..$6740): 1 attr row scratch for PPU emit
+SPELL_ATTR_NEXT    = $66FF ; Arcade: next SPELL_ATTR_BUF row to read from the PPU (0..6; 0 while unpaused)
 
 SPELL_BOX_METAS     = 13   ; 13 metatiles = 26 tiles wide
 SPELL_BOX_TILES     = 26
@@ -123,7 +124,9 @@ ArcadeSpellHook0:
 .ifdef SOULS_BOSS_METER
     ora VANQ_STATE
 .endif
-    bne @skip_cast
+    beq @can_cast
+    jmp ArcadeAfterTickRet0
+@can_cast:
     lda $F5
     and #$20
     beq @skip_cast
@@ -351,7 +354,7 @@ LevelUpInit2:
 AxeSpinAttr:
     .byte $01, $41, $C1, $81 ; 0 -> 90 -> 180 -> 270 deg clockwise spin, palette 1
 
-; Return A = axe CHR pair ($7E side-view, $68 towns) and Y = spinning OAM attr.
+; Return A = BARREL baseline CHR pair ($90 W0/3/5, $8C W4, $6C towns) and Y = spinning OAM attr.
 AxeSpriteSetup1:
     lda $12
     lsr
@@ -359,14 +362,11 @@ AxeSpriteSetup1:
     and #$03
     tax
     ldy AxeSpinAttr,x
-    lda #$8E
     ldx $0707
-    beq @done
-    cpx #$03
-    bcs @done
-    lda #$6C
-@done:
+    lda BarrelBaseTbl1,x
     rts
+BarrelBaseTbl1:
+    .byte $90, $6C, $6C, $90, $8C, $90 ; worlds 0..5
 
 .segment "BANK1_SOULS"
 ; Draw 16x16 rolling barrel at world ($00/$01, $02) into OAM $0200+$05 (left) and +4 (right).
@@ -389,12 +389,13 @@ DrawBarrel1:
     and #$04
     bne @tile_ok            ; phases 1/3 ($04/$0C): baseline ($7E / $68)
     lda $04
-    cmp #$8E
-    beq @wobble_sv
+    cmp #$6C
+    bne @wobble_sv
     lda #$82                ; town wobble tile
     bne @set_tile
 @wobble_sv:
-    lda #$90                ; non-town wobble tile
+    clc
+    adc #$02                ; non-town wobble tile: baseline + 2 ($92 W0/3/5, $8E W4)
 @set_tile:
     sta $04
 @tile_ok:
@@ -439,12 +440,26 @@ DrawBarrel1:
 
 .segment "BANK1_TAIL"
 ArcadeSideViewInit2:
+    jmp ArcadeSideViewInitFull2
+
+.segment "BANK1_SOULS"
+ArcadeSideViewInitFull2:
     lda #$00
     ldx #$1F
 :   sta $6680,x
     dex
     bpl :-
-    sta ARCADE_DECOY_POP
+    ldx #$11
+:   sta $66D4,x             ; ARCADE_DECOY_POP, ARCADE_BARREL_STAGE, BARREL1_*, BARREL2_*
+    dex
+    bpl :-
+    ldx #$04
+:   sta $66F8,x             ; BARREL2_FALL/STAGE, BARREL_BURST_*
+    dex
+    bpl :-
+.ifdef WALDO_PORTAL
+    sta DOWNSTAB_HAT_WANT
+.endif
     lda #$16
     sta $69D2
     lda #$27
@@ -1065,17 +1080,49 @@ ReleaseLock2:
     rts
 
 ; Z=0 if slot X can be hit by a spell projectile or blast. Preserves X.
+.segment "BANK1_SOULS"
 CheckSpellTarget2:
     lda $B6,x
     cmp #$01
     bne @invalid
     lda $040E,x
     bne @invalid
+    lda $C2,x               ; 0-HP actors (elevators, doors, crystals, villagers, signs)
+    beq @invalid
     lda $A1,x
     cmp #$02
     bcc @invalid
     cmp #$23
     beq @invalid
+    cmp #$28
+    bcs @invalid
+    tay
+    lda $6E41,y             ; non-sword-hittable objects
+    and #$10
+    bne @invalid
+    tya
+    cmp #$20                ; Rebonack: invincible when riderless horse ($81 != 0)
+    bne :+
+    lda $81,x
+    bne @invalid
+    beq @chk_draw
+:   cmp #$21                ; Lava Link: submerged/intro ($AF >= 0)
+    bne :+
+    lda $AF,x
+    bpl @invalid
+    bmi @chk_draw
+:   cmp #$22                ; Carock (world 4) & Thunderbird (world 5): spell/reflect-only
+    bne :+
+    lda $0707
+    cmp #$04
+    bcs @invalid
+:   cmp #$17                ; Great Palace Big Bubble ($0769 == 5)
+    bne @chk_draw
+    lda $0769
+    cmp #$05
+    beq @invalid
+@chk_draw:
+    tya
     asl
     tay
     lda $6E65,y
@@ -1084,11 +1131,15 @@ CheckSpellTarget2:
 @invalid:
     lda #$00
     rts
+.segment "BANK1_SPELLS"
 
 ; Check overlap between ($00=Xlo, $01=Xhi, $02=Y) and enemy slot X (0..5).
 ; Returns Carry=1 on hit, Carry=0 on miss. Preserves X.
 ; The cheap box test runs first; the target-table lookup only runs on an overlap.
 CheckBoxOverlap2:
+    lda $B6,x
+    cmp #$01
+    bne @miss
     ; Vertical offsets -16..+19
     lda $2A,x
     sec
@@ -1476,6 +1527,8 @@ SpellMenuInit2:
     sta SPELL_OLD_SEL
     lda #$00
     sta SPELL_GEAR_SEL
+    sta SPELL_ATTR_NEXT     ; ArcadeTownChr8 reads the live attribute rows from 0
+    sta SPELL_ATTR_TMP      ; SpellMenuDraw2 wait counter
     jmp $FFC5
 
 .segment "BANK1_SPELLS"
@@ -1505,7 +1558,48 @@ BoxOrigin2:
     rts
 
 ; Save 6x7 room attribute bytes covering the 13-metatile x 10-metatile box into SPELL_ATTR_BUF.
+.segment "BANK1_SOULS"
+; C=1 in Barba's Arcade once ArcadeTownChr8 has read at least one live
+; attribute row for this pause (A = rows read, 1..6).
+ArcadeAttrStarted2:
+    lda $0561
+    cmp #$1C
+    bne @no
+    lda $056B
+    bne @no
+    lda $0707
+    cmp #$01
+    bne @no
+    lda SPELL_ATTR_NEXT
+    beq @no
+    sec
+    rts
+@no:
+    clc
+    rts
+
+; C=1 while ArcadeTownChr8 is partway through the six rows.
+ArcadeAttrPartial2:
+    jsr ArcadeAttrStarted2
+    bcc @done
+    cmp #SPELL_ATTR_ROWS    ; C=0 while rows remain
+    rol                     ; move that into bit 0
+    eor #$01
+    lsr                     ; C=1 while rows remain
+@done:
+    rts
+.segment "BANK1_SPELLS"
+
 SpellMenuAttrSave2:
+    ; Opening in Barba's Arcade: ArcadeTownChr8 is reading the live rows from
+    ; the PPU on the quiet opening NMIs, so keep them.
+    lda $0524
+    cmp #$03
+    bne @compute
+    jsr ArcadeAttrStarted2
+    bcc @compute
+    jmp $FFC5
+@compute:
     ldx #(SPELL_ATTR_ROWS * SPELL_ATTR_COLS - 1)
     lda #$00
 @clr:
@@ -2195,6 +2289,19 @@ EmitNtRow2:
 
 ; Draw 1 tile row $0525 (0..19) of 2-column menu.
 SpellMenuDraw2:
+    lda $0525
+    bne @draw
+    jsr ArcadeAttrPartial2
+    bcc @draw
+    inc SPELL_ATTR_TMP      ; frames held (SPELL_ATTR_TMP is free until rows emit)
+    lda SPELL_ATTR_TMP
+    cmp #$0C
+    bcs @stop_reading       ; never hold the menu longer than 12 frames
+    jmp $FFC5               ; wait a frame for the next live attribute row
+@stop_reading:
+    lda #SPELL_ATTR_ROWS
+    sta SPELL_ATTR_NEXT
+@draw:
     jsr BoxOrigin2
     lda $0525
     jsr BuildMenuTileRow2
@@ -2561,7 +2668,7 @@ ArcadeSpellNames:
     .byte $E1,$DE,$DA,$EF,$F2,$CF ; HEAVY.
 
 .segment "BANK1_SOULS"
-GearSpellIdTbl: .byte 8, 9, 14, 11, 17
+GearSpellIdTbl: .byte 8, 9, 14, 12, 17 ; slot 3 (TIE) archived for 2.0 (12=STAR inactive; BARREL=11 stays active)
 GearRowTbl:     .byte 14, 14, 14, 15, 15
 GearCurColTbl:  .byte 2, 9, 17, 2, 9
 GearBdgColTbl:  .byte 6, 14, 22, 6, 14
@@ -2836,10 +2943,12 @@ GearCheckAB1:
     beq @bdg_skip
     ldx $0D
     jsr CheckGearEquipped1
-    ldx #$F4
-    beq :+
+    beq @bdg_off
     ldx #$F8
-:
+    bne @bdg_emit
+@bdg_off:
+    ldx #$F4
+@bdg_emit:
     pla
     tay
     lda $0D
@@ -3230,6 +3339,13 @@ DrawDecoy8:
     tax
     lda @spell_r4_tbl,x
     beq @restore_r4
+    cmp #133
+    bne @set_spell_r4
+    ldy $0707
+    cpy #$04                ; World 4 (Palaces 3/4/6): bank 184 keeps Raft/Boots/Cross intact
+    bne @set_spell_r4
+    lda #184
+@set_spell_r4:
     sta DECOY_R4_WANT
     sta DECOY_R4_CUR
     jmp DecoyRet0_8
@@ -3638,29 +3754,47 @@ LockSpeed8:
 LockValid8:
     lda $B6,x
     cmp #$01
-    bne @no
+    bne @no_early
     lda $4E,x
     sec
     sbc $072C
     sta $02
     lda $3C,x
     sbc $072A
-    bne @no                 ; off screen horizontally
+    bne @no_early           ; off screen horizontally
     lda $02
     cmp #$F0                ; 16 px crosshair must fit
-    bcs @no
+    bcs @no_early
     lda $2A,x
     cmp #$10
-    bcc @no
+    bcc @no_early
     cmp #$E0
-    bcs @no
+    bcs @no_early
     sta $03
     ldy $A1,x
     cpy #$28
-    bcs @no
+    bcs @no_early
     lda $6E41,y             ; drips, generators, crystals, doors, elevators
     and #$10
+    beq :+
+@no_early:
+    clc
+    rts
+:   cpy #$20                ; Rebonack: skip invincible riderless horse ($81 != 0)
+    bne :+
+    lda $81,x
     bne @no
+    beq @chk_world
+:   cpy #$21                ; Lava Link: skip submerged/intro ($AF >= 0)
+    bne :+
+    lda $AF,x
+    bpl @no
+    bmi @chk_world
+:   cpy #$22                ; Thunderbird: skip entrance timer ($0504 != 0)
+    bne @chk_world
+    lda $0504,x
+    bne @no
+@chk_world:
     lda $0769
     ldy #$00
     cmp #$01
@@ -3951,12 +4085,14 @@ DrawLockReticle8:
     lda #$F0
 :   sta $02
     jsr LockMakeFrontSlots8
-    lda #$93                ; rebased sprite pair ($92 in R4 spell banks 132/133/181/255)
-    ldy $0707               ; towns are worlds 1-2; 0 is encounters and caves
+    lda #$9B                ; rebased sprite pair ($9A in outdoor town 229 and non-town 132/133/181/184/255)
+    ldx $0707
     beq :+
-    cpy #$03
+    cpx #$03
     bcs :+
-    lda #$9B
+    ldx IS_CLOUD_ROOM
+    beq :+
+    lda #$8D                ; indoor town R4 bank 183: LOCK at $8C so Magic Key ($9A) stays vanilla
 :   sta $6501
     sta $6505
     lda $05                 ; blue/purple target (palette 3): red outline

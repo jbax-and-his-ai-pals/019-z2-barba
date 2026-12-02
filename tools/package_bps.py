@@ -228,6 +228,24 @@ def build_flat_zip(out_path: Path, bps_files: list[Path]) -> Path:
     return out_path
 
 
+def build_public_flat_zip(out_path: Path, root: Path = ROOT) -> list[Path]:
+    """Write the flat zip from public-safe patches only.
+
+    The combined barba-b<N>.bps carries guest ROM literals, so it stays in
+    play/ as a local artifact and never enters the flat zip. The same
+    third-party-literal audit as --stage-release runs first.
+    """
+    bps_files = collect_bps_files(root, include_combined=False)
+    audit_bps_no_third_party_literals(bps_files, root / 'roms')
+    build_flat_zip(out_path, bps_files)
+    return bps_files
+
+
+def _display_path(path: Path) -> str:
+    resolved = path.resolve()
+    return str(resolved.relative_to(ROOT)) if resolved.is_relative_to(ROOT) else str(path)
+
+
 def _zip_name(prefix: str, version: str | None, build_number: int | None) -> str:
     parts = [prefix]
     if version:
@@ -311,6 +329,7 @@ def audit_bps_no_third_party_literals(
             continue
         base = _strip_build_suffix(path.stem)
         own_rom = 'z2' if base.startswith('barba') else base.split('-', 1)[0]
+        own_bytes = roms.get(own_rom, b'')
         lits = _extract_bps_literals(raw)
         for rname, rbytes in roms.items():
             if rname == own_rom:
@@ -319,6 +338,8 @@ def audit_bps_no_third_party_literals(
             for i in range(0, len(lits) - 64, 64):
                 chunk = lits[i:i + 64]
                 if len(set(chunk)) < 12:
+                    continue
+                if own_bytes and chunk in own_bytes:
                     continue
                 if chunk in rbytes:
                     matched += 64
@@ -457,9 +478,8 @@ def main() -> int:
     if out_path is None:
         out_path = ROOT / 'dist' / _zip_name('barba-bps', args.version, args.build_number)
 
-    bps_files = collect_bps_files()
-    build_flat_zip(out_path, bps_files)
-    print(f'Wrote {out_path.relative_to(ROOT)} ({len(bps_files)} .bps files, flat):')
+    bps_files = build_public_flat_zip(out_path)
+    print(f'Wrote {_display_path(out_path)} ({len(bps_files)} public .bps files, flat; combined barba BPS stays local in play/):')
     for path in bps_files:
         print(f'  {path.name} ({path.stat().st_size:,} bytes)')
     return 0

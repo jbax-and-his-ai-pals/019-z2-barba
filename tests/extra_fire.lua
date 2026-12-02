@@ -151,11 +151,15 @@ end,function(name)
 end)
 
 -- Real native block handler and glove gate at all three backed slots.
+-- Enter through BarbaBlocks: since commit 9749176 (2026-11-30) the caller owns the
+-- $80/$047E/$057D save/restore and $0480 reset, not BarbaExtraBlocks. Native
+-- slots are off ($8D=$8E=0) and BARREL is off, so only the backed path runs.
 local blockTile=emu.read(4*0x4000+0x51E,emu.memType.nesPrgRom)
 for slot=0,2 do
     for _,glove in ipairs({0,1})do
-        add('extra '..slot..' glove '..glove,'blocks',LABELS.BarbaExtraBlocks,function()
+        add('extra '..slot..' glove '..glove,'blocks',LABELS.BarbaBlocks,function()
             base()
+            w(0x8D,0);w(0x8E,0);saved[0x8D]=0;saved[0x8E]=0;w(0x6680,0);w(0x728,0)
             for a=0x6000,0x633F do w(a,0x42)end
             for a=0x41A,0x43C do w(a,0)end
             for a=0x6400,0x6420,16 do w(a,0)end

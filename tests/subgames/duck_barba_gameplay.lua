@@ -420,10 +420,10 @@ emu.addEventCallback(function()
             inp = {start = true, select = true}
         end
         if restoreHits >= 1 then
-            check(true, 'Start+Select cleanly exited to $80F0')
+            check(false, 'Standalone Start+Select should not exit to $80F0')
             finish()
-        elseif dt > 120 then
-            check(false, 'Start+Select did not exit within 120 frames')
+        elseif dt > 90 then
+            check(true, 'Standalone Start+Select did not freeze/exit to $80F0')
             finish()
         end
     end

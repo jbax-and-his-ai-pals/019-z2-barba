@@ -36,7 +36,8 @@ def make_waldo_nmi_hook() -> tuple[bytes, bytes]:
 
 
 def make_waldo_win_hook() -> bytes:
-    """Assemble Waldo's Moon Ending hook at $F941 (set Barba WRAM $648B=$57, $6804=1, then melt out)."""
+    """Assemble Waldo's Moon Ending hook at $F941 (SEI, set Barba WRAM $648B=$57, $6804=1, then melt out)."""
+    # 78          SEI
     # A9 A0       LDA #$A0
     # 8D 01 A0    STA $A001      ; WRAM bank 0 (keep $5FF0-$5FF3 locked)
     # A9 57       LDA #$57
@@ -44,7 +45,7 @@ def make_waldo_win_hook() -> bytes:
     # A9 01       LDA #$01
     # 8D 04 68    STA $6804      ; RA_LAST_WIN_GAME = 1 (waldo)
     # 4C 7B F6    JMP $F67B      ; melt-out & return ($F67B/$8C00 never reads WRAM)
-    return bytes.fromhex('a9 a0 8d 01 a0 a9 57 8d 8b 64 a9 01 8d 04 68 4c 7b f6')
+    return bytes.fromhex('78 a9 a0 8d 01 a0 a9 57 8d 8b 64 a9 01 8d 04 68 4c 7b f6')
 
 
 def make_waldo_seed_rng() -> tuple[bytes, bytes, bytes]:

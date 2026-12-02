@@ -54,8 +54,9 @@ The default output directory also mirrors the ROM and BPS to `play/` with
 the `-b<N>` build number attached (`play/barba-b<N>.nes`, `play/barba-b<N>.bps`,
 `play/nes/<game>-b<M>.nes`, `play/compat/nes/<game>-compat-b<M>.nes`,
 `play/bps/<game>-b<M>.bps`, `play/compat/bps/<game>-compat-b<M>.bps`), and writes
-`dist/barba-bps-b<N>.zip` containing `barba-b<N>.bps` plus all
-`play/bps/*.bps` and `play/compat/bps/*.bps` files in a flat archive for GitHub releases. Subgame ROMs
+`dist/barba-bps-b<N>.zip` containing all `play/bps/*.bps` and `play/compat/bps/*.bps` files in a flat
+archive. The combined `barba-b<N>.bps` stays in `play/` only, because it carries guest ROM literals.
+The archive must pass the same third-party-literal audit as `--stage-release`. Subgame ROMs
 and patches live under `play/nes/` and `play/bps/` (mainline builds omit
 `-barba`), standard Mapper 4 / MMC3 builds live under `play/compat/nes/` and `play/compat/bps/` (using `-compat`), and Windows
 launchers live in `play/cmd/` and `play/compat/cmd/` (generated and validated by `python tools/generate_play_cmds.py`). You can also rebuild the archive directly with
