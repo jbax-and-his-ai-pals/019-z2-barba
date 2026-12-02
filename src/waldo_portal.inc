@@ -27,14 +27,15 @@ ARCADE_SIGN_WORLD  = $6381 ; 1 byte: last world ($0707) drawn by UpdateArcadeSig
 ARCADE_SIGN_CAM_LO = $6382 ; 1 byte: last cam_x ($072C) on completed UpdateArcadeSigns8 pass
 ARCADE_SIGN_CAM_HI = $6383 ; 1 byte: last cam_page ($072A) on completed pass
 ARCADE_SIGN_PEND   = $6384 ; 1 byte: nonzero if previous pass hit buffer cap or reset
-ARCADE_AD_SPEED    = 2
-ARCADE_AD_STEP     = $6385 ; 1 byte: 0..3=rails/attrs, 4..5=row1 init, 6=live scroll
-ARCADE_AD_PTR_LO   = $6386 ; 1 byte: current scroll pointer lo
-ARCADE_AD_PTR_HI   = $6387 ; 1 byte: current scroll pointer hi
-ARCADE_AD_TIMER    = $6388 ; 1 byte: frame divider for 1px/2-frame ticker
-ARCADE_AD_PX_LO    = $6389 ; 1 byte: ticker X offset (0..255)
-ARCADE_AD_PX_HI    = $638A ; 1 byte: ticker NT bit (0..1)
-ARCADE_AD_COL      = $638B ; 1 byte: last rendered leftmost visible column (0..63)
+ARCADE_AD_LETTER_FRAMES = 12 ; frames per one-letter ticker step
+ARCADE_AD_BULB_FRAMES   = 16 ; frames per bulb color swap on the rails
+ARCADE_AD_STEP     = $6385 ; 1 byte: 0=top rail/attrs, 1=bottom rail, 2=first text row, 3=live
+ARCADE_AD_PTR_LO   = $6386 ; 1 byte: first visible letter pointer lo
+ARCADE_AD_PTR_HI   = $6387 ; 1 byte: first visible letter pointer hi
+ARCADE_AD_TIMER    = $6388 ; 1 byte: frames until the next letter step (holds at 0 until written)
+ARCADE_AD_CHASE    = $6389 ; 1 byte: frames until the next bulb swap
+ARCADE_AD_BULB     = $638A ; 1 byte: bulb phase (0/1) indexing ArcadeHudRailTop/Bot
+; $638B (was ARCADE_AD_COL) is free.
 
 .macro WaldoLine text, terminator
     .assert .strlen(text) <= 14, error, "Waldo dialogue line is too wide"
@@ -1385,53 +1386,26 @@ ArcadeTownChr8:
     beq :+
     jmp @arcade_ret
 :
-    ; 3-stage split:
-    ;   Row 0 (sl 0..7):   cam_x (VBlank)
-    ;   Stage 0 (sl 7):    Row 1 (sl 8..15) scrolls with cam_x + ARCADE_AD_PX
-    ;   Stage 1 (sl 16):   Row 2..room (sl 17..206) scrolls with cam_x
-    ;   Stage 2 (sl 206):  Rug R0 bank swap (186/187)
+    ; Status-bar marquee (2-stage split, like the vanilla town HUD):
+    ;   Rows 0..3 (sl 0..30): fixed X=0 / NT0 (VBlank), marquee drawn in NT0 only
+    ;   Stage 0 (sl 31):      room scrolls with cam_x (IrqSetup6 programmed and armed it)
+    ;   Stage 1 (sl 206):     Rug R0 bank swap (186/187)
     lda $64D7               ; IRQ_COUNT
     cmp #$01
     beq :+
-    jmp @arcade_scroll
+    jmp @room_scroll        ; no HUD split this frame: keep the whole screen on cam_x
 :
-    lda #$06
-    sta $64D8               ; IRQ_LINES[0] = 6 (fires sl 6, runs on pure-black sl 7)
-    lda $FD
-    clc
-    adc ARCADE_AD_PX_LO
-    sta $64DC               ; IRQ_X[0] = (cam_x + ARCADE_AD_PX) & $FF
-    lda $0746
-    and #$01
-    adc ARCADE_AD_PX_HI
-    and #$01
-    sta $64E0               ; IRQ_CTRL[0]
-    lda #$09                ; 16 - 6 - 1
-    sta $64D9               ; IRQ_LINES[1] = 9 (fires sl 15, runs on pure-black sl 16)
+    lda #174                ; 206 - 31 - 1
+    sta $64D9               ; IRQ_LINES[1] = 174 (sl 206)
     lda $FD
     sta $64DD               ; IRQ_X[1] = cam_x
     lda $0746
     and #$01
     sta $64E1               ; IRQ_CTRL[1]
-    lda $FE
-    sta $64E5               ; IRQ_MASK[1] = $FE
-    lda #189                ; 206 - 16 - 1
-    sta $64DA               ; IRQ_LINES[2] = 189 (sl 206)
-    lda $FD
-    sta $64DE               ; IRQ_X[2] = cam_x
-    lda $0746
-    and #$01
-    sta $64E2               ; IRQ_CTRL[2]
     lda #$03
-    sta $64E6               ; IRQ_MASK[2] = $03 -> ArcadeRugR0Irq7
-    lda #$03
-    sta $64D7               ; IRQ_COUNT = 3
-    ; Re-arm MMC3 for Stage 0 (IrqSetup6 already armed 31 earlier in VBlank)
-    sta $E000
-    lda #$06
-    sta $C000
-    sta $C001
-    sta $E001
+    sta $64E5               ; IRQ_MASK[1] = $03 -> ArcadeRugR0Irq7
+    lda #$02
+    sta $64D7               ; IRQ_COUNT = 2
     ; Read the six live Arcade attribute rows behind the spell box into
     ; SPELL_ATTR_BUF on the quiet NMIs while the pause menu opens ($0524=1..3,
     ; then 4 before row 0 is drawn). One row per NMI keeps every $2006/$2007
@@ -1559,7 +1533,17 @@ ArcadeTownChr8:
     pla
     sta $01
 @arcade_scroll:
-    ; Top border Row 0 (scanlines 0..7) scrolls with cam_x (background)
+    ; Marquee rows 0..3 stay fixed on screen (X=0, NT0); the sl-31 split scrolls the room.
+    lda $FF
+    and #$FC
+    sta $FF
+    sta $2000
+    bit $2002
+    lda #$00
+    sta $2005
+    sta $2005
+    jmp @arcade_ret
+@room_scroll:
     lda $0746
     and #$01
     sta $00
@@ -1729,8 +1713,8 @@ UpdateArcadeSigns8:
     sta ARCADE_SIGN_PEND
     lda #$00
     sta ARCADE_AD_STEP
-    lda #ARCADE_AD_SPEED
-    sta ARCADE_AD_TIMER
+    sta ARCADE_AD_TIMER     ; A = 0: first ticker step as soon as the text row is up
+    sta ARCADE_AD_BULB
     lda $051A
     eor $12
     and #$0F
@@ -2528,10 +2512,13 @@ UpdateArcadeSigns8:
     bne @rest_sign_zp
     rts
 
-; Replace the top HUD inside Barba's Arcade ($0707=1, $056B=0, $0561=$1C) with a 3-row
-; bulb-chase marquee (row 0 = top border, row 1 = single-line scrolling text, row 2 = bottom border,
-; row 3 = cleared solid black) across both nametables ($2000/$2400).
-; Row 0 and Row 2 scroll with cam_x (background); only Row 1 scrolls with cam_x + ARCADE_AD_PX.
+; Replace the top HUD inside Barba's Arcade ($0707=1, $056B=0, $0561=$1C) with a status-bar
+; marquee in NT0 rows 0..3 (row 0 = top bulb rail, row 1 = ticker text, row 2 = bottom bulb
+; rail, row 3 = black). ArcadeTownChr8 keeps rows 0..3 fixed on screen (X=0, NT0) and the
+; scanline-31 HUD split scrolls the room, so nothing here depends on the camera.
+; The ticker steps one letter every ARCADE_AD_LETTER_FRAMES by rewriting the 32-tile row,
+; and the rails swap bulb colors every ARCADE_AD_BULB_FRAMES. A step that is due waits for a
+; free $0301 buffer instead of being skipped, so the text can never fall out of step.
 UpdateArcadeAd8:
     lda $0707
     cmp #$01
@@ -2550,64 +2537,82 @@ UpdateArcadeAd8:
     lda #$00
     sta $074F               ; suppress vanilla HUD meter/level/XP redraws in Barba's Arcade
     lda $0524
-    beq @unpaused_jump
+    beq @unpaused
     lda $074C
     cmp #$02
-    bne @in_pause
-    rts
-@unpaused_jump:
-    jmp @unpaused
-@in_pause:
+    beq @ret
     lda #$FF
     sta ARCADE_SIGN_ROOM    ; force booth signs/doors/rugs redraw after unpause
-@ret_p:
+@ret:
     rts
 @unpaused:
-@chk_live_tick:
-    lda ARCADE_AD_STEP
-    cmp #$06
-    bcc @chk_busy
-    ; Advance ticker 1 px every 2 frames while unpaused (even if $0301 is busy)
-    inc ARCADE_AD_TIMER
-    lda ARCADE_AD_TIMER
-    and #$01
-    bne @chk_busy
-    inc ARCADE_AD_PX_LO
-    bne @chk_busy
-    lda ARCADE_AD_PX_HI
-    eor #$01
-    sta ARCADE_AD_PX_HI
-@chk_busy:
+    lda ARCADE_AD_TIMER     ; count down to 0 and hold there until a letter is written
+    beq :+
+    dec ARCADE_AD_TIMER
+:
+    lda ARCADE_AD_CHASE
+    beq :+
+    dec ARCADE_AD_CHASE
+:
     lda $074C
     ora $0301
     ora $0726
-    beq @dispatch
-@ret:
-    rts
-@dispatch:
+    bne @ret
     lda ARCADE_AD_STEP
-    beq @step0_nt0_top
+    bne :+
+    jmp @step0_top
+:
     cmp #$01
     bne :+
-    jmp @step1_nt1_top
+    jmp @step1_bot
 :
     cmp #$02
-    bne :+
-    jmp @step2_nt0_bot
-:
-    cmp #$03
-    bne :+
-    jmp @step3_nt1_bot
-:
-    cmp #$04
-    bne :+
-    jmp @step4_row1_a
-:
-    cmp #$05
-    bne :+
-    jmp @step5_row1_b
-:
-    jmp @step6_live
+    bne @live
+    jsr @emit_text_row      ; step 2: first text row (no advance)
+    lda #ARCADE_AD_LETTER_FRAMES
+    sta ARCADE_AD_TIMER
+    lda #$03
+    sta ARCADE_AD_STEP
+    rts
+@live:
+    lda ARCADE_AD_TIMER
+    bne @chk_chase
+    lda $00
+    pha
+    lda $01
+    pha
+    lda ARCADE_AD_PTR_LO
+    sta $00
+    lda ARCADE_AD_PTR_HI
+    sta $01
+    jsr @ptr_inc
+    lda $00
+    sta ARCADE_AD_PTR_LO
+    lda $01
+    sta ARCADE_AD_PTR_HI
+    pla
+    sta $01
+    pla
+    sta $00
+    jsr @emit_text_row
+    lda #ARCADE_AD_LETTER_FRAMES
+    sta ARCADE_AD_TIMER
+    rts
+@chk_chase:
+    lda ARCADE_AD_CHASE
+    bne @ret
+    lda ARCADE_AD_BULB
+    eor #$01
+    sta ARCADE_AD_BULB
+    ldx #$00
+    jsr @rail_top_pkt
+    jsr @rail_bot_pkt
+    lda #$FF
+    sta $0302,x
+    stx $0301
+    lda #ARCADE_AD_BULB_FRAMES
+    sta ARCADE_AD_CHASE
+    rts
 
 ; Helper: write 32x A to $0302+X (hi=Y, lo=$00/$20/$40/$60 in $02), returns X += 35.
 @fill32_pkt:
@@ -2631,13 +2636,26 @@ UpdateArcadeAd8:
     inx
     rts
 
-@step0_nt0_top:
-    ; NT0 Row 0 ($2000): 32x HTop + NT0 Attr 0 ($23C0): 8x $AA
-    ldx #$00
+; NT0 row 0 / row 2 rail packets in the current bulb phase. X = buffer offset (advanced by 35).
+@rail_top_pkt:
+    ldy ARCADE_AD_BULB
+    lda ArcadeHudRailTop,y
+    ldy #$00
+    sty $02
     ldy #$20
-    stx $02
-    lda ArcadeMarqueeTbl + 4 ; HTop
-    jsr @fill32_pkt
+    jmp @fill32_pkt
+@rail_bot_pkt:
+    ldy ARCADE_AD_BULB
+    lda ArcadeHudRailBot,y
+    ldy #$40
+    sty $02
+    ldy #$20
+    jmp @fill32_pkt
+
+@step0_top:
+    ; NT0 Row 0 ($2000): 32x top rail + NT0 Attr 0 ($23C0): 8x $AA
+    ldx #$00
+    jsr @rail_top_pkt
     lda #$23
     sta $0302,x
     lda #$C0
@@ -2660,124 +2678,56 @@ UpdateArcadeAd8:
     sta ARCADE_AD_STEP
     rts
 
-@step1_nt1_top:
-    ; NT1 Row 0 ($2400): 32x HTop + NT1 Attr 0 ($27C0): 8x $AA
+@step1_bot:
+    ; NT0 Row 2 ($2040): 32x bottom rail + NT0 Row 3 ($2060): 32x $F4
     ldx #$00
-    ldy #$24
-    stx $02
-    lda ArcadeMarqueeTbl + 4 ; HTop
+    jsr @rail_bot_pkt
+    ldy #$20
+    lda #$60
+    sta $02
+    lda #$F4
     jsr @fill32_pkt
-    lda #$27
-    sta $0302,x
-    lda #$C0
-    sta $0303,x
-    lda #$08
-    sta $0304,x
-    ldy #$00
-    lda #$AA
-:
-    sta $0305,x
-    inx
-    iny
-    cpy #$08
-    bne :-
     lda #$FF
-    sta $0305,x
-    lda #46
-    sta $0301
+    sta $0302,x
+    stx $0301
+    lda #ARCADE_AD_BULB_FRAMES
+    sta ARCADE_AD_CHASE
     lda #$02
     sta ARCADE_AD_STEP
     rts
 
-@step2_nt0_bot:
-    ; NT0 Row 2 ($2040): 32x HBot + NT0 Row 3 ($2060): 32x $F4
-    ldx #$00
-    ldy #$20
-    lda #$40
-    sta $02
-    lda ArcadeMarqueeTbl + 5 ; HBot
-    jsr @fill32_pkt
-    ldy #$20
-    lda #$60
-    sta $02
-    lda #$F4
-    jsr @fill32_pkt
-    lda #$FF
-    sta $0302,x
-    lda #70
-    sta $0301
-    lda #$03
-    sta ARCADE_AD_STEP
-    rts
-
-@step3_nt1_bot:
-    ; NT1 Row 2 ($2440): 32x HBot + NT1 Row 3 ($2460): 32x $F4
-    ldx #$00
-    ldy #$24
-    lda #$40
-    sta $02
-    lda ArcadeMarqueeTbl + 5 ; HBot
-    jsr @fill32_pkt
-    ldy #$24
-    lda #$60
-    sta $02
-    lda #$F4
-    jsr @fill32_pkt
-    lda #$FF
-    sta $0302,x
-    lda #70
-    sta $0301
-    lda #$04
-    sta ARCADE_AD_STEP
-    rts
-
-; Compute vis_col = ((top_nt << 5) | (top_x >> 3)) & 63 in A.
-@calc_vis_col:
-    lda $FD
-    clc
-    adc ARCADE_AD_PX_LO
+; Queue NT0 Row 1 ($2020): 32 letters starting at ARCADE_AD_PTR (wrapping at the end of the text).
+@emit_text_row:
+    lda $00
     pha
-    lda $0746
-    and #$01
-    adc ARCADE_AD_PX_HI
-    and #$01
-    asl a
-    asl a
-    asl a
-    asl a
-    asl a
-    sta $02
-    pla
-    lsr a
-    lsr a
-    lsr a
-    ora $02
-    rts
-
-; Append 1-byte Row 1 packet at $0302,y for column $03 (0..63), char A. Advances Y by 4.
-@emit_col_pkt:
+    lda $01
     pha
-    lda $03
-    and #$20
-    beq :+
-    lda #$24
-    bne :++
-:
+    lda ARCADE_AD_PTR_LO
+    sta $00
+    lda ARCADE_AD_PTR_HI
+    sta $01
     lda #$20
-:
-    sta $0302,y
-    lda $03
-    and #$1F
-    ora #$20
-    sta $0303,y
-    lda #$01
-    sta $0304,y
+    sta $0302
+    sta $0303
+    lda #32
+    sta $0304
+    ldx #$00
+    ldy #$00
+@text_loop:
+    lda ($00),y
+    sta $0305,x
+    jsr @ptr_inc
+    inx
+    cpx #32
+    bne @text_loop
+    lda #$FF
+    sta $0325
+    lda #35
+    sta $0301
     pla
-    sta $0305,y
-    iny
-    iny
-    iny
-    iny
+    sta $01
+    pla
+    sta $00
     rts
 
 ; Advance ($00) by +1 with wrap at ArcadeAdScrollEnd -> ArcadeAdScrollStr.
@@ -2797,228 +2747,6 @@ UpdateArcadeAd8:
     lda #>ArcadeAdScrollStr
     sta $01
 :
-    rts
-
-; Decrement ($00) by -1 with wrap at ArcadeAdScrollStr -> ArcadeAdScrollEnd - 1.
-@ptr_dec:
-    lda $00
-    cmp #<ArcadeAdScrollStr
-    bne :+
-    lda $01
-    cmp #>ArcadeAdScrollStr
-    bne :+
-    lda #<ArcadeAdScrollEnd
-    sta $00
-    lda #>ArcadeAdScrollEnd
-    sta $01
-:
-    lda $00
-    bne :+
-    dec $01
-:
-    dec $00
-    rts
-
-@step4_row1_a:
-    ; Init Row 1 cols (vis_col - 1) .. (vis_col + 16) [18 cols = 72 bytes <= 96]
-    jsr @calc_vis_col
-    sta ARCADE_AD_COL
-    lda $00
-    pha
-    lda $01
-    pha
-    lda ARCADE_AD_PTR_LO
-    sta $00
-    lda ARCADE_AD_PTR_HI
-    sta $01
-    jsr @ptr_dec            ; start at ARCADE_AD_PTR - 1
-    lda ARCADE_AD_COL
-    sec
-    sbc #$01
-    and #$3F
-    sta $03
-    ldy #$00
-    ldx #$00
-@s4_loop:
-    lda ($00,x)
-    jsr @emit_col_pkt
-    jsr @ptr_inc
-    inc $03
-    lda $03
-    and #$3F
-    sta $03
-    cpy #(18 * 4)
-    bne @s4_loop
-    lda #$FF
-    sta $0302,y
-    iny
-    sty $0301
-    pla
-    sta $01
-    pla
-    sta $00
-    lda #$05
-    sta ARCADE_AD_STEP
-    rts
-
-@step5_row1_b:
-    ; Init Row 1 cols (ARCADE_AD_COL + 17) .. (ARCADE_AD_COL + 33) [17 cols = 68 bytes <= 96]
-    lda $00
-    pha
-    lda $01
-    pha
-    lda ARCADE_AD_PTR_LO
-    sta $00
-    lda ARCADE_AD_PTR_HI
-    sta $01
-    ldx #17
-:
-    jsr @ptr_inc
-    dex
-    bne :-
-    lda ARCADE_AD_COL
-    clc
-    adc #17
-    and #$3F
-    sta $03
-    ldy #$00
-    ldx #$00
-@s5_loop:
-    lda ($00,x)
-    jsr @emit_col_pkt
-    jsr @ptr_inc
-    inc $03
-    lda $03
-    and #$3F
-    sta $03
-    cpy #(17 * 4)
-    bne @s5_loop
-    lda #$FF
-    sta $0302,y
-    iny
-    sty $0301
-    pla
-    sta $01
-    pla
-    sta $00
-    lda #$06
-    sta ARCADE_AD_STEP
-    rts
-
-@step6_live:
-    jsr @calc_vis_col
-    sec
-    sbc ARCADE_AD_COL
-    and #$3F
-    bne :+
-    rts
-:
-    cmp #$20
-    bcc @scroll_right
-    ; Scrolled left (walking left faster than ticker): count = 64 - delta, cap at 8
-    eor #$3F
-    clc
-    adc #$01
-    cmp #$09
-    bcc :+
-    lda #$08
-:
-    sta $04
-    lda $00
-    pha
-    lda $01
-    pha
-    lda ARCADE_AD_PTR_LO
-    sta $00
-    lda ARCADE_AD_PTR_HI
-    sta $01
-    ldy #$00
-@sl_loop:
-    jsr @ptr_dec
-    lda ARCADE_AD_COL
-    sec
-    sbc #$01
-    and #$3F
-    sta ARCADE_AD_COL
-    sec
-    sbc #$01
-    and #$3F
-    sta $03
-    ; Save $00/$01, step -1 to read (ARCADE_AD_PTR - 1), then restore
-    lda $00
-    pha
-    lda $01
-    pha
-    jsr @ptr_dec
-    ldx #$00
-    lda ($00,x)
-    jsr @emit_col_pkt
-    pla
-    sta $01
-    pla
-    sta $00
-    dec $04
-    bne @sl_loop
-    beq @live_commit
-@scroll_right:
-    ; Scrolled right (walking right or ticker): cap at 8
-    cmp #$09
-    bcc :+
-    lda #$08
-:
-    sta $04
-    lda $00
-    pha
-    lda $01
-    pha
-    lda ARCADE_AD_PTR_LO
-    sta $00
-    lda ARCADE_AD_PTR_HI
-    sta $01
-    ldy #$00
-@sr_loop:
-    jsr @ptr_inc
-    lda ARCADE_AD_COL
-    clc
-    adc #$01
-    and #$3F
-    sta ARCADE_AD_COL
-    clc
-    adc #33
-    and #$3F
-    sta $03
-    ; Save $00/$01, advance +33 to read (ARCADE_AD_PTR + 33), then restore
-    lda $00
-    pha
-    lda $01
-    pha
-    ldx #33
-:
-    jsr @ptr_inc
-    dex
-    bne :-
-    ldx #$00
-    lda ($00,x)
-    jsr @emit_col_pkt
-    pla
-    sta $01
-    pla
-    sta $00
-    dec $04
-    bne @sr_loop
-@live_commit:
-    lda $00
-    sta ARCADE_AD_PTR_LO
-    lda $01
-    sta ARCADE_AD_PTR_HI
-    lda #$FF
-    sta $0302,y
-    iny
-    sty $0301
-    pla
-    sta $01
-    pla
-    sta $00
     rts
 
 ArcadeAdStartLo:

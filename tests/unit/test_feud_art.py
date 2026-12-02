@@ -334,7 +334,7 @@ class FeudArtTests(unittest.TestCase):
                 seen_vecs.add(tuple(pts))
                 fm_allowed = None
                 if pool is pack_feud.ZELDA2_FM_PUZZLES:
-                    fm_allowed = set('0123456789') if answers[0][0][0].isdigit() else set('ABCDEFGHIJKLMNOPQRSTUVWXYZ ')
+                    fm_allowed = set('0123456789*') if answers[0][0][0].isdigit() else set('ABCDEFGHIJKLMNOPQRSTUVWXYZ *')
                 for ans_text, _pts in answers:
                     variants = expand_variants(ans_text)
                     self.assertLessEqual(len(variants), 20, f'{q_str}: {ans_text} -> {len(variants)} variants')

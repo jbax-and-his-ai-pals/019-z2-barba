@@ -19,7 +19,7 @@ WHEEL_BARBA_CATEGORIES: list[str] = [
     'ENEMY',     # 11 (unused suffix for cat 9)
 ]
 
-# 98 curated Zelda II puzzles (all lines <= 12 chars, all puzzles >= 4 letters).
+# 97 curated Zelda II puzzles (all lines <= 12 chars, all puzzles >= 4 letters).
 # Active Category IDs: 0=PLACE, 1=BOSS, 2=ITEM, 3=SPELLS & ABILITIES, 4=PHRASE, 7=ENEMY
 WHEEL_BARBA_PUZZLES: list[tuple[int, list[str]]] = [
     # 0: PLACE (20)
@@ -117,18 +117,17 @@ WHEEL_BARBA_PUZZLES: list[tuple[int, list[str]]] = [
     (3, ['THUNDER']),
     (3, ['DOWNWARD', 'THRUST']),
     (3, ['UPWARD', 'THRUST']),
-    # 4: PHRASE (8)
+    # 4: PHRASE (7)
     (4, ['I AM ERROR']),
     (4, ['RETURN OF', 'GANON']),
     (4, ['THE', 'ADVENTURE', 'OF LINK']),
     (4, ['BAGU IS MY', 'NAME']),
-    (4, ['EASTMOST', 'PENNINSULA']),
     (4, ['YOU SAVED', 'HYRULE']),
     (4, ['TRIFORCE OF', 'COURAGE']),
     (4, ['AWAKEN', 'PRINCESS', 'ZELDA']),
 ]
 
-assert len(WHEEL_BARBA_PUZZLES) == 98
+assert len(WHEEL_BARBA_PUZZLES) == 97
 
 WHEEL_BARBA_CONTESTANTS: list[str] = [
     'DARK LINK ',

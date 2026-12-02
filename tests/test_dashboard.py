@@ -705,11 +705,11 @@ class TestWheelPuzzlesDashboard(unittest.TestCase):
 
         payload = wheel_puzzles_dashboard.build_wheel_puzzles_payload()
         summary = payload["summary"]
-        self.assertEqual(summary["total_count"], 98)
+        self.assertEqual(summary["total_count"], 97)
         self.assertLessEqual(summary["total_bytes"], 0x4B00)
         self.assertEqual(summary["over_limit_count"], 0)
         self.assertLessEqual(summary["max_line_len"], 12)
-        self.assertEqual(len(payload["puzzles"]), 98)
+        self.assertEqual(len(payload["puzzles"]), 97)
         cat_names = [c["name"] for c in payload["categories"]]
         self.assertEqual(cat_names, ["PLACE", "BOSS", "ENEMY", "ITEM", "SPELLS & ABILITIES", "PHRASE"])
 

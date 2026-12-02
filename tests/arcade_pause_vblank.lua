@@ -29,6 +29,8 @@ local CASES={
     {name='fresh-still',state='hub-fresh.mss',walk=0,pauses={40,80,150,190}},
     {name='clear-still',state='hub-all-clear.mss',walk=0,pauses={40,80}},
     {name='clear-scrolled',state='hub-all-clear.mss',walk=140,pauses={158,198}},
+    -- Select flips card -> spells -> card -> spells, then Start closes from the spells view.
+    {name='clear-views',state='hub-all-clear.mss',walk=0,pauses={40,200},selects={75,105,135}},
 }
 local SPELL_ATTR_NEXT=0x66FF
 local SPELL_ATTR_BUF=0x6710
@@ -71,6 +73,7 @@ emu.addEventCallback(function()
     local b={start=false,select=false,a=false,b=false,up=false,down=false,left=false,right=false}
     if case then
         b.start=pressing(age)
+        for _,p in ipairs(case.selects or {}) do if age==p then b.select=true end end
         b.right=age>=8 and age<8+case.walk
     end
     emu.setInput(b,0)

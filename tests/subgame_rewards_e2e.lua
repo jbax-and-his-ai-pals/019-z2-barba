@@ -6,11 +6,47 @@
 --      $074C==0, $DE==0, $6804==0, $4015==0, reward flag still 0).
 --   5. Enters all 5 active booths in Barba's Arcade, triggers each patched win hook, asserts >=25f melt-out,
 --      verifies ACTIVE_GAME_ID (1/3/4/6/8 -> 0) and RA_LAST_WIN_GAME ($6804 == gameId), unlocks all rewards,
---      and verifies pause menu & Gear Bar trophy (HAT).
+--      and verifies the Arcade pause: player card header, the spells view (all 5 spells with the game
+--      that gave each), Select back to the card, and Start closing it.
 dofile(TEST_DIR .. '/newgame.lua')
 local mem = emu.memType.nesMemory
 local function read(a) return emu.read(a, mem) end
 local function write(a, v) emu.write(a, v, mem) end
+local ppu = emu.memType.nesPpuMemory
+
+-- Tile at pause-box row/col (same origin math as BoxOrigin2).
+local function readBoxTile(row, col)
+    local sum = read(0x72C) + 0x28
+    local carry = (sum >= 256) and 1 or 0
+    local absCol = ((sum & 0xF0) >> 3) + col
+    local ntBase = (((read(0x72A) + carry) & 1) == 0) and 0x2000 or 0x2400
+    if absCol >= 32 then
+        absCol = absCol - 32
+        ntBase = (ntBase == 0x2000) and 0x2400 or 0x2000
+    end
+    return emu.read(ntBase + (6 + row) * 32 + absCol, ppu)
+end
+-- Arcade text tiles: A-Z $DA.., ' $35, ! $36, space $F4.
+local function boxText(row, col, len)
+    local out = {}
+    for i = 0, len - 1 do
+        local t = readBoxTile(row, col + i)
+        if t >= 0xDA and t <= 0xF3 then out[#out + 1] = string.char(t - 0xDA + 65)
+        elseif t == 0x35 then out[#out + 1] = "'"
+        elseif t == 0x36 then out[#out + 1] = '!'
+        elseif t == 0x34 then out[#out + 1] = '?'
+        elseif t == 0xF4 then out[#out + 1] = ' '
+        else out[#out + 1] = '#' end
+    end
+    return table.concat(out)
+end
+local spellRows = {
+    {name='DECOY ', game="FROM THERE'S BARBA!"},
+    {name='DOUBLE', game="FROM BARBA'S BEEF"},
+    {name='BARREL', game='FROM BARBA KONG'},
+    {name='LOCK  ', game="FROM BARBA'S HUNT"},
+    {name='LUCKY ', game='FROM WHEEL OF BARBA'},
+}
 
 local booths = {
     {id='waldo', slot=0, gameId=1, page=0, x=0x60, nmi=0xF8FB, rewardAddr=0x648B, expected=0x57, winPc=0xF941, bankR6=16},
@@ -143,7 +179,7 @@ emu.addEventCallback(function()
         else
             emu.setInput({b = (rf >= 240 and rf < 244)}, 0)
         end
-    elseif phase == 'cast_heavy_palace' or phase == 'card_verify' or phase == 'menu_verify' or phase == 'gear_verify' then
+    elseif phase == 'cast_heavy_palace' or phase == 'card_verify' then
         emu.setInput(currentInput, 0)
     else
         emu.setInput({}, 0)
@@ -351,7 +387,7 @@ emu.addEventCallback(function()
             finish()
         end
     elseif phase == 'card_verify' then
-        -- In Barba's Arcade, Start opens the player card; Select switches to spells and gear.
+        -- In Barba's Arcade, Start opens the player card; Select flips to the spells view and back.
         local dt = frame - phaseStart
         if dt >= 4 and dt < 7 then currentInput = {start = true} end
         if dt == 32 then
@@ -359,44 +395,35 @@ emu.addEventCallback(function()
                 string.format('Arcade pause opens the player card ($0524=%d $6697=%d room $%02X/%d/%d)',
                     read(0x0524), read(0x6697), read(0x561), read(0x707), read(0x56B)))
             check((read(0x6761) & 0xC0) == 0xC0, 'Player card snapshot: slot 0 found and cleared')
+            check(read(0x6781) == 0, 'Pause opens on the card view')
+            local top, head = boxText(0, 5, 16), boxText(2, 9, 11)
+            check(top == " BARBA'S ARCADE " and head == 'PLAYER CARD',
+                string.format('Card header reads [%s] [%s]', top, head))
         elseif dt >= 36 and dt < 39 then
             currentInput = {select = true}
         elseif dt == 70 then
-            check(read(0x0524) == 5 and read(0x6697) == 2, 'Select switches the card to the spell menu')
-            phase = 'menu_verify'
-            phaseStart = frame - 32   -- continue the spell menu checks from dt 32
-        end
-    elseif phase == 'menu_verify' then
-        local dt = frame - phaseStart
-        if dt >= 4 and dt < 7 then currentInput = {start = true} end
-        if dt == 32 then
-            check(read(0x0524) == 5, 'Pause menu opened to input state after all 5 wins')
-        elseif dt >= 36 and dt < 39 then
-            -- Hop from left column (Hyrule 0) to right column (Arcade 8: DECOY)
-            currentInput = {right = true}
-        elseif dt == 42 then
-            check(read(0x0749) == 8, string.format('Arcade slot 8 (DECOY) selectable (sel=%d)', read(0x0749)))
-        elseif dt >= 44 and dt < 68 then
-            -- Step down 4 times (10 DOUBLE, 11 BARREL, 13 LOCK, 15 LUCKY)
-            local step = dt - 44
-            if step % 6 < 3 and math.floor(step / 6) < 4 then
-                currentInput = {down = true}
+            check(read(0x0524) == 5 and read(0x6697) == 3 and read(0x6781) == 1,
+                string.format('Select flips to the spells view without the casting menu ($0524=%d $6697=%d view=%d)',
+                    read(0x0524), read(0x6697), read(0x6781)))
+            local top, bot = boxText(0, 5, 15), boxText(19, 4, 17)
+            check(top == ' ARCADE SPELLS ' and bot == ' SELECT FOR CARD ',
+                string.format('Spells view rails read [%s] [%s]', top, bot))
+            for k, sp in ipairs(spellRows) do
+                local row = 2 + (k - 1) * 3
+                local name, game = boxText(row, 2, 6), boxText(row + 1, 3, #sp.game)
+                check(name == sp.name and game == sp.game,
+                    string.format('Spells view %d: [%s] [%s]', k, name, game))
             end
-        elseif dt == 72 then
-            check(read(0x0749) == 15, string.format('Arcade slot 15 (LUCKY, Wheel) selectable (sel=%d)', read(0x0749)))
-        elseif dt >= 76 and dt < 79 then
-            -- Focus Gear Bar (HAT) and toggle HAT off then back on
+        elseif dt >= 74 and dt < 77 then
             currentInput = {select = true}
-        elseif dt >= 84 and dt < 87 then
-            currentInput = {a = true} -- unequip HAT ($80)
-        elseif dt >= 92 and dt < 95 then
-            currentInput = {a = true} -- re-equip HAT ($81)
-        elseif dt >= 100 and dt < 103 then
-            currentInput = {start = true} -- close menu
-        elseif dt == 135 then
-            check(read(0x0524) == 0, 'Pause menu closed cleanly')
-            check(read(0x648F) == 0x81,
-                string.format('Active Gear Bar trophy equipped ($648F=$%02X)', read(0x648F)))
+        elseif dt == 108 then
+            check(read(0x0524) == 5 and read(0x6697) == 3 and read(0x6781) == 0,
+                'Select flips back to the card')
+            check(boxText(2, 9, 11) == 'PLAYER CARD', 'Card view redrawn after the spells view')
+        elseif dt >= 120 and dt < 123 then
+            currentInput = {start = true}
+        elseif dt == 160 then
+            check(read(0x0524) == 0 and read(0x6697) == 0, 'Start closes the card')
             finish()
         end
     end

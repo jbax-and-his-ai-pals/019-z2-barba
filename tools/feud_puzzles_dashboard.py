@@ -57,7 +57,7 @@ def format_pattern_display(pat: str) -> str:
     """Convert a 5-bit Family Feud matcher pattern into clean board display text."""
     # Replace parenthesized alternations (A/B/...) with the first branch A
     s = _PAREN_ALT_RE.sub(lambda m: m.group(1).split("/")[0], pat)
-    s = s.replace("[", "").replace("]", "").replace("+", " ")
+    s = s.replace("[", "").replace("]", "").replace("*", "").replace("+", " ")
     s = re.sub(r"\s+", " ", s).strip().upper()
     return s
 

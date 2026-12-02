@@ -4,15 +4,23 @@
 ; SpellEmitAttrRow2 masks its attributes (CardAttr9 turns the stamp blue) and
 ; the restore path puts the room back.
 ;
-; Box layout (rows 0..19, cols 0..25):
-;   0          top rail
+; Card view (CARD_VIEW = 0), rows 0..19, cols 0..25:
+;   0          top rail, labeled BARBA'S ARCADE
 ;   2..7       stamp frame at cols 2..7 (Barba's bust is five sprites, CardBust9)
-;   3, 5, 6    save file name, FOUND n/N, CLEARED n/N (col 9); 7 = PAGE p/P
+;   2, 3       PLAYER CARD, save file name (col 9)
+;   5, 6       FOUND n/N, CLEARED n/N (col 9); 7 = PAGE p/P
 ;   8          divider rail
 ;   9..18      CARD_PER_PAGE games x 2 rows: title + CLEAR, town + reward spell
 ;   19         bottom rail, labeled SELECT FOR SPELLS
 ; Left/Right turns the page when there are more than CARD_PER_PAGE portal slots.
-; Select switches to the 2-column spell and gear menu (SPELL_MENU_ACTIVE = 2).
+;
+; Spells view (CARD_VIEW = 1): the five active Arcade spells, each on two rows
+; (2+3k, 3+3k): the spell name, then FROM <game> once earned, BEAT <game> while
+; the game is found but not cleared. Row 17 says spells are cast outside the
+; Arcade. The bottom rail reads SELECT FOR CARD.
+;
+; Select flips between the two views. The pause never reaches the casting menu
+; here: SPELL_MENU_ACTIVE stays 3 until Start closes it.
 ;
 ; The card code lives in its own PRG bank 9 (CARD_BANK). Bank 8's portal tables
 ; are not visible from there, so CardSnap8 copies what the card needs into WRAM
@@ -27,8 +35,10 @@ CARD_GAME_ROW = 9
 CARD_COUNT    = $6760   ; PortalCount
 CARD_SLOT_ID  = $6761   ; 16 bytes: game_id | $40 found | $80 cleared
 CARD_SLOT_SUB = $6771   ; 16 bytes: HyruleTblSub (town 0..7)
+CARD_VIEW     = $6781   ; 0 = player card, 1 = spells view (zeroed by CardSnap8)
 CARD_FOUND    = $40
 CARD_CLEARED  = $80
+CARD_SPELLS   = 5       ; active Arcade spells (CardSpGame)
 
 .segment "PORTAL_BANK"
 
@@ -53,19 +63,25 @@ CardSnap8:
     sta CARD_SLOT_ID,x
     jmp @slot
 @done:
+    lda #$00
+    sta CARD_VIEW           ; every pause opens on the card
     jmp $FFC5
 
 .segment "CARD_BANK"
 
 ; Build box row $03 (0..19) into SPELL_ROW_BUF0. Keeps $06/$07 (BoxOrigin2).
 CardRow9:
-    lda #$F4
-    ldy #$CC
     ldx $03
     beq @rail
-    cpx #$08
-    beq @rail
     cpx #$13
+    beq @rail
+    cpx #$08
+    bne @blank
+    lda CARD_VIEW           ; the divider rail is the card view's only
+    beq @rail
+@blank:
+    lda #$F4
+    ldy #$CC
     bne @fill
 @rail:
     lda #$CB
@@ -77,11 +93,19 @@ CardRow9:
     bne :-
     sty SPELL_ROW_BUF0
     sty SPELL_ROW_BUF0+25
-    lda $03
-    cmp #$13
+    lda CARD_VIEW
+    beq :+
+    jmp SpellsRow9
+:   lda $03
+    bne :+
+    ldx #$05                ; label on the top rail
+    ldy #(CardStrArcade - CardStrings)
+    bne @rail_text
+:   cmp #$13
     bne :+
     ldx #$04                ; label on the bottom rail
     ldy #(CardStrSelect - CardStrings)
+@rail_text:
     jsr CardText9
     jmp CardRowDone9
 :   cmp #CARD_GAME_ROW
@@ -122,6 +146,12 @@ CardRow9:
     bcc :-
     bcs CardRowDone9
 @not_name:
+    cmp #$02
+    bne @not_head
+    ldy #(CardStrPlayer - CardStrings)
+    jsr CardText9
+    jmp CardRowDone9
+@not_head:
     cmp #$05
     bne @not_found
     ldy #(CardStrFound - CardStrings)
@@ -261,6 +291,114 @@ CardGameRow9:
     bcc :--
     jmp CardRowDone9
 
+; Spells view row $03 (rails and borders are already in SPELL_ROW_BUF0).
+SpellsRow9:
+    lda $03
+    bne @not_top
+    ldx #$05
+    ldy #(CardStrSpells - CardStrings)
+    bne @text
+@not_top:
+    cmp #$13
+    bne @not_bottom
+    ldx #$04
+    ldy #(CardStrSelCard - CardStrings)
+    bne @text
+@not_bottom:
+    cmp #$11
+    bne @not_hint
+    ldx #$02
+    ldy #(CardStrHint - CardStrings)
+@text:
+    jsr CardText9
+@done:
+    jmp CardRowDone9
+@not_hint:
+    sec
+    sbc #$02
+    bcc @done
+    ldx #$FF
+:   inx                     ; X = spell k = (row - 2) / 3
+    sbc #$03
+    bcs :-
+    adc #$03                ; C=0: A = line within the entry (0..2)
+    cpx #CARD_SPELLS
+    bcs @done
+    cmp #$02
+    beq @done
+    sta $02                 ; 0 = name, 1 = game
+    stx $04
+    lda CardSpGame,x
+    sta $00                 ; game_id
+    ; $01 = found/cleared bits of every portal slot holding this game
+    lda #$00
+    sta $01
+    ldy CARD_COUNT
+@slot:
+    dey
+    bmi @state
+    lda CARD_SLOT_ID,y
+    and #$0F
+    cmp $00
+    bne @slot
+    lda CARD_SLOT_ID,y
+    and #(CARD_FOUND | CARD_CLEARED)
+    ora $01
+    sta $01
+    bne @slot
+@state:
+    lda $02
+    bne @game
+    ; Name row: the spell once earned (the cleared bit is the reward flag), else ??????
+    ldx #$06
+    lda #$34                ; '?'
+    bit $01
+    bpl @unknown
+    lda $04
+    asl
+    sta $05
+    asl
+    adc $05                 ; k * 6
+    tay
+    ldx #$00
+:   lda CardSpName,y
+    sta SPELL_ROW_BUF0+2,x
+    iny
+    inx
+    cpx #$06
+    bcc :-
+    bcs @done
+@unknown:
+:   sta SPELL_ROW_BUF0+1,x
+    dex
+    bne :-
+    beq @done
+@game:
+    ; Game row: FROM <title> once earned, BEAT <title> while only found
+    ldx #$03
+    ldy #(CardStrFrom - CardStrings)
+    lda $01
+    bmi :+
+    and #CARD_FOUND
+    beq @done
+    ldy #(CardStrClearIt - CardStrings)
+:   jsr CardText9
+    lda $00
+    asl
+    asl
+    asl
+    asl
+    tay
+    lda #$10
+    sta $05
+:   lda CardTitles-16,y     ; game_id 1..10
+    sta SPELL_ROW_BUF0,x
+    iny
+    inx
+    dec $05
+    bne :-
+    jmp CardRowDone9
+
 ; Copy $FF-terminated CardStrings+Y to SPELL_ROW_BUF0,X. Advances X.
 CardText9:
     lda CardStrings,y
@@ -325,8 +463,8 @@ CardPages9:
     tya
     rts
 
-; Pause input on the card: Start closes, Select switches to the spell and gear
-; menu, Left/Right turns the page.
+; Pause input on the card: Start closes, Select flips between the card and the
+; spells view, Left/Right turns the card's page.
 CardInput9:
     lda $0744
     eor #$FF
@@ -340,12 +478,15 @@ CardInput9:
     lda $00
     and #$20
     beq @no_select
-    dec SPELL_MENU_ACTIVE   ; 3 -> 2: the 2-column spell menu
+    lda CARD_VIEW
+    eor #$01
+    sta CARD_VIEW
     lda #$00
-    sta SPELL_GEAR_SEL      ; was CARD_PAGE
-    sta $0525               ; redraw every row (attributes back to palette 0)
+    sta $0525               ; redraw every row (CardAttr9 sets the stamp palette)
     beq @redraw
 @no_select:
+    lda CARD_VIEW
+    bne @ret                ; the spells view has one page
     lda $00
     and #$03
     beq @ret
@@ -381,6 +522,8 @@ CardInput9:
 ; Draw-mode attribute byte $0D for attr col X: the stamp's metatiles (box
 ; metatile cols/rows 1..3) use palette 2 (white, red, blue). Keeps X and Y.
 CardAttr9:
+    lda CARD_VIEW
+    bne @ret                ; spells view: palette 0 throughout
     cpx #$03
     bcs @ret
     lda $0525
@@ -418,6 +561,8 @@ CardBust9:
     dex
     dex
     bne :-
+    lda CARD_VIEW
+    bne @ret                ; spells view: no portrait
     lda $0524
     cmp #$05
     beq @show
@@ -477,6 +622,20 @@ CardStrPage:    ArcadeScrollText "PAGE "
     .byte $FF
 CardStrSelect:  ArcadeScrollText " SELECT FOR SPELLS "
     .byte $FF
+CardStrArcade:  ArcadeScrollText " BARBA'S ARCADE "
+    .byte $FF
+CardStrPlayer:  ArcadeScrollText "PLAYER CARD"
+    .byte $FF
+CardStrSpells:  ArcadeScrollText " ARCADE SPELLS "
+    .byte $FF
+CardStrSelCard: ArcadeScrollText " SELECT FOR CARD "
+    .byte $FF
+CardStrHint:    ArcadeScrollText "CAST OUTSIDE THE ARCADE"
+    .byte $FF
+CardStrFrom:    ArcadeScrollText "FROM "
+    .byte $FF
+CardStrClearIt: ArcadeScrollText "BEAT "
+    .byte $FF
 CardTown0: ArcadeScrollText "RAURU"
     .byte $FF
 CardTown1: ArcadeScrollText "RUTO"
@@ -499,6 +658,11 @@ CardTownOff:
     .byte CardTown3 - CardStrings, CardTown4 - CardStrings, CardTown5 - CardStrings
     .byte CardTown6 - CardStrings, CardTown7 - CardStrings
 CardStrClear: ArcadeScrollText "CLEAR"
+
+; Spells view: the active Arcade spells and the game_id that awards each.
+CardSpGame: .byte 1, 3, 4, 6, 8
+CardSpName: ArcadeFixedLine "DECOY DOUBLEBARRELLOCK  LUCKY ", 30
+.assert CardSpName - CardSpGame = CARD_SPELLS, error, "CardSpGame needs CARD_SPELLS entries"
 
 ; Title by game_id 1..10 (PortalTblGameId), 16 tiles each.
 CardTitles:

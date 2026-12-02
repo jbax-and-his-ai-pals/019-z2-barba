@@ -94,6 +94,11 @@ def _swap_12(rows: list[str]) -> list[str]:
     return [r.translate(tbl) for r in rows]
 
 
+def _swap_23(rows: list[str]) -> list[str]:
+    """Swap design colors 2 and 3 (the two bulb colors) for the marquee chase frame."""
+    return ["".join({"2": "3", "3": "2"}.get(c, c) for c in r) for r in rows]
+
+
 def _flip_x(rows: list[str]) -> list[str]:
     return [r[::-1] for r in rows]
 
@@ -233,7 +238,17 @@ def compile_arcade_booth_art(
                 r_cols.append(alloc_rug_tile(_extract_grid_tile(rgrid, tx, ty)))
         rug_rows.append(r_cols)
 
+    # Status-bar marquee rails (game 1's design): phase 0 = HTop/HBot, phase 1 = bulb colors swapped.
+    hud_mid = BOOTH_DESIGNS[0]["marquee"]
+    top, bot = marquee_rows[0][4], marquee_rows[0][5]
+    if hud_mid == "current_marquee":
+        hud_rails = [[top, top], [bot, bot]]
+    else:
+        rail = _swap_23(marquees[hud_mid]["h_rail"])
+        hud_rails = [[top, alloc_tile(rail)], [bot, alloc_tile(_flip_y(rail))]]
+
     return bytes(chr_buf[:2048]), bytes(chr_buf[2048:]), bytes(rug_r0_buf), {
+        "hud_rails": hud_rails,
         "marquees": marquee_rows,
         "doors": door_rows,
         "rugs": rug_rows,
@@ -254,6 +269,11 @@ def write_arcade_booths_inc(tables: dict[str, Any], out_path: Path | None = None
     ]
     for idx, row in enumerate(tables["marquees"]):
         lines.append(f"    .byte {', '.join(f'${b:02X}' for b in row)} ; game {idx + 1}")
+    lines.append("")
+    lines.append("ArcadeHudRailTop: ; status-bar marquee top rail, bulb phases 0/1")
+    lines.append(f"    .byte {', '.join(f'${b:02X}' for b in tables['hud_rails'][0])}")
+    lines.append("ArcadeHudRailBot: ; status-bar marquee bottom rail, bulb phases 0/1")
+    lines.append(f"    .byte {', '.join(f'${b:02X}' for b in tables['hud_rails'][1])}")
     lines.append("")
     lines.append("ArcadeDoorTbl: ; 10 games x 12 bytes: col0 (rows 0..5), col1 (rows 0..5)")
     for idx, row in enumerate(tables["doors"]):

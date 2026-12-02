@@ -25,7 +25,7 @@ class WheelBarbaTests(unittest.TestCase):
 
     def test_puzzles_and_categories_valid(self) -> None:
         self.assertEqual(len(wheel_puzzles.WHEEL_BARBA_CATEGORIES), 12)
-        self.assertEqual(len(wheel_puzzles.WHEEL_BARBA_PUZZLES), 98)
+        self.assertEqual(len(wheel_puzzles.WHEEL_BARBA_PUZZLES), 97)
         for cat_id, lines in wheel_puzzles.WHEEL_BARBA_PUZZLES:
             self.assertIn(cat_id, {0, 1, 2, 3, 4, 7})
             self.assertTrue(1 <= len(lines) <= 4)
