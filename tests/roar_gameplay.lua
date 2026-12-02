@@ -8,7 +8,7 @@ local rate,length,activeCase=nil,nil,false
 local pulseValue=nil
 local ready=false
 local function roarLength()
- local file=assert(io.open(OUTPUT_DIR..'/sample-roar-params.inc','r'))
+ local file=assert(io.open(((ROM_DIR and io.open(ROM_DIR..'/sample-roar-params.inc','r') and ROM_DIR) or OUTPUT_DIR)..'/sample-roar-params.inc','r'))
  local text=file:read('*a');file:close()
  return tonumber(assert(text:match('ROAR_LENGTH%s*=%s*(%d+)')))
 end

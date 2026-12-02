@@ -1026,22 +1026,95 @@
     }
 
     /* Wheel of Barba Puzzles (Local Only) */
-    .wp-grid {
-      display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
-      gap: 14px; margin-top: 12px;
+    .wp-cat-bar {
+      display: flex; flex-wrap: wrap; gap: 7px; align-items: center;
     }
+    .wp-cat-chip {
+      display: inline-flex; align-items: center; gap: 7px;
+      padding: 5px 11px; border-radius: 999px;
+      font-size: 0.78rem; font-weight: 600;
+      background: #111520; border: 1px solid var(--border); color: var(--muted);
+      cursor: pointer; transition: border-color 0.15s, background 0.15s, color 0.15s;
+    }
+    .wp-cat-chip:hover { border-color: var(--wp-accent, var(--gold)); color: var(--text); }
+    .wp-cat-chip.is-active {
+      background: rgba(255, 255, 255, 0.06);
+      border-color: var(--wp-accent, var(--gold));
+      color: var(--text);
+      box-shadow: 0 0 0 1px color-mix(in srgb, var(--wp-accent, var(--gold)) 35%, transparent);
+    }
+    .wp-cat-dot {
+      width: 8px; height: 8px; border-radius: 999px;
+      background: var(--wp-accent, var(--gold)); flex-shrink: 0;
+    }
+    .wp-cat-count {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.72rem; color: var(--muted);
+    }
+    .wp-cat-note-badge {
+      font-size: 0.68rem; font-weight: 700; padding: 1px 6px; border-radius: 999px;
+      background: rgba(245, 184, 65, 0.16); color: var(--gold);
+      border: 1px solid rgba(245, 184, 65, 0.45);
+    }
+    .wp-groups {
+      display: flex; flex-direction: column; gap: 18px; margin-top: 14px;
+    }
+    .wp-group {
+      background: rgba(22, 26, 35, 0.72);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--wp-accent, var(--gold));
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    .wp-group-head {
+      list-style: none;
+      display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
+      padding: 12px 16px;
+      background: linear-gradient(90deg, rgba(255, 255, 255, 0.03), transparent);
+      border-bottom: 1px solid transparent;
+      cursor: pointer; user-select: none;
+    }
+    .wp-group[open] .wp-group-head { border-bottom-color: var(--border); }
+    .wp-group-head::-webkit-details-marker { display: none; }
+    .wp-group-title-wrap {
+      display: flex; align-items: center; gap: 9px; flex-wrap: wrap;
+    }
+    .wp-group-title {
+      font-size: 0.96rem; font-weight: 700; letter-spacing: 0.03em; color: var(--text);
+    }
+    .wp-group-meta {
+      display: flex; align-items: center; gap: 7px; flex-wrap: wrap;
+    }
+    .wp-chevron {
+      display: inline-block; font-size: 0.78rem; color: var(--muted);
+      transition: transform 0.15s ease;
+    }
+    .wp-group[open] .wp-chevron { transform: rotate(90deg); }
+    .wp-group-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+      gap: 14px; padding: 14px;
+    }
+    .cat-place { --wp-accent: var(--cyan); }
+    .cat-boss { --wp-accent: var(--ember); }
+    .cat-enemy { --wp-accent: var(--amber); }
+    .cat-item { --wp-accent: var(--green); }
+    .cat-spells-abilities { --wp-accent: var(--local-accent); }
+    .cat-phrase { --wp-accent: var(--gold); }
     .wp-card {
       background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
-      padding: 14px; display: flex; flex-direction: column; gap: 10px;
-      border-top: 3px solid var(--gold);
-      content-visibility: auto; contain-intrinsic-size: auto 240px;
+      padding: 13px; display: flex; flex-direction: column; gap: 10px;
+      border-top: 3px solid var(--wp-accent, var(--gold));
+      transition: border-color 0.15s, transform 0.12s, box-shadow 0.15s;
+      content-visibility: auto; contain-intrinsic-size: auto 275px;
     }
-    .wp-card.cat-place { border-top-color: var(--cyan); }
-    .wp-card.cat-boss { border-top-color: var(--ember); }
-    .wp-card.cat-enemy { border-top-color: var(--amber); }
-    .wp-card.cat-item { border-top-color: var(--green); }
-    .wp-card.cat-spells-abilities { border-top-color: var(--local-accent); }
-    .wp-card.cat-phrase { border-top-color: var(--gold); }
+    .wp-card:hover {
+      border-color: color-mix(in srgb, var(--wp-accent, var(--gold)) 55%, var(--border));
+      transform: translateY(-1px);
+    }
+    .wp-card.has-note {
+      border-color: rgba(245, 184, 65, 0.55);
+      box-shadow: 0 0 0 1px rgba(245, 184, 65, 0.18);
+    }
     .wp-card-head {
       display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
     }
@@ -1049,13 +1122,25 @@
     .wp-cat-pill {
       font-size: 0.71rem; font-weight: 700; padding: 2px 8px; border-radius: 999px;
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      background: var(--panel-alt); border: 1px solid var(--border); color: var(--text);
+      background: color-mix(in srgb, var(--wp-accent, var(--gold)) 14%, var(--panel-alt));
+      border: 1px solid color-mix(in srgb, var(--wp-accent, var(--gold)) 42%, var(--border));
+      color: var(--wp-accent, var(--text));
+    }
+    .wp-noted-pill {
+      font-size: 0.68rem; font-weight: 700; padding: 2px 7px; border-radius: 999px;
+      background: rgba(245, 184, 65, 0.16); color: var(--gold);
+      border: 1px solid rgba(245, 184, 65, 0.45);
     }
     .wp-board {
-      background: #0a1f1a; border: 2px solid #2b6e57; border-radius: 8px;
-      padding: 8px; display: flex; flex-direction: column; gap: 4px;
+      background: linear-gradient(180deg, #0d2c23 0%, #081c16 100%);
+      border: 2px solid #2e7d63;
+      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.45), 0 1px 0 rgba(255, 255, 255, 0.05);
+      border-radius: 8px;
+      padding: 8px; display: flex; flex-direction: column; justify-content: center; gap: 4px;
+      min-height: 76px;
     }
-    .wp-card.is-clickable { cursor: pointer; }
+    .wp-board.is-clickable { cursor: pointer; }
+    .wp-board.is-clickable:hover { outline: 2px solid rgba(245, 184, 65, 0.45); outline-offset: 1px; }
     .wp-row {
       display: grid; grid-template-columns: repeat(12, 1fr); gap: 3px;
     }
@@ -1065,10 +1150,35 @@
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
       font-weight: 800; font-size: 0.78rem; line-height: 1; user-select: none;
     }
-    .wp-tile.is-blank { background: #12382c; border: 1px solid #1d5242; }
-    .wp-tile.is-letter { background: #f4f6fb; color: #0e1015; border: 1px solid #cfd6e4; }
-    .wp-tile.is-punct { background: #dbe3f0; color: #0e1015; border: 1px solid #b8c4d9; }
-    .wp-tile.is-masked { background: #dce4f2; color: transparent; border: 1px solid #9db0cf; }
+    .wp-tile.is-blank { background: #11362b; border: 1px solid #1c5241; }
+    .wp-tile.is-letter {
+      background: #f7f9fc; color: #0e1015; border: 1px solid #cfd6e4;
+      box-shadow: inset 0 -2px 0 #c5cedd;
+    }
+    .wp-tile.is-punct {
+      background: #dce4f2; color: #0e1015; border: 1px solid #b8c4d9;
+      box-shadow: inset 0 -2px 0 #b3bfd4;
+    }
+    .wp-tile.is-masked {
+      background: #d2dceb; color: transparent; border: 1px solid #96aac9;
+      box-shadow: inset 0 -2px 0 #aebfd9;
+    }
+    .wp-note-wrap { display: flex; flex-direction: column; gap: 4px; }
+    .wp-note {
+      width: 100%; box-sizing: border-box;
+      font-family: inherit; font-size: 0.8rem; line-height: 1.4;
+      color: var(--text); background: #0d1017;
+      border: 1px solid var(--border); border-radius: 8px;
+      padding: 7px 9px; resize: vertical;
+      field-sizing: content; min-height: 2.6rem;
+    }
+    .wp-note::placeholder { color: #6f7a91; }
+    .wp-note:focus {
+      border-color: var(--gold);
+      outline: 2px solid rgba(245, 184, 65, 0.25);
+      outline-offset: 0;
+    }
+    .wp-card.has-note .wp-note { border-color: rgba(245, 184, 65, 0.45); }
 
     /* Arcade Marquee Strings (Local Only) */
     .am-ticker-box {
@@ -2046,6 +2156,7 @@
           Local Only — Not Published on GitHub Pages
           <span class="local-sub">All Zelda II &amp; Barba Universe puzzles (shared across Main Rounds and the Bonus/Final Round) read live from <code>tools/wheel_puzzles.py</code> (Bank 2 <code>$8FDF..$DAE0</code>, 19,200-byte pool).</span>
         </div>
+        <div class="wp-cat-bar" id="wp-cat-bar" role="group" aria-label="Filter by category"></div>
         <div class="row">
           <label for="wp-cat" style="min-width:62px;">Category</label>
           <select id="wp-cat">
@@ -2067,21 +2178,28 @@
             <option value="alpha">Alphabetical</option>
           </select>
           <label for="wp-search" style="min-width:52px;">Search</label>
-          <input id="wp-search" placeholder="Search puzzles, categories..." style="min-width:200px;flex:1;">
+          <input id="wp-search" placeholder="Search puzzles, categories, notes..." style="min-width:200px;flex:1;">
         </div>
         <div class="row">
           <label style="display:inline-flex;align-items:center;gap:6px;min-width:auto;cursor:pointer;">
-            <input id="wp-mask" type="checkbox"> Mask Letters (click card to reveal)
+            <input id="wp-mask" type="checkbox"> Mask Letters (click board to reveal)
           </label>
+          <label style="display:inline-flex;align-items:center;gap:6px;min-width:auto;cursor:pointer;">
+            <input id="wp-only-noted" type="checkbox"> Has Notes Only
+          </label>
+          <button id="wp-expand-all" type="button">Expand All</button>
+          <button id="wp-collapse-all" type="button">Collapse All</button>
           <div style="margin-left:auto;display:flex;gap:8px;flex-wrap:wrap;">
-            <button id="wp-copy-md" type="button">Copy Markdown</button>
-            <button id="wp-copy-json" class="primary" type="button">Copy JSON</button>
+            <button id="wp-copy-feedback" class="primary" type="button">Copy Feedback (MD)</button>
+            <button id="wp-copy-md" type="button">Copy All MD</button>
+            <button id="wp-copy-json" type="button">Copy JSON</button>
+            <button id="wp-clear-notes" type="button">Clear Notes</button>
           </div>
         </div>
         <div class="stats" id="wp-stats"></div>
         <div class="toast" id="wp-toast" role="status" aria-live="polite"></div>
       </section>
-      <main class="wp-grid" id="wp-grid"></main>
+      <main class="wp-groups" id="wp-grid"></main>
     </div>
 
     <div id="view-arcademarquee" class="hidden">

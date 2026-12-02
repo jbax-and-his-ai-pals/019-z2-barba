@@ -2,7 +2,7 @@
 
 python tools/busy_rooms.py                       # default busy set, 500 frames each
 python tools/busy_rooms.py --sets palaces,movement,world --frames 800
-python tools/busy_rooms.py --states movement/p2-floor,palaces/p5-before-boss
+python tools/busy_rooms.py --states busy/p2-crowded-floor,palaces/p5-before-boss
 
 Needs a test pack for the current build (python tools/create_test_pack.py --set <name>);
 an older pack can be used with --pack <sha12> (RAM layout permitting). Writes
@@ -17,7 +17,7 @@ from pathlib import Path
 from emulator_test import run
 
 ROOT = Path(__file__).resolve().parents[1]
-DEFAULT = ['movement/p2-floor', 'palaces/p5-before-boss', 'world/old-kasuto',
+DEFAULT = ['busy/p2-crowded-floor', 'palaces/p5-before-boss', 'world/old-kasuto',
            'world/new-kasuto', 'world/rauru', 'palaces/p1-before-boss']
 
 def main() -> int:

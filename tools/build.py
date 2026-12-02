@@ -2881,11 +2881,14 @@ def build(source_path: Path, output: Path, title_roar_wav: Path | None = ROOT/'a
         portal_bank_buf = bytearray(portal_bank_raw.ljust(16384, b'\xFF'))
         portal_pool.patch_portal_tables(portal_bank_buf, labels, assignments, lambda _bank, addr: addr - 0x8000)
         portal_pool.write_portal_manifest(output / 'portal-manifest.json', assignments)
+        # PRG Bank 9: Barba's Arcade player card (src/player_card.inc).
+        card_bank_raw = (output / 'barba-card-bank.bin').read_bytes()
         target = pack_waldo.pack_combined(target, labels['BarbaWaldoRestore6'], waldo_bytes,
                                           alternate_laugh_data,
                                           extra_ids=[a.subgame.id for a in assignments],
                                           roms_dir=ROOT / 'roms',
-                                          portal_bank=bytes(portal_bank_buf))
+                                          portal_bank=bytes(portal_bank_buf),
+                                          card_bank=card_bank_raw)
         prg_16k = ((target[9] & 0x0F) << 8) | target[4]
         chr_base = CHR_OFFSET + prg_16k * 16384 - 128 * 1024
     else:

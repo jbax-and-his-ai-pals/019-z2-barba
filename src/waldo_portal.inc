@@ -165,7 +165,14 @@ SceneTail8:
     lda $074C
     cmp #$02
     beq :+
-    lda #$06
+    lda SPELL_MENU_ACTIVE
+    cmp #$03                  ; Barba's Arcade player card
+    bne @ret
+    lda #>(CardBust9-1)       ; returns to our bank-6 caller
+    pha
+    lda #<(CardBust9-1)
+    pha
+    lda #CARD_BANK_NUM
     jmp $FFCC
 :
     lda DRAW_FRAME

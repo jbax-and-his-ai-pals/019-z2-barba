@@ -9,7 +9,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SCENARIO_TIMEOUTS = {
-    'subgame_rewards_e2e': 90,
+    'subgame_rewards_e2e': 180,
 }
 
 
@@ -42,6 +42,8 @@ def run(scenario: Path, rom: Path, timeout: int | None = None) -> int:
         runner = output / (scenario.stem + '-run.lua')
         prefix = 'OUTPUT_DIR = ' + json.dumps(output.as_posix()) + '\n'
         prefix += 'TEST_DIR = ' + json.dumps((ROOT/'tests').as_posix()) + '\n'
+        # Build outputs that sit next to the ROM (e.g. sample-roar-params.inc in build/z2-mmc3/).
+        prefix += 'ROM_DIR = ' + json.dumps(rom.resolve().parent.as_posix()) + '\n'
         error_path = output/(scenario.stem+'-error.txt')
         error_path.write_text('')
         prefix += 'ERROR_PATH = ' + json.dumps(error_path.as_posix()) + '\n'

@@ -2,7 +2,8 @@
 --   1. Verifies RA Telemetry Header ($6800-$6802), ACTIVE_GAME_ID=0, and initial discovery ($6806=$01, $6807=$00).
 --   2. Verifies undiscovered Booth 2 (feud) in Rauru's Arcade ($1C) shows "OUT OF ORDER!" and does not launch.
 --   3. Visits all 4 remaining active Hyrule discovery spots and verifies full discovery bitmask ($6806=$AD, $6807=$00).
---   4. Tests feud Start+Select negative case (silent clean return: $074C==0, $DE==0, $6804==0, $4015==0, $63B2==0).
+--   4. Tests the in-portal Start+Select negative case for feud, dk, duck and wheel (silent clean return:
+--      $074C==0, $DE==0, $6804==0, $4015==0, reward flag still 0).
 --   5. Enters all 5 active booths in Barba's Arcade, triggers each patched win hook, asserts >=25f melt-out,
 --      verifies ACTIVE_GAME_ID (1/3/4/6/8 -> 0) and RA_LAST_WIN_GAME ($6804 == gameId), unlocks all rewards,
 --      and verifies pause menu & Gear Bar trophy (HAT).
@@ -47,6 +48,8 @@ local phase = 'boot'
 local phaseStart = 0
 local lockedTest = true
 local negTest = false
+local negList = {2, 3, 4, 5} -- feud, dk, duck, wheel (Waldo's return is in tests/subgames/waldo_*)
+local negIdx = 1
 local idx = 1
 local discIdx = 1
 local winTriggerPending = false
@@ -56,7 +59,8 @@ local last4011 = 0xFF
 local unlocked = {}
 
 local function activeBooth()
-    if lockedTest or negTest then return booths[2] end
+    if lockedTest then return booths[2] end
+    if negTest then return booths[negList[negIdx]] end
     return booths[idx]
 end
 
@@ -139,7 +143,7 @@ emu.addEventCallback(function()
         else
             emu.setInput({b = (rf >= 240 and rf < 244)}, 0)
         end
-    elseif phase == 'cast_heavy_palace' or phase == 'menu_verify' or phase == 'gear_verify' then
+    elseif phase == 'cast_heavy_palace' or phase == 'card_verify' or phase == 'menu_verify' or phase == 'gear_verify' then
         emu.setInput(currentInput, 0)
     else
         emu.setInput({}, 0)
@@ -264,12 +268,12 @@ emu.addEventCallback(function()
         local nmi = read(0xFFFA) + read(0xFFFB) * 256
         if gf > 80 and nmi == 0xC07B then
             check((read(0x4015) & 0x1F) == 0 and last4011 == 0,
-                string.format('feud negative clean APU mute ($4015=%02X $4011=%02X)', read(0x4015), last4011))
+                string.format(activeBooth().id .. ' negative clean APU mute ($4015=%02X $4011=%02X)', read(0x4015), last4011))
             phase = 'return'
             phaseStart = frame
         elseif gf > 650 then
             local st = emu.getState()
-            check(false, string.format('feud negative Start+Select timed out (pc=%04X nmi=%04X 2D=%02X 7FFF=%02X 7FFA=%02X)',
+            check(false, string.format(activeBooth().id .. ' negative Start+Select timed out (pc=%04X nmi=%04X 2D=%02X 7FFF=%02X 7FFA=%02X)',
                 st['cpu.pc'], nmi, read(0x2D), read(0x7FFF), read(0x7FFA)))
             finish()
         end
@@ -307,10 +311,14 @@ emu.addEventCallback(function()
             and read(0x74C) == 0 and read(0xDE) == 0 then
             check(read(0x6803) == 0, string.format('%s: ACTIVE_GAME_ID restored to 0 (got %d)', b.id, read(0x6803)))
             if negTest then
-                check(read(0x6804) == 0, string.format('feud Start+Select left $6804=0 (got %d)', read(0x6804)))
-                check(read(0x63B2) == 0, string.format('feud Start+Select left $63B2=0 (got $%02X)', read(0x63B2)))
-                negTest = false
-                idx = 1
+                check(read(0x6804) == 0, string.format('%s Start+Select left $6804=0 (got %d)', b.id, read(0x6804)))
+                check(read(b.rewardAddr) == 0, string.format('%s Start+Select left $%04X=0 (got $%02X)',
+                    b.id, b.rewardAddr, read(b.rewardAddr)))
+                negIdx = negIdx + 1
+                if negIdx > #negList then
+                    negTest = false
+                    idx = 1
+                end
                 phase = 'walk_booth'
                 phaseStart = frame
             else
@@ -334,13 +342,29 @@ emu.addEventCallback(function()
                     write(0x0773, 0xFF)
                     write(0x0778, 8)
                     write(0x0749, 0)
-                    phase = 'menu_verify'
+                    phase = 'card_verify'
                     phaseStart = frame
                 end
             end
         elseif rf > 360 then
             check(false, b.id .. ': return dialogue did not clear')
             finish()
+        end
+    elseif phase == 'card_verify' then
+        -- In Barba's Arcade, Start opens the player card; Select switches to spells and gear.
+        local dt = frame - phaseStart
+        if dt >= 4 and dt < 7 then currentInput = {start = true} end
+        if dt == 32 then
+            check(read(0x0524) == 5 and read(0x6697) == 3,
+                string.format('Arcade pause opens the player card ($0524=%d $6697=%d room $%02X/%d/%d)',
+                    read(0x0524), read(0x6697), read(0x561), read(0x707), read(0x56B)))
+            check((read(0x6761) & 0xC0) == 0xC0, 'Player card snapshot: slot 0 found and cleared')
+        elseif dt >= 36 and dt < 39 then
+            currentInput = {select = true}
+        elseif dt == 70 then
+            check(read(0x0524) == 5 and read(0x6697) == 2, 'Select switches the card to the spell menu')
+            phase = 'menu_verify'
+            phaseStart = frame - 32   -- continue the spell menu checks from dt 32
         end
     elseif phase == 'menu_verify' then
         local dt = frame - phaseStart

@@ -185,7 +185,8 @@ def pack_combined(barba: bytes, restore_addr: int, waldo: bytes,
                   f13: bytes | None = None,
                   extra_ids: list[str] | None = None,
                   roms_dir: Path | None = None,
-                  portal_bank: bytes | None = None) -> bytes:
+                  portal_bank: bytes | None = None,
+                  card_bank: bytes | None = None) -> bytes:
     """Combine a waldo_portal-enabled Barba ROM and modded Waldo ROM into Mapper 176."""
     assert waldo[:4] == b'NES\x1a' and waldo[4] in (8, 16) and waldo[5] in (0x10, 0x20)
     w_prg_size = waldo[4] * 16384
@@ -281,6 +282,11 @@ def pack_combined(barba: bytes, restore_addr: int, waldo: bytes,
     if portal_bank is not None:
         assert len(portal_bank) <= 16 * 1024
         prg512[128 * 1024 : 128 * 1024 + len(portal_bank)] = portal_bank
+    if card_bank is not None:
+        # PRG Bank 9 (144..160 KB): Barba's Arcade player card (CARD_BANK).
+        assert len(card_bank) <= 16 * 1024
+        assert all(x == 0xFF for x in prg512[144 * 1024 : 160 * 1024])
+        prg512[144 * 1024 : 144 * 1024 + len(card_bank)] = card_bank
     prg512[240 * 1024 : 256 * 1024] = b_prg[112 * 1024 : 128 * 1024]
     if alternate_laugh_data is not None:
         assert len(alternate_laugh_data) == SAMPLE_CAPACITY

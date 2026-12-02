@@ -105,7 +105,7 @@ emu.addMemoryCallback(function()
         nmis = 0
         nmiStart = nil
         local s = emu.getState()
-        R6 = s['mapper.mmc3Registers6'] or 0
+        R6 = s['mapper.mmc3Registers6'] or s['mapper.registers6'] or 0
         return
     end
     nmiStart = cycles()

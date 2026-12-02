@@ -141,11 +141,13 @@ Release gates from the [12-01 audit](AUDIT-2026-12-01.md), in order (agreed 2026
 - [x] Fix the Dark Wyrmling breath regression (Build #1210) and the 10 stale test literals.
 - [ ] Producer playtests the current working tree (Arcade marquee split and rug, dark caves, Wyrmling), then approves committing it.
 - [x] Triage the six unexplained failures (`extra_fire`, `gem_checkpoint`, `heal_door`, `waldo_gameover_return`, `waldo_cave_facing`, `waldo_crowd_flee`): all test or harness faults, fixed 2026-12-02.
-- [ ] Fix or sign off the remaining pre-existing failure: `perf_arcade_spells` p2 (1 lag frame). (The `movement` `p1-low-ceiling` checkpoint was fixed 2026-12-02 by clearing its enemy slots.)
-- [ ] Producer decides the three-barrel chase lag (58 of 455 frames): ship as is, or cut further.
-- [ ] Confirm IRQs are disarmed on the `NmiEndRestore6` bank-5 path (audit code note).
-- [ ] Add an in-portal Start+Select return test for DK, Duck and Wheel (only Feud and Waldo have one).
+- [x] Fix or sign off the remaining pre-existing failure: `perf_arcade_spells` p2 (1 lag frame). **Signed off by the producer 2026-12-02: ships as is.** (The `movement` `p1-low-ceiling` checkpoint was fixed 2026-12-02 by clearing its enemy slots.)
+- [ ] Producer decides the three-barrel chase lag (58 of 455 frames): ship as is, or cut further. *(Deferred by the producer 2026-12-02.)*
+- [x] Confirm IRQs are disarmed on the `NmiEndRestore6` bank-5 path (audit code note). *(Probe 2026-12-02: 0 IRQ enables or IRQs over 7 path frames.)*
+- [x] Add an in-portal Start+Select return test for DK, Duck and Wheel (only Feud and Waldo have one). *(In `subgame_rewards_e2e`, 2026-12-02.)*
+- [ ] Triage the `town_smoke` regression (chimney puffs stopped cycling since 2026-11-28; see [the pre-release audit](AUDIT-2026-12-02-RELEASE.md)).
+- [ ] Producer decides: ship the public MMC3 Zelda II patch without the Vanquished and Dark Barba defeat banners, or make room for them.
 - [ ] `python tools/build.py --release 2.0.0`, rebuild the compat ROMs, then run the full suite on the Mapper 176 and MMC3 ROMs.
-- [ ] Regenerate `tools/release_manifest.json` (now `version: null`, `tag: dev`, stale BPS names) with `tools/package_bps.py`, and confirm public patches hold no third-party ROM literals.
+- [ ] Regenerate `tools/release_manifest.json` with `tools/package_bps.py --stage-release --write-manifest --version v2.0.0` after the release build, and confirm public patches hold no third-party ROM literals. *(Draft refreshed 2026-12-02: current names, literal audit passed; still `version: null`, unpublished.)*
 - [ ] Freeze all 2.0 ROM hashes (standalone MMC3 ROMs + combined `barba.nes`) and RAM/WRAM maps.
 - *(Deferred post-2.0 stabilization)* Build symbol-driven generator (`tools/ra_achievements.py`) and author/verify standalone MMC3 + combined RetroAchievements sets once 2.0 stabilizes.

@@ -210,6 +210,15 @@ runner defaults to `build/barba.nes` and reads symbols from the adjacent
 and keep its report alongside it. Use `./tools/launch.ps1 -NoRebuild` to
 open the existing default artifact in Mesen.
 
+### Full suite
+
+`python tools/run_suite.py` runs every top-level `tests/*.lua` scenario one at a time (helpers excluded) and grades
+each from the reports it wrote this run: a `RESULT` line and no `FAIL`. Copies go to `build/suite-<label>/` with
+`summary.json`. For the MMC3 build: `--rom build/z2-mmc3/barba.nes --label mmc3 --skip-packs`. Use `--only a,b`
+for a subset. `busy_rooms`, `perf_stress` and `state_pack` are driven by their Python tools and fail standalone.
+`darunia_exit` and `town_smoke` need `--rom` with the World pack ROM. Scenarios receive `ROM_DIR`, the ROM's
+folder, for build outputs such as `sample-roar-params.inc`.
+
 ### Sampled roar audio
 
 `python tools/build.py` uses local uncompressed PCM `assets/roar.wav` by default;

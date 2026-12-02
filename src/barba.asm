@@ -492,6 +492,7 @@ LagNmiInBank6:
 .include "geldarm.inc"
 .ifdef WALDO_PORTAL
 .include "waldo_portal.inc"
+.include "player_card.inc"
 .endif
 
 .include "encounter_trail.inc"

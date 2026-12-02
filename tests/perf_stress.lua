@@ -57,7 +57,7 @@ emu.addMemoryCallback(function(a,v)
   elseif sel==7 then R7=v end
 end,emu.callbackType.write,0x8000,0x9FFF)
 local function syncBanks()
-  local s=emu.getState();R6=s['mapper.mmc3Registers6'] or 0;R7=s['mapper.mmc3Registers7'] or 1
+  local s=emu.getState();R6=s['mapper.mmc3Registers6'] or s['mapper.registers6'] or 0;R7=s['mapper.mmc3Registers7'] or s['mapper.registers7'] or 1
 end
 local function cycles()return emu.getState()['cpu.cycleCount']end
 

@@ -19,6 +19,17 @@ For the Barba 2.0 blueprint, MMC3 tradeoffs, and phased execution plan, see [ROA
 
 ## Changes since v1.05
 
+- **Barba's Arcade player card (combined #1222, Zelda II MMC3 #1223):** pausing in Barba's Arcade (Rauru `$1C`) opens a player card in place of the spell menu ([`src/player_card.inc`](../src/player_card.inc)).
+  - Top: a blue stamp with Barba's head and neck (5 sprites from his own idle tiles, so worn gear shows), the save file name, `FOUND n/N` and `CLEARED n/N`.
+  - One 2-row entry per portal slot: title and `CLEAR`, then the town it was found in and, once cleared, its reward spell. Unfound slots show `???????????`. 5 per page; Left/Right turns pages when there are more slots (tested with a temporary 3-per-page build).
+  - Select switches to the normal spell and gear menu; the bottom rail says `SELECT FOR SPELLS`. Start closes.
+  - Code lives in new PRG bank 9 (`CARD_BANK`, placed at 144 KB by `pack_waldo.pack_combined`). `CardSnap8` copies the portal slots into WRAM `$6760-$6780` on open. `SPELL_MENU_ACTIVE = 3` marks card mode.
+  - Verified: `arcade_pause_vblank` (also with page flips + close on the 3-per-page build), `subgame_rewards_e2e` (now opens the card, then Select for spells), `spell_menu_2col` (combined and compat), `levelup_pane`, `town`, `farcall`, `arcade_spells_p2/p3`. **Playtest owed:** Arcade Hub F1/F2.
+- **December 2 pre-release suite (combined #1216, Zelda II MMC3 #1217):** [AUDIT-2026-12-02-RELEASE.md](AUDIT-2026-12-02-RELEASE.md)
+  - New `tools/run_suite.py` runs every top-level scenario in turn and grades fresh reports. On #1216, after running the harness-driven scenarios through their own tools, every scenario passes except `perf_arcade_spells` (1 lag frame, signed off by the producer) and `town_smoke`. **`town_smoke` has failed since 2026-11-28 evening:** chimney puffs do not cycle or rise. Last pass was `13ab00ab8065`. This is open.
+  - Test fixes: MMC3 mapper-key fallback (`projectile_only`, `perf_meteor`, `perf_arcade_spells`, `perf_stress`); the roar tests read `sample-roar-params.inc` beside the ROM (`ROM_DIR`); `busy_rooms.py` defaults to `busy/p2-crowded-floor`; `subgame_rewards_e2e` checks the Start+Select return for Feud, DK, Duck and Wheel (timeout 180 s).
+  - A probe confirms IRQs are disarmed on the `NmiEndRestore6` bank-5 path. The draft `release_manifest.json` now uses current file names (unversioned, unpublished).
+  - **The standalone MMC3 Zelda II (the public patch) has no Vanquished or Dark Barba defeat banner.** The no-portal layout leaves those hooks out. This needs a producer decision.
 - **December 2 release audit (combined #1210, Zelda II MMC3 #1211):**
   - Opening the Arcade spell menu visibly tears the marquee and shifts room graphics on #1209 and #1210. The attribute capture reaches visible scanlines 1–2. **Playtest:** load Arcade Hub F2 and press Enter while standing still. Both nametables' attribute bytes recovered after unpausing at all tested camera positions.
   - DK, Duck and Wheel returned from the Arcade on Start+Select with exact position and scroll and no reward. The known Palace 2 DECOY/HAT and three-barrel chase lag reproduced. All 12 local BPS patches reproduced their playable ROMs byte for byte.

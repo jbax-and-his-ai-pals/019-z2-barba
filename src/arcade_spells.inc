@@ -1529,7 +1529,11 @@ SpellMenuInit2:
     sta SPELL_GEAR_SEL
     sta SPELL_ATTR_NEXT     ; ArcadeTownChr8 reads the live attribute rows from 0
     sta SPELL_ATTR_TMP      ; SpellMenuDraw2 wait counter
+.ifdef WALDO_PORTAL
+    jmp CardModeInit2       ; Barba's Arcade: SPELL_MENU_ACTIVE = 3 (player card)
+.else
     jmp $FFC5
+.endif
 
 .segment "BANK1_SPELLS"
 
@@ -1562,21 +1566,79 @@ BoxOrigin2:
 ; C=1 in Barba's Arcade once ArcadeTownChr8 has read at least one live
 ; attribute row for this pause (A = rows read, 1..6).
 ArcadeAttrStarted2:
+    jsr ArcadeRoom2
+    bcc ArcadeRoomRet2
+    lda SPELL_ATTR_NEXT
+    beq ArcadeRoomNo2
+    rts                     ; C=1
+
+; C=1 in Barba's Arcade (Rauru room $1C).
+ArcadeRoom2:
     lda $0561
     cmp #$1C
-    bne @no
+    bne ArcadeRoomNo2
     lda $056B
-    bne @no
+    bne ArcadeRoomNo2
     lda $0707
     cmp #$01
-    bne @no
-    lda SPELL_ATTR_NEXT
-    beq @no
-    sec
-    rts
-@no:
+    beq ArcadeRoomRet2      ; C=1
+ArcadeRoomNo2:
     clc
+ArcadeRoomRet2:
     rts
+
+.ifdef WALDO_PORTAL
+; Tail of SpellMenuInit2: the Arcade pause shows the player card instead,
+; after CardSnap8 (bank 8) copies the portal slots into WRAM.
+CardModeInit2:
+    jsr ArcadeRoom2
+    bcs :+
+    jmp $FFC5
+:   inc SPELL_MENU_ACTIVE   ; 2 -> 3
+    lda #>(CardSnap8 - 1)
+    pha
+    lda #<(CardSnap8 - 1)
+    pha
+    lda #$08
+    jmp $FFCC
+
+; Player card row (A = box row) and input live in CARD_BANK; both return
+; through $FFCC/$FFC5 to this routine's caller.
+CardInputHop2:
+    lda #>(CardInput9 - 1)
+    pha
+    lda #<(CardInput9 - 1)
+    .assert <(CardInput9 - 1) <> 0, error, "CardInputHop2 relies on BNE"
+    bne CardHop2
+CardRowHop2:
+    sta $03
+    lda #>(CardRow9 - 1)
+    pha
+    lda #<(CardRow9 - 1)
+CardHop2:
+    pha
+    lda #CARD_BANK_NUM
+    jmp $FFCC
+
+; Draw-mode attribute byte A -> A with the stamp's palette-2 quadrants.
+CardAttr2:
+    sta $0D
+    lda SPELL_MENU_ACTIVE
+    cmp #$03
+    bne @ret
+    lda #>(@ret - 1)
+    pha
+    lda #<(@ret - 1)
+    pha
+    lda #>(CardAttr9 - 1)
+    pha
+    lda #<(CardAttr9 - 1)
+    bne CardHop2
+    .assert <(CardAttr9 - 1) <> 0, error, "CardAttr2 relies on BNE"
+@ret:
+    lda $0D
+    rts
+.endif
 
 ; C=1 while ArcadeTownChr8 is partway through the six rows.
 ArcadeAttrPartial2:
@@ -1791,6 +1853,9 @@ SpellEmitAttrRow2:
 @apply_draw:
     and SPELL_ATTR_BUF,y
     sta SPELL_ATTR_BUF,y
+.ifdef WALDO_PORTAL
+    jsr CardAttr2           ; player card stamp: palette 2
+.endif
     jmp @store_tmp
 @do_restore:
     lda $02
@@ -1877,6 +1942,13 @@ SpellEmitAttrRow2:
 ; Build 26-tile row buffer at $66A0 (SPELL_ROW_BUF0) for tile row 0..19.
 ; Input: A = tile row (0..19).
 BuildMenuTileRow2:
+.ifdef WALDO_PORTAL
+    ldx SPELL_MENU_ACTIVE
+    cpx #$03
+    bne :+
+    jmp CardRowHop2
+:
+.endif
     cmp #$00
     beq @do_split
     cmp #$02
@@ -2365,6 +2437,13 @@ SpellMenuRestore2:
 
 ; Handle Start, Select (Gear toggle), Up/Down, Left/Right cursor in 2-column Spell Menu.
 SpellMenuInput2:
+.ifdef WALDO_PORTAL
+    lda SPELL_MENU_ACTIVE
+    cmp #$03
+    bne :+
+    jmp CardInputHop2
+:
+.endif
     lda $0744
     and #$20
     sta $00
