@@ -16,6 +16,7 @@ from __future__ import annotations
 import argparse
 import json
 import shutil
+import subprocess
 import sys
 import time
 from pathlib import Path
@@ -24,7 +25,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools'))
 import emulator_test  # noqa: E402
 
-HELPERS = {'newgame', 'checkpoint_features', 'boss_fight', 'chr_watchdog', 'chr_census', 'pack_tour'}
+HELPERS = {'newgame', 'checkpoint_features', 'boss_fight', 'chr_watchdog', 'chr_census', 'pack_tour', 'frame_diff'}
 NOT_REPORTS = ('-error.txt', '-mesen.log')
 
 
@@ -73,6 +74,8 @@ def main() -> int:
     ap.add_argument('--label', default='176')
     ap.add_argument('--skip-packs', action='store_true')
     ap.add_argument('--only', default='')
+    ap.add_argument('--framediff-base', type=Path, help='optional informational post-suite comparison')
+    ap.add_argument('--framediff-sets', default='all', help='checkpoint sets for optional frame diff')
     args = ap.parse_args()
 
     scenarios = sorted(p for p in (ROOT / 'tests').glob('*.lua') if p.stem not in HELPERS)
@@ -108,6 +111,12 @@ def main() -> int:
     }
     (keep / 'summary.json').write_text(json.dumps(summary, indent=2) + '\n')
     print(json.dumps(summary['counts']), flush=True)
+    if args.framediff_base:
+        code = subprocess.call([sys.executable, str(ROOT/'tools/frame_diff.py'),
+                                '--base', str(args.framediff_base), '--head', str(args.rom),
+                                '--sets', args.framediff_sets])
+        if code:
+            print(f'WARN informational frame diff unavailable (exit {code}); suite grade unchanged', flush=True)
     return 1 if summary['counts']['FAIL'] else 0
 
 
