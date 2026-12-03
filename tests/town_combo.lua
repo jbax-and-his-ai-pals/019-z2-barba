@@ -3,7 +3,7 @@ dofile(TEST_DIR..'/newgame.lua')
 local m=emu.memType.nesMemory
 local function r(a)return emu.read(a,m)end
 local function w(a,v)emu.write(a,v,m)end
-local oamSlots={0xDC,0xE0,0xE4,0xE8,0xEC,0xF0,0xF4,0xFC,0x34,0x64,0xAC,0x94,0x00,0x28,0x2C,0x30}
+local oamSlots={0xD8,0xDC,0xE0,0xE4,0xE8,0xEC,0xF0,0xF4,0x34,0x64,0xAC,0x94,0x00,0x28,0x2C,0x30}
 local counterSlots={0x00,0x28,0x2C,0x30}
 local function countBanner()
     local n,pal1,pal2,flames=0,0,0,0
@@ -74,7 +74,7 @@ local function godlikeUnclipped()
     end
     for line=y+1,y+16 do
         local sprites=0
-        for s=0x6500,0x65F0,4 do
+        for s=0x6500,0x65EC,4 do -- E! ($F0/$F4) trade priority with the flames
             local sy=r(s)
             if sy<line and line<=sy+16 then sprites=sprites+1 end
         end
@@ -137,7 +137,7 @@ emu.addEventCallback(function()
     if age==5 then w(0x646C,1) end
     if age==10 then
         local n,p1,p2=countBanner()
-        local y,tiles=r(0x2DC)+0x20,{0x66,0x74,0x9F}
+        local y,tiles=r(0x2DC)+0x20,{0x66,0x52,0x9F}
         t1Ok=(r(0x646E)==1 and n==13 and p2==13 and p1==0 and counterMatches(y,tiles))
         t1Crowded=counterSurvives(y,tiles)
     end

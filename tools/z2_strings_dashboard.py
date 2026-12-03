@@ -265,7 +265,6 @@ def build_z2_strings_payload(root: Path = ROOT) -> dict[str, Any]:
     build_data = _extract_build_py_strings(root / "tools" / "build.py")
     town_blocks = _parse_macro_blocks(root / "src" / "town_dialogue.inc")
     sign_blocks = _parse_macro_blocks(root / "src" / "sign.inc")
-    sage_blocks = _parse_macro_blocks(root / "src" / "sage_basement.inc")
     waldo_blocks = _parse_macro_blocks(root / "src" / "waldo_portal.inc")
 
     town_macro_chars = "A-Z 0-9 space . , / ! ? ' newline"
@@ -374,35 +373,7 @@ def build_z2_strings_payload(root: Path = ROOT) -> dict[str, Any]:
         )
     )
 
-    # 4. Rauru Sage Basement Sequence (src/sage_basement.inc)
-    sage_items = [
-        ("SageWaitText", "Rauru Sage — Box 1 (Callout)"),
-        ("SageUmText", "Rauru Sage — Box 2 & 5 (Hesitation)"),
-        ("SageThinkText", "Rauru Sage — Box 3 (Question Pt. 1)"),
-        ("SageDragonText", "Rauru Sage — Box 4 (Question Pt. 2)"),
-        ("SageNevermindText", "Rauru Sage — Box 6 (Dismissal)"),
-    ]
-    for lbl, nice_label in sage_items:
-        entries.append(
-            _make_entry(
-                sid=f"sage_{lbl.lower()}",
-                label=nice_label,
-                area="Rauru",
-                character="Rauru Sage",
-                source_file="src/sage_basement.inc",
-                location=f"BANK3_PAD ({lbl})",
-                text=sage_blocks[lbl],
-                max_line_len=14,
-                max_lines=4,
-                max_bytes=64,
-                allowed_chars=town_macro_chars,
-                allowed_regex=town_macro_regex,
-                notes="Post-SCALES basement sequence; plays automatically as Barba leaves.",
-                preview_kind="town_box_indoor",
-            )
-        )
-
-    # 5. Town Villager Panic, Indoor NPCs, Burned Signs & Error Ash (src/town_dialogue.inc)
+    # 4. Town Villager Panic, Indoor NPCs, Burned Signs & Error Ash (src/town_dialogue.inc)
     town_dlg_meta = [
         ("TownFearText", "Towns (General)", "Panicking Villager", "Villager Panic #1 (Barba's In Town)"),
         ("TownFearHide", "Towns (General)", "Panicking Villager", "Villager Panic #2 (Get Inside)"),

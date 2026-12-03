@@ -294,21 +294,6 @@
       }
     },
     {
-      "id": "rauru_sage_basement",
-      "code": "Wr",
-      "category": "barba_core",
-      "label": "Rauru Sage Basement Sequence",
-      "type": "bool",
-      "status": "built",
-      "coupled": true,
-      "vanilla": false,
-      "barba": true,
-      "requires": [
-        "barba_protagonist"
-      ],
-      "description": "Adds the post-SCALES 'WAIT.' callout and 5-box dialogue with Rauru's sage."
-    },
-    {
       "id": "title_screen",
       "code": "Wt",
       "category": "barba_core",
@@ -921,7 +906,6 @@
         "glove_bricks": false,
         "lava_wade": false,
         "palace_roar_shake": false,
-        "rauru_sage_basement": false,
         "title_screen": false,
         "ending_sequence": false,
         "overworld_barba_trail": false,
@@ -966,7 +950,6 @@
         "glove_bricks": true,
         "lava_wade": true,
         "palace_roar_shake": true,
-        "rauru_sage_basement": true,
         "title_screen": true,
         "ending_sequence": true,
         "overworld_barba_trail": true,
@@ -996,7 +979,7 @@
         "open_great_palace": 6,
         "palette_shuffle": false
       },
-      "flagstring": "BFE1|Bb S1 S2 S3 S4 Wu Wd Ir Gb Lw Wp Wr Wt Wx Wo Wl Wc Vc5 Tc We Wn Nm Wv Ws Wg Wf Wm1 Wb Tp Ta Ar Ap Ag Ri0 Rx0 Ro6#BARBA2026"
+      "flagstring": "BFE1|Bb S1 S2 S3 S4 Wu Wd Ir Gb Lw Wp Wt Wx Wo Wl Wc Vc5 Tc We Wn Nm Wv Ws Wg Wf Wm1 Wb Tp Ta Ar Ap Ag Ri0 Rx0 Ro6#BARBA2026"
     },
     "barba_lite": {
       "values": {
@@ -1011,7 +994,6 @@
         "glove_bricks": true,
         "lava_wade": true,
         "palace_roar_shake": true,
-        "rauru_sage_basement": true,
         "title_screen": true,
         "ending_sequence": true,
         "overworld_barba_trail": true,
@@ -1041,7 +1023,7 @@
         "open_great_palace": 6,
         "palette_shuffle": false
       },
-      "flagstring": "BFE1|Bb S1 S2 S3 S4 Wu Wd Ir Gb Lw Wp Wr Wt Wx Wo Wl Wc Vc5 Wn Nm Wv Ws Wg Wf Wm1 Wb Ar Ap Ag Ri0 Rx0 Ro6#BARBA2026"
+      "flagstring": "BFE1|Bb S1 S2 S3 S4 Wu Wd Ir Gb Lw Wp Wt Wx Wo Wl Wc Vc5 Wn Nm Wv Ws Wg Wf Wm1 Wb Ar Ap Ag Ri0 Rx0 Ro6#BARBA2026"
     },
     "chaos": {
       "values": {
@@ -1056,7 +1038,6 @@
         "glove_bricks": true,
         "lava_wade": true,
         "palace_roar_shake": true,
-        "rauru_sage_basement": true,
         "title_screen": true,
         "ending_sequence": true,
         "overworld_barba_trail": true,
@@ -1086,7 +1067,7 @@
         "open_great_palace": 4,
         "palette_shuffle": true
       },
-      "flagstring": "BFE1|Bb S1 S2 S3 S4 Wu Wd Ir Gb Lw Wp Wr Wt Wx Wo Wl Wc Vc5 Tc We Wn Nm Wv Ws Wg Wf Wm1 Wb Tp Ta Ar Ap Ag Ri2 Rs Rb Rp Rx1 Ro4 Rc#BARBA2026"
+      "flagstring": "BFE1|Bb S1 S2 S3 S4 Wu Wd Ir Gb Lw Wp Wt Wx Wo Wl Wc Vc5 Tc We Wn Nm Wv Ws Wg Wf Wm1 Wb Tp Ta Ar Ap Ag Ri2 Rs Rb Rp Rx1 Ro4 Rc#BARBA2026"
     }
   }
 }

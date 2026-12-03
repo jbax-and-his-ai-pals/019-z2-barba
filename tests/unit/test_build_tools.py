@@ -464,4 +464,17 @@ class PlayCmdLaunchersTests(unittest.TestCase):
         self.assertEqual(stray, [])
 
 
+class ArcadeBoothArtTests(unittest.TestCase):
+    def test_swap_23_keeps_solid_trim_line_static(self) -> None:
+        from arcade_booth_art import _swap_23
+        from arcade_rugs_dashboard import collect_arcade_rugs_data
+
+        marquees = {m['id']: m for m in collect_arcade_rugs_data()['marquees']}
+        h_rail = marquees['bulb_chase']['h_rail']
+        swapped = _swap_23(h_rail)
+        self.assertEqual(swapped[2], '13311221')
+        self.assertEqual(swapped[3], '13311221')
+        self.assertEqual(swapped[5], '33333333')
+
+
 if __name__=='__main__':unittest.main()

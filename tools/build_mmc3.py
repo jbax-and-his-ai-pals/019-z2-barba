@@ -120,7 +120,7 @@ def build_all_mmc3(
     include_z2: bool = False,
 ) -> list[Path]:
     """Build all requested (or all supported) MMC3 subgame ROMs (and optionally standalone Z2) into out_dir."""
-    targets = list(MMC3_GAMES) if not games else games
+    targets = [] if (include_z2 and games is None) else (list(MMC3_GAMES) if not games else games)
     built = [build_game_mmc3(game, out_dir) for game in targets]
     if include_z2:
         built.append(build_z2_mmc3(out_dir))
@@ -136,10 +136,14 @@ def main() -> None:
         help='Subgame to build (repeatable; defaults to all MMC3-compatible subgames)',
     )
     parser.add_argument('--with-z2', action='store_true', help='Also build standalone barba-z2-compat-b<N>.nes/.bps')
+    parser.add_argument('--z2-only', action='store_true', help='Only build standalone barba-z2-compat-b<N>.nes/.bps')
     parser.add_argument('--out-dir', type=Path, default=DEFAULT_OUT_DIR)
     args = parser.parse_args()
 
-    built = build_all_mmc3(args.game, args.out_dir, include_z2=args.with_z2)
+    if args.z2_only:
+        built = [build_z2_mmc3(args.out_dir)]
+    else:
+        built = build_all_mmc3(args.game, args.out_dir, include_z2=args.with_z2)
     for path in built:
         hdr = path.read_bytes()[:16]
         mapper_num = (hdr[6] >> 4) | (hdr[7] & 0xF0)

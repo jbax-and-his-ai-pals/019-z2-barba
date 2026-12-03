@@ -328,7 +328,6 @@ RoarPitch:
 .include "shouts.inc"
 .include "town.inc"
 .include "sign.inc"
-.include "sage_basement.inc"
 .include "ow_burn.inc"
 .include "town_smoke.inc"
 .include "title_lava.inc"

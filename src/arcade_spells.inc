@@ -442,6 +442,23 @@ DrawBarrel1:
 ArcadeSideViewInit2:
     jmp ArcadeSideViewInitFull2
 
+; Towns ($0707 = 1, 2) never drop items. Vanilla towns had no kills; Barba's burns,
+; STAR and spells do, and a town P-bag's tile $72 is the combo "4" glyph in R3 bank 182.
+; Returns to ArcadeLuckyDrop2 outside towns; in towns it leaves $01 = 0 (!= 6, so $E89F
+; skips the drop) without counting the kill or spending a LUCKY charge.
+TownNoDrop1:
+    ldx $0707
+    dex
+    cpx #$02
+    bcs @not_town
+    pla
+    pla
+    lda #$00
+    sta $01
+    jmp $FFC5
+@not_town:
+    rts
+
 .segment "BANK1_SOULS"
 ArcadeSideViewInitFull2:
     lda #$00
@@ -522,6 +539,7 @@ LuckyDropTbl:
     .byte $8A, $90, $8B, $90, $8A, $90, $8C, $91
 
 ArcadeLuckyDrop2:
+    jsr TownNoDrop1         ; no item drops in towns (returns only outside towns)
     lda ARCADE_LUCKY_CNT
     beq @norm
     dec ARCADE_LUCKY_CNT

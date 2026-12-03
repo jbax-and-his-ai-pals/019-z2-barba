@@ -472,7 +472,6 @@ class TestZ2StringsDashboard(unittest.TestCase):
 
         expected_areas = {
             "Title & Game Over",
-            "Rauru",
             "Saria",
             "Mido",
             "Darunia",
@@ -718,11 +717,11 @@ class TestArcadeMarqueeDashboard(unittest.TestCase):
     def test_build_arcade_marquee_payload(self) -> None:
         payload = arcade_marquee_dashboard.build_arcade_marquee_payload()
         summary = payload["summary"]
-        self.assertEqual(summary["ticker_count"], 24)
+        self.assertEqual(summary["ticker_count"], 16)
         self.assertEqual(summary["entry_point_count"], 16)
         self.assertEqual(summary["booth_count"], 12)
         self.assertEqual(summary["clear_count"], 10)
-        self.assertEqual(summary["total_count"], 46)
+        self.assertEqual(summary["total_count"], 38)
         self.assertEqual(summary["invalid_count"], 0)
 
 

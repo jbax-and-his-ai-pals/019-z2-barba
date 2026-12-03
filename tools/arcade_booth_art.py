@@ -95,8 +95,17 @@ def _swap_12(rows: list[str]) -> list[str]:
 
 
 def _swap_23(rows: list[str]) -> list[str]:
-    """Swap design colors 2 and 3 (the two bulb colors) for the marquee chase frame."""
-    return ["".join({"2": "3", "3": "2"}.get(c, c) for c in r) for r in rows]
+    """Swap design colors 2 and 3 on alternating bulb rows for the marquee chase frame.
+
+    Rows without both bulb colors (such as the solid blue `"33333333"` trim line
+    next to the ticker text) stay static so they do not blink white.
+    """
+    return [
+        "".join({"2": "3", "3": "2"}.get(c, c) for c in r)
+        if ("2" in r and "3" in r)
+        else r
+        for r in rows
+    ]
 
 
 def _flip_x(rows: list[str]) -> list[str]:

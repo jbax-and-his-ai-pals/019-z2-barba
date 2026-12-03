@@ -146,12 +146,17 @@ request therefore leaves no visible word. Up-to-talk is unchanged.
   town sprite bank 6; overworld encounters map CHR = PRG bank x2, i.e. 2 or 4, at
   `$CD78`, and towns with Moas like Old Kasuto still drop XP so vanilla XP score
   pairs `$60`, `$6C`, and `$9C..$A6` stay intact via `TOWN_SPRITE_PAIRS[6]`):
-  `$66` (X), `$6E/$70` (3/4), `$78/$7A` (1/2), `$7C` (H), `$94/$96/$98` (5/6/7),
-  `$AA` (9), `$AC` (8), `$AE` (BA). Bank 7 has no free pair left. During a town combo
+  `$66` (X), `$52` (3, palace candle flame), `$72` (4, P-bag; towns never drop items, see below), `$78/$7A` (1/2), `$7C` (H), `$94/$96/$98` (5/6/7),
+  `$AA` (9), `$AC` (8), `$AE` (BA). Bank 7 has no free pair left. Towns (`$0707` = 1, 2) never drop items:
+  `TownNoDrop1` (bank 1 `BANK1_TAIL`, first call of the `$E899` LUCKY hook) skips the drop for burns, STAR,
+  spells and the vanilla 6th kill, without counting the kill or spending a LUCKY charge (`tests/town_no_drop.lua`). During a town combo
   banner (`COMBO_TIER != 0`), `DrawPalaceClouds6` yields the upper parallax cloud
   (`Y < $38`) and `COMBO_BASE_Y = $26` keeps `GODLIKE!` clear of `Y=56` clouds so
   every letter stays within the 8-sprite-per-scanline limit. These
-  are replaced in their bank only. Letters are recolored at build time from the
+  are replaced in their bank only. Never use `$6E/$70` (HUD meter fill sprites in every
+  side-view area: `HUD_SPRITE_PAIRS`) or `$74/$76` (Wise Man). Builds #1234 and earlier
+  put 3/4 there, which drew "34" on the Wise Man and "4"/"3" in the HUD bars.
+  `tests/unit/test_chr_reservations.py` freezes the protected lists. Letters are recolored at build time from the
   user's own ROM font (`$DA` + letter). `!` and `BA` are authored in
   `assets/shout_glyphs.json`. The build checks a hash of each original pair
   before writing it (`SHOUT_PAIR_SHA256` in `tools/assets.py`).
@@ -310,11 +315,13 @@ time, producer 2026-11-16) and each later read moves to the next (producer-picke
   spacing, fire palette 1, and tier-up jitter; tiers 4–5 use 10 px spacing, palette 1/2
   strobe, continuous `±1`/`±2 px` shake, and two flanking `$84` flame sprites on `GODLIKE!`.
   New tiers trigger `$ED |= $10` SFX and an 8-frame drop-in slam (`COMBO_SLAM` `$6488`).
-- **OAM & lifecycle.** The banner uses `$DC..$F4, $FC, $34, $64, $AC, $94`.
+- **OAM & lifecycle.** The banner uses `$D8..$F4, $34, $64, $AC, $94`. Never `$F8`/`$FC`:
+  the vanilla HUD draws the magic and life meter fill sprites there. Until Build #1237 the
+  banner borrowed `$FC`, and the life bar's partial segment vanished while it showed.
   The counter uses dedicated early offsets `$00/$28/$2C/$30` so it survives
   crowded scanlines. The `KILL!` row sits at `+$10` and the counter at
   `+$20` for tiers 1–4. On `GODLIKE!` the counter sits at `+$10` and the
-  two flanking `$84` flames at `+$03` alternate OAM priority with `E!`.
+  two flanking `$84` flames at `+$03` alternate OAM priority with `E!` (`$F0/$F4`).
   The combo suppresses villager `ShoutWord` while active, blinks during
   the final 45 frames, and hides on pause, dialogue, or scene change.
   The `X` and `1`–`9` counter glyphs are even bytes in town sprite bank 6 (see Tiles above); `0` reuses
@@ -350,24 +357,9 @@ the replacement rendering/lifecycle in detail; the subtitle-only
 letters/line breaks for generated and scripted outdoor villagers, native
 protected-NPC delays, and unchanged caller indexes/carry/accumulator behavior.
 
-## Rauru sage basement sequence (`src/sage_basement.inc`)
+## Rauru sage basement sequence (`removed`)
 
-- In Rauru's sage basement (`$0707 = 1`, `$056B = 0`, `$0561 = $24`), once Barba
-  learns Shield (`$077B != 0`) and the spell-learn flash/menu closes, walking
-  past halfway toward the left exit (`page == 0` or `page == 1` with `X <= $40`;
-  was `$58` before 2026-11-18) triggers a `"WAIT."` message box (`SAGE_STATE`
-  `$6475` `2 -> 3`).
-- Walking back to the sage (`+-40 px` on page 1, grounded) auto-starts the 5-box
-  sequence with no button press, in the same visit or a later one (test walks
-  straight back without leaving; it starts at about `X = 153`). The
-  sequence is (`"UM..."` -> `"DO YOU / THINK A / SAGE..."` -> `"AND A / DRAGON..."`
-  -> `"UM..."` -> `"NEVER / MIND..."`), after which `SAGE_STATE = 8` prevents it
-  from ever triggering again.
-- If the player leaves the basement without triggering the 5-box sequence,
-  `SAGE_STATE` stays `3` so returning to the sage later still triggers it.
-  Setting `$048C = 1` in `SageDialogCheck` keeps the custom boxes from
-  re-triggering the Wise Man's spell-learn fanfare/menu. Verified by
-  `tests/sage_basement.lua`.
+- Removed in Build #1234: Barba now leaves the Rauru sage basement normally after learning Shield with no `"WAIT."` callout or 5-box follow-up sequence. Verified by `tests/sage_basement.lua`.
 
 ## Chimney smoke (`src/town_smoke.inc`)
 

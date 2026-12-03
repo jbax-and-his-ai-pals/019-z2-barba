@@ -23,6 +23,8 @@ ShoutTile_E = $BB
 ShoutTile_L = $BD
 ShoutTile_P = $BF
 ; Even bytes: town sprite bank 6 ($0000 table), unused Link-only pairs. Bank 7
+; ($52 palace candle flame and $72 P-bag never appear in towns; $6E/$70 are
+; the HUD meter fill sprites and $74/$76 the Wise Man, so never use them.)
 ; has no free pairs left: $00-$27 are villager sprites (Fat Woman $11-$1F etc.).
 ; The counter draws digit 0 with ShoutTile_O to save a pair.
 ShoutTile_B = $AE
@@ -31,8 +33,8 @@ ShoutTile_H = $7C
 ShoutTile_X = $66
 ShoutTile_1 = $78
 ShoutTile_2 = $7A
-ShoutTile_3 = $74
-ShoutTile_4 = $76
+ShoutTile_3 = $52
+ShoutTile_4 = $72
 ShoutTile_5 = $94
 ShoutTile_6 = $96
 ShoutTile_7 = $98

@@ -150,7 +150,8 @@ ComboDraw:
     lda #$00
 @have_xshake:
     sta $07                     ; X shake offset (signed)
-    ; Draw Row 1 directly into $02DC..$02F4,$02FC without per-glyph $04/$05/ComboOam loads.
+    ; Draw Row 1 directly into $02D8..$02F4 without per-glyph $04/$05/ComboOam loads.
+    ; Never $02F8/$02FC: the vanilla HUD draws the magic/life meter fill sprites there.
     ldx $06
     lda ComboRow1X,x
     clc
@@ -158,7 +159,7 @@ ComboDraw:
     sta $01
     lda ComboRow1Start,x
     tax
-    ldy #$DC
+    ldy #$D8
 @row1:
     lda ComboRow1Tiles,x
     beq @row1_done
@@ -177,9 +178,7 @@ ComboDraw:
     iny
     iny
     iny
-    cpy #$F8
-    bne @row1
-    ldy #$FC
+    cpy #$F8                    ; 8 glyphs max (GODLIKE!) end at $02F4
     bne @row1
 @row1_done:
     ldy $06
@@ -229,14 +228,14 @@ ComboDraw:
     bcc @flames_first
     ldx #$03
 @copy_e:
-    lda $02F4,x
+    lda $02F0,x
     sta $0234,x
-    lda $02FC,x
+    lda $02F4,x
     sta $0264,x
     dex
     bpl @copy_e
-    ldy #$F4
-    lda #$FC
+    ldy #$F0
+    lda #$F4
     bne @draw_flames
 @flames_first:
     ldy #$34
@@ -377,7 +376,7 @@ ComboHideRest:
     rts
 
 ComboOam:
-    .byte $DC, $E0, $E4, $E8, $EC, $F0, $F4, $FC, $34, $64, $AC, $94
+    .byte $D8, $DC, $E0, $E4, $E8, $EC, $F0, $F4, $34, $64, $AC, $94 ; never $F8/$FC (HUD meters)
     .byte $00, $28, $2C, $30   ; the score evaluates ahead of town actors, fire and clouds
 ComboDigits:
     .byte ShoutTile_O, ShoutTile_1, ShoutTile_2, ShoutTile_3, ShoutTile_4

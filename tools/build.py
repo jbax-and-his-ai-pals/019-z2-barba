@@ -10,7 +10,7 @@ import subprocess
 from pathlib import Path
 from assets import (ASH_TILES, CASTLE_FIRE_BANK, CASTLE_FIRE_TILE_SHA256,
                     CASTLE_SHOUT_BANK, CASTLE_SHOUT_PAIR_SHA256,
-                    SHOUT_PAIR_SHA256, TOWN_SPRITE_PAIRS,
+                    SHOUT_PAIR_SHA256, TOWN_SPRITE_PAIRS, HUD_SPRITE_PAIRS, R3_EXTENDED_BANKS,
                     TITLE_CHR_BANK, TITLE_FOREST_EDGE_TILES, TITLE_LAVA_TILES, TITLE_TILE_SHA256,
                     TOWN_FIRE_BANK, TOWN_FIRE_TILE_SHA256,
                     TEXT_GLYPH_BANK, TEXT_GLYPH_SHA256, TEXT_GLYPHS,
@@ -2792,6 +2792,10 @@ def build(source_path: Path, output: Path, title_roar_wav: Path | None = ROOT/'a
             offset = CHR_OFFSET + bank*4096 + pair*16
             if target[offset:offset+32] != source[offset:offset+32]:
                 raise ValueError(f'Patch overwrote town sprite pair CHR {bank:02X}:{pair:02X}')
+            if bank == 6 and 0x40 <= pair < 0x80:
+                ext_off = CHR_OFFSET + 182 * 1024 + (pair - 0x40) * 16
+                if target[ext_off:ext_off+32] != source[offset:offset+32]:
+                    raise ValueError(f'Patch overwrote town-only R3 pair CHR 182:{pair:02X}')
             if bank == 6 and 0x80 <= pair < 0xC0:
                 for ext_bank in (183, 229):
                     if ext_bank == 229 and pair in (0xB2, 0xB4):
@@ -2799,8 +2803,26 @@ def build(source_path: Path, output: Path, title_roar_wav: Path | None = ROOT/'a
                     ext_off = CHR_OFFSET + ext_bank * 1024 + (pair - 0x80) * 16
                     if target[ext_off:ext_off+32] != source[offset:offset+32]:
                         raise ValueError(f'Patch overwrote town-only R4 pair CHR {ext_bank}:{pair:02X}')
+    # HUD meter fill sprites ($6E life, $70 magic) are drawn in every side-view
+    # area, so every bank that can sit in sprite slot R3 must keep them vanilla.
+    hud_ref = {pair: source[CHR_OFFSET + 6*4096 + pair*16:CHR_OFFSET + 6*4096 + pair*16 + 32]
+               for pair in HUD_SPRITE_PAIRS}
+    for pair in HUD_SPRITE_PAIRS:
+        for bank in range(0, 26, 2):
+            offset = CHR_OFFSET + bank*4096 + pair*16
+            if target[offset:offset+32] != hud_ref[pair]:
+                raise ValueError(f'Patch overwrote HUD meter pair CHR {bank:02X}:{pair:02X}')
+        for ext_bank in R3_EXTENDED_BANKS:
+            offset = CHR_OFFSET + ext_bank*1024 + (pair - 0x40)*16
+            if target[offset:offset+32] != hud_ref[pair]:
+                raise ValueError(f'Patch overwrote HUD meter pair in R3 bank {ext_bank}:{pair:02X}')
+    # No Barba glyph may claim a protected pair (the check that let $6E/$70 and
+    # $74/$76 through was the protected list itself being edited).
     for bank, pair in SHOUT_PAIR_SHA256:
-        if bank == 6 and pair not in (0x74, 0x76, 0xA8):
+        if pair in TOWN_SPRITE_PAIRS.get(bank, ()) or (bank == 6 and pair in HUD_SPRITE_PAIRS):
+            raise ValueError(f'Shout glyph pair {bank:02X}:{pair:02X} is a protected town/HUD pair')
+    for bank, pair in SHOUT_PAIR_SHA256:
+        if bank == 6 and pair != 0xA8:
             offset = CHR_OFFSET + bank*4096 + pair*16
             if target[offset:offset+32] != source[offset:offset+32]:
                 raise ValueError(f'Patch overwrote shared palace/town pair CHR {bank:02X}:{pair:02X}')
@@ -2920,6 +2942,13 @@ def build(source_path: Path, output: Path, title_roar_wav: Path | None = ROOT/'a
         target_buf = bytearray(target)
         target_buf[r5_off + badge_start : r5_off + badge_start + 96] = _render_badge_tiles(final_build_num)
         target = bytes(target_buf)
+    # Vanilla sprite census (tools/vanilla_sprite_tiles.json): every 8x16 pair the original
+    # game code was seen drawing must keep its original art, unless accepted with a reason.
+    import chr_census
+    census_errors = chr_census.check_rom(target)
+    if census_errors:
+        raise ValueError('Patch changed CHR the original game draws (tools/chr_census.py):\n  '
+                         + '\n  '.join(census_errors))
     patch = encode(source, target, 'Zelda II - Barba Edition | development alpha',
                    [(chr_base+30*4096+len(ow), CHR_OFFSET+16*4096+len(ow), 0x60*16-len(ow)),
                     (chr_base+30*4096+0x64*16, CHR_OFFSET+16*4096+0x64*16, (0x68-0x64)*16),

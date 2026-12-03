@@ -244,7 +244,8 @@ SHOUT_PAIR_SHA256 = {
     (7, 0xAA): '28d9e3968e5dce9e',
     (7, 0xBA): '77125f6e91a0dc9e', (7, 0xBC): '14f9bfc9ad98c854', (7, 0xBE): '5155a7a4143a9e04',
     # Combo counter X/1-9, BA, and H: unused Link-only / palace pairs of town sprite bank 6.
-    (6, 0x66): 'beda0a359f94a46e', (6, 0x74): '8f785f1f7ea0ba25', (6, 0x76): 'bd5194710aa25b69',
+    # 3 = $52 (palace candle flame) and 4 = $72 (P-bag): palace/cave-only, like Key $66.
+    (6, 0x66): 'beda0a359f94a46e', (6, 0x52): '6c4f7f876d91f714', (6, 0x72): '1d59a893ce9ccc00',
     (6, 0x78): '3054cb3b20613bbd', (6, 0x7A): 'd5aa306916f80c94', (6, 0x7C): 'dd16785f9de0c5fe',
     (6, 0x94): 'a19816f6150159eb', (6, 0x96): 'c4a1e8d2f73af810', (6, 0x98): 'ad60a4ced100a384',
     (6, 0xAA): '75da72438cdf4244', (6, 0xAC): 'e0526bda20a145b0', (6, 0xAE): 'be16549eb5b081fb',
@@ -253,10 +254,21 @@ SHOUT_PAIR_SHA256 = {
 # Town sprite pairs that must stay vanilla (checked after every build).
 TOWN_SPRITE_PAIRS = {
     7: tuple(range(0x00, 0x28, 2)) + (0x2E, 0x30, 0x64, 0x66, 0x74, 0x76, 0x7A, 0xC4, 0xF4, 0xFE),
-    6: (0x4E, 0x50, 0x60, 0x62, 0x64, 0x6E, 0x70, 0x8A, 0x9C, 0x9E, 0xA0, 0xA2, 0xA4, 0xA6,
+    6: (0x4E, 0x50, 0x60, 0x62, 0x64, 0x6E, 0x70, 0x74, 0x76, 0x8A, 0x9C, 0x9E, 0xA0, 0xA2, 0xA4, 0xA6,
         0xB0, 0xB2, 0xB4, 0xB6, 0xB8, 0xBA, 0xBC, 0xBE, 0xC0, 0xC2, 0xC4, 0xC6, 0xC8, 0xCA, 0xCC, 0xCE)
         + tuple(range(0xD0, 0x100, 2)),
 }
+# HUD meter fill sprites: the vanilla meter routine (PC $97DA in towns) writes
+# $70 (magic) and $6E (life) to OAM $02F9/$02FD in every side-view area, so these
+# pairs must stay vanilla in every 1 KB bank that can sit in sprite slot R3 while
+# the HUD shows. Frozen by tests/unit/test_chr_reservations.py: do not edit to
+# make room for new art.
+HUD_SPRITE_PAIRS = (0x6E, 0x70)
+# Extended 1 KB banks that code maps into sprite slot R3 ($40-$7F of the sprite
+# table). tests/unit/test_chr_reservations.py checks this against src/, and the
+# runtime CHR watchdog fails on any R3 bank it sees that is not listed here or a
+# native even-sprite-bank window (4 KB bank * 4 + 1).
+R3_EXTENDED_BANKS = (182,) + tuple(range(214, 228))
 
 
 def _render_shout_pair(char: str, spec: dict, source: bytes) -> bytes:

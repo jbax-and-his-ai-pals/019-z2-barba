@@ -32,7 +32,6 @@ class TestFeCatalog(unittest.TestCase):
         self.assertFalse(resolved["title_screen"])
         self.assertFalse(resolved["ending_sequence"])
         self.assertFalse(resolved["palace_roar_shake"])
-        self.assertFalse(resolved["rauru_sage_basement"])
         self.assertFalse(resolved["town_chaos"])
         self.assertFalse(resolved["error_ash_pile"])
         self.assertTrue(len(notes) >= 1)

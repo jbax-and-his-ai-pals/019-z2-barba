@@ -24,7 +24,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools'))
 import emulator_test  # noqa: E402
 
-HELPERS = {'newgame', 'checkpoint_features', 'boss_fight'}
+HELPERS = {'newgame', 'checkpoint_features', 'boss_fight', 'chr_watchdog', 'chr_census', 'pack_tour'}
 NOT_REPORTS = ('-error.txt', '-mesen.log')
 
 

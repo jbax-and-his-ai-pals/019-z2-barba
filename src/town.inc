@@ -106,7 +106,6 @@ TownUpdate:
 @native_19_20:
     jmp $9878
 @native_0F:
-    jsr SageBasementTick
     jmp $97A9
 @native_10_12:
     jmp $9793
@@ -974,7 +973,11 @@ TownNativeDialog:
     ldy $A1,x
     cpy #$0F
     bne @check_healer
-    jmp SageDialogCheck
+    ldy $05
+    beq TownNativeIndex
+    lda #$08
+    jsr LoadTownDlg3
+    jmp TownSetArcadeBuf
 @check_healer:
     cpy #$17
     bne @check_magic

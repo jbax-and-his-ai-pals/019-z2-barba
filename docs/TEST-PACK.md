@@ -100,6 +100,15 @@ The upgraded states have nine lives, eight heart/magic containers, level 4 attac
 level 8 magic/life, all spells, both thrusts and traversal items. Damage and magic
 consumption work normally: no invulnerability or unlimited-magic cheat runs.
 
+## Census tour (every checkpoint)
+
+`python tools/pack_tour.py` loads every checkpoint of the current build's packs into
+`build/barba.nes` (the pack ROMs are byte-identical), walks right then left with fireball
+taps and a jump for 7 s each, and runs the vanilla sprite census (`tests/chr_census.lua`)
+throughout. `--sets core,busy` limits it; `--generate` builds missing sets first. Results:
+`build/pack_tour.txt` (checkpoints loaded) and `build/pack_tour-chrcensus.txt`, which
+`python tools/chr_census.py --dir build [--update]` reads like any scenario report.
+
 ## Isolation and compatibility
 
 - Normal play saves and settings in `.tools/mesen-play/` are not modified.

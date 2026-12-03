@@ -23,7 +23,7 @@ local function findSmokePuffs()
         local y=r(s)
         local tile=r(s+1)
         local attr=r(s+2)
-        if y<0xF0 and attr==0x21 and (tile==0x8F or tile==0x91 or tile==0x93) then
+        if y<0xF0 and attr==0x21 and (tile==0x93 or tile==0xB3 or tile==0xB5) then
             puffs[#puffs+1]={slot=s,y=y,tile=tile,x=r(s+3)}
         end
     end
@@ -35,7 +35,7 @@ local function anyForegroundSmoke()
         local y=r(s)
         local tile=r(s+1)
         local attr=r(s+2)
-        if y<0xF0 and attr==0x21 and (tile==0x8F or tile==0x91 or tile==0x93) then
+        if y<0xF0 and attr==0x21 and (tile==0x93 or tile==0xB3 or tile==0xB5) then
             return true
         end
     end
@@ -73,11 +73,11 @@ emu.addEventCallback(function()
             check(not anyForegroundSmoke(),'Smoke never uses foreground OAM slots ($6500..$6564)')
         end
         if age==100 then
-            check(seenTiles[0x8F] and seenTiles[0x91] and seenTiles[0x93],'Smoke cycles through all 3 puff stages')
+            check(seenTiles[0x93] and seenTiles[0xB3] and seenTiles[0xB5],'Smoke cycles through all 3 puff stages')
             check(maxY-minY>=16,'Smoke puffs rise vertically ('..minY..'..'..maxY..')')
             stage=2
             age=0
-            w(0x646C,12)
+            w(0x646C,30)
         end
     elseif stage==2 then
         if age==10 then
