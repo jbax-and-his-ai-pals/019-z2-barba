@@ -2770,6 +2770,10 @@ def build(source_path: Path, output: Path, title_roar_wav: Path | None = ROOT/'a
         offset = prg_offset(bank, 0x8506 if bank < 7 else 0xC506)
         if target[offset] != expected:
             raise ValueError(f'Patch overwrote FarCall0 bank fingerprint: {bank}')
+    # The lag NMI restores the exact interrupted bank from its own bank-6 copy.
+    lag_fp = prg_offset(6, labels['LagNmiBankFp6'])
+    if target[lag_fp:lag_fp + 7] != fingerprints[:7]:
+        raise ValueError('LagNmiBankFp6 does not match the FarCall0 bank fingerprints')
     # LateSplit: the source NMI body has exactly three branches into the old tail
     # $C1A8, all retargeted to $C19D; the output must have none left inside $C19E-$C1B5.
     def nmi_branches(rom: bytes, lo: int, hi: int) -> list[tuple[int, int]]:

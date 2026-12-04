@@ -1,5 +1,24 @@
 # Barba Edition status
 
+## 2026-12-04 — Room guard lag-NMI hang fixed; census reads real PPUMASK (b271, compat b272)
+
+- **Hang (regression from b265):** the full rerun showed `scanline_irq` failing from its forced overworld-forest
+  load onward. A lag NMI landing while `RoomTile3` ran in bank 3 restored the area bank (`$0769`, bank 1 there), so
+  the CPU resumed in the wrong bank and hung. `LagNmiInBank6` only knew banks 0 and 1 by `$8506` fingerprint.
+  It now looks up banks 0-6 in `LagNmiBankFp6` (7 B, `BANK6`) and falls back to `$0769`, so a far-call target
+  can live in any bank. The loop is 1 B shorter than the old compare chain. `build.py` checks the table against
+  the ROM's fingerprints. Towns and the Arcade never hit this because their area bank is already 3.
+- **`arcade_smoke` census FAIL was a census false positive:** the sprite at x=255 is an Arcade townsperson
+  (enemy id `$19`) straddling the right edge, drawn by the vanilla enemy routine. Nothing parks it. At
+  frame 3284 a booth launch had already written `$2001=$00` (screen blank since frame 3280) and then swapped
+  CHR mid-frame from WRAM. The census only read OAM and CHR, never the real mask. `tests/chr_census.lua` now
+  tracks `$2001` writes per scanline and skips sprites on lines where sprite rendering is off. Checked
+  sprite-frames: `palace` 1564 -> 1548 (transition blanks), `arcade_smoke` 10234 -> 9267 (booth launches).
+- **Results:** unit tests OK. Mapper 176: `scanline_irq`, `arcade_smoke`, `farcall`, `overworld_side`,
+  `palace`, `town` PASS. MMC3: `scanline_irq`, `overworld_side`, `farcall`, `palace` PASS. Full rerun:
+  `_orchestrator/logs/barba_hardening_rerun.out`.
+- `BANK6` is now full on the combined ROM (0 B).
+
 ## 2026-12-03 — Hardening findings 1 and 2 fixed (b265, compat b266)
 
 - **BARREL splash vs HUD (finding 1):** the lava splash no longer draws its inner droplets on OAM `$02F8/$02FC`
@@ -35,7 +54,7 @@
 - **`arcade_smoke` CHR census FAIL (pre-existing, exposed by timing):** an Arcade sprite parked at x=255 (OAM `$C8`
   Y `$B0` tile `$C0/$C1` attr 2; `$D0` likewise) is drawn while rendering is on. A 1 px column shows at the right edge.
   On the exit frame (3284) the CHR bank switches before OAM clears, so the census sees that column in bank 795/775.
-  The no-hook ROM passes only because its run reaches the exit at a different moment. Fix: hide with Y `$F0+`, not X `$FF`.
+  Superseded 2026-12-04: census false positive (screen already blanked), see above.
 
 ## 2026-12-03 — Hardening integration and rerun (b260 = b1246 code, compat b261)
 
