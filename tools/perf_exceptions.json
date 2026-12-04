@@ -94,14 +94,16 @@
         0
       ],
       "code": 33,
-      "reason": "Dumb Moblin Generator (prg1 routine table $94CF -> $992F) is a sprite-less spawner with HP 0; the Moblins it creates are separate slots and stay checked. Seen in West Hyrule room 0:0:39 (pack tour, 2026-12-03)."
+      "reason": "Dumb Moblin Generator (prg1 routine table $94CF -> $992F) is a sprite-less spawner with HP 0; the Moblins it creates are separate slots and stay checked. Region 0 only. Seen in West Hyrule room 0:0:39 (pack tour, 2026-12-03).",
+      "region": 0
     },
     {
       "worlds": [
         0
       ],
       "code": 6,
-      "reason": "Moa (prg1 routine table $9499 -> bank7 $DACF) is drawn only once Link holds the Cross; before that it is invisible by design. Seen in 0:2:24 (pack tour, 2026-12-03). A Cross-aware rule would be narrower; this exempts Moa in world 0 entirely."
+      "reason": "Moa (East Hyrule table prg2 $9571 -> bank7 $EFF2) is drawn only once Link holds the Cross ($078A); checkpoint dark_caves/dark-east-cave-24 has $078A=0. Region 2 only. A Cross-aware rule would be narrower.",
+      "region": 2
     }
   ],
   "lag_allowances": {

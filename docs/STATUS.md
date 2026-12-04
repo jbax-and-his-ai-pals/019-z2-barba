@@ -7,11 +7,17 @@
 - Mapper 176 suite: 121 PASS / 4 FAIL (3 known drivers + `perf_upward`), 14.5 min, 0 CHR watchdog/census FAIL.
   MMC3: 86 PASS / 21 FAIL / 18 SKIP = the known by-design list + `perf_upward`. Frame diff vs b1246: 169
   checkpoints, 1,352 frames, 0 changed, 0 desynced. Tour: 169/169 load, census PASS.
-- Triage fixes: the CHR watchdog's town-glyph check now runs only in town worlds (`$0707` 1/2), because its
-  R3 tracker goes stale across a pack-tour savestate load (`lock-rauru` → `lock-valley` flagged valley art), and it
-  accepts banner glyphs that `ComboOamFirst6` moves to slots `$68+` while `COMBO_TIER` is set (or was, last frame).
-  Tour rerun: census, CHR watchdog and perf watchdog all PASS. Moa (world 0 code `$06`, invisible without the Cross) and the Dumb
-  Moblin Generator (`$21`) added to `tools/perf_exceptions.json`.
+- Triage fixes: the CHR watchdog's town-glyph check now runs only in town worlds (`$0707` 1/2), because its R3
+  tracker goes stale across a pack-tour savestate load (`lock-rauru` → `lock-valley` flagged valley art). Planted
+  proof: `town.lua` with glyph `$AE` poked into OAM `$10` → `FAIL ... 6:AE ... OAM $10 ... world 1 area 1 room $06`.
+  Known blind spot: right after the tour loads a town checkpoint, R3 is unknown until the game writes it. Region-only
+  perf exceptions (`region` without a timer = never drawn there): Moa (world 0 region 2 code `$06`; checkpoint
+  `dark-east-cave-24` has no Cross, `$078A`=0) and the Dumb Moblin Generator (region 0 code `$21`). Tour rerun:
+  census, CHR watchdog and perf watchdog all PASS.
+- **Proofs still missing (gate blocker):** `own` and `perf` stopped before their planted-bug proofs: combo banner
+  back on OAM `$FC` → `town_combo` FAIL; a planted Barba write to ungranted vanilla RAM; a ~1,500-cycle busy loop →
+  headroom compare FAIL; a forced 3 s sprite-off → starvation FAIL. The BARREL HUD-slot finding below is a real-world
+  OAM collision the ownership watchdog caught, not the brief's replica.
 - **Open findings (need a decision or fix):**
   1. BARREL burst/lava splash (`BurstHide8`, `TickLavaSplash8`, `src/arcade_spells.inc`) writes OAM `$02F8/$02FC`,
      the side-view HUD magic/life meter slots. The HUD wins today, so the splash's inner droplets never show; the

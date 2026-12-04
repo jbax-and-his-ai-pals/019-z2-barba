@@ -100,6 +100,9 @@ def perf_exception_lua(exceptions: list[dict]) -> str:
                 raise ValueError('invalid visible timer interval')
             rule = '{timerMin=%d,timerMax=%d,region=%d,minHp=%d}' % (
                 timer['min'], timer['max'], entry.get('region', -1), entry.get('min_hp', 0))
+        elif 'region' in entry:
+            # Region-only rule: never drawn in that region. An empty visible window (1..0) excludes every frame.
+            rule = '{timerMin=1,timerMax=0,region=%d,minHp=0}' % entry['region']
         rules += ['['+json.dumps(f'{world}:{entry["code"]}')+']='+rule
                   for world in entry['worlds']]
     return 'PERF_EXCEPTIONS = {' + ','.join(rules) + '}\n'

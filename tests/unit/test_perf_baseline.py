@@ -101,6 +101,8 @@ class PerfBaselineTests(unittest.TestCase):
         lua = emulator_test.perf_exception_lua(rules)
         self.assertIn('["0:15"]=true', lua)
         self.assertIn('["4:34"]={timerMin=224,timerMax=239,region=1,minHp=0}', lua)
+        lua = emulator_test.perf_exception_lua([dict(worlds=[0], code=6, region=2, reason='Moa without Cross')])
+        self.assertIn('["0:6"]={timerMin=1,timerMax=0,region=2,minHp=0}', lua)
         with self.assertRaises(ValueError):
             emulator_test.perf_exception_lua([dict(worlds=[0], code=1)])
         rules[1]['visible_timer']['max'] = 300

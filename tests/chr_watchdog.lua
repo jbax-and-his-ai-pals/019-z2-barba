@@ -113,22 +113,15 @@ do
     for _,o in ipairs({0x00,0x28,0x2C,0x30,0x34,0x40,0x64,0x94,0xAC}) do glyphSlot[o]=true end
     for o=0xD8,0xF4,4 do glyphSlot[o]=true end
     local glyphHits={}
-    local comboTierPrev=0
     local function townGlyphCensus()
         -- r3Bank is tracked from mapper writes, so it goes stale across a savestate load (pack tour):
         -- only trust it inside towns (world $0707 = 1 or 2).
         local world=rd(0x707)
         if r3Bank~=182 or (world~=1 and world~=2) then return end
-        -- ComboOamFirst6 (b1244) moves visible banner letters into free slots from $68 up so the
-        -- banner sorts ahead of the clouds; accept those only while a banner is up (COMBO_TIER $646E),
-        -- or was up last frame: the $6500 shadow reaches $0200 one NMI later.
-        local tier=rd(0x646E)
-        local comboMoved=tier~=0 or comboTierPrev~=0
-        comboTierPrev=tier
         for o=0,252,4 do
             local y=rd(0x200+o)
             local t=rd(0x201+o)
-            local g=not glyphSlot[o] and not (comboMoved and o>=0x68) and y<0xEF and glyphTile[t]
+            local g=not glyphSlot[o] and y<0xEF and glyphTile[t]
             if g and t&1==0 and t>=0x80 and not glyphR4[r4Bank] then g=nil end
             if g and not glyphHits[g] then
                 glyphHits[g]=true
