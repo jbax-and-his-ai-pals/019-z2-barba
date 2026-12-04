@@ -87,11 +87,38 @@ def skip_own(scenario: Path, labels: dict, rom: Path) -> bool:
     return (not labels or scenario.resolve().parent != ROOT / 'tests'
             or any(part in scenario.stem for part in (*CHR_WATCHDOG_SKIP, 'own_watchdog')))
 
+def perf_exception_lua(exceptions: list[dict]) -> str:
+    """Serialize narrow intentional visibility rules; no game data or ROM needed."""
+    rules = []
+    for entry in exceptions:
+        if not entry.get('reason', '').strip():
+            raise ValueError('performance exceptions require a written reason')
+        rule = 'true'
+        if 'visible_timer' in entry or 'min_hp' in entry:
+            timer = entry.get('visible_timer', {'min': 0, 'max': 255})
+            if not 0 <= timer['min'] <= timer['max'] <= 255:
+                raise ValueError('invalid visible timer interval')
+            rule = '{timerMin=%d,timerMax=%d,region=%d,minHp=%d}' % (
+                timer['min'], timer['max'], entry.get('region', -1), entry.get('min_hp', 0))
+        rules += ['['+json.dumps(f'{world}:{entry["code"]}')+']='+rule
+                  for world in entry['worlds']]
+    return 'PERF_EXCEPTIONS = {' + ','.join(rules) + '}\n'
+
+
+def perf_globals(rom: Path, name: str) -> str:
+    exceptions = json.loads((ROOT / 'tools/perf_exceptions.json').read_text())['intentional']
+    return 'PERF_NAME = ' + json.dumps(name) + '\n' + perf_exception_lua(exceptions)
+
+
+def skip_perf(scenario: Path, labels: dict, rom: Path) -> bool:
+    return not labels or any(part in scenario.stem for part in ('subgame', 'portal', 'waldo', 'perf_watchdog'))
+
 
 WATCHERS = (
     Watcher('chr_watchdog', 'chr_watchdog.lua', 'chrwatch', 'CHRWATCH', skip_z2, chr_globals),
     Watcher('chr_census', 'chr_census.lua', 'chrcensus', 'CHRWATCH', skip_z2, census_globals),
     Watcher('own_watchdog', 'own_watchdog.lua', 'own', 'OWNWATCH', skip_own, own_globals, opt_in=True),
+    Watcher('perf_watchdog', 'perf_watchdog.lua', 'perfwatch', 'PERF_WATCH', skip_perf, perf_globals),
 )
 
 

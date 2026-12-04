@@ -1,0 +1,937 @@
+{
+  "frames": 500,
+  "known_deferred": {
+    "perf_arcade_spells/p2-decoy-hat": "Producer signed off the existing one lag frame; existing scenario allowance is unchanged.",
+    "perf_barrel_chase/p2-3barrels-chase": "Three-barrel chase lag deferred to producer design decision; existing maxLag=90 is unchanged."
+  },
+  "protocol": "busy-autopilot-v1; 20-frame warmup; origin-room only; NMI entry-to-RTI; nearest-rank",
+  "rooms": {
+    "busy/old-kasuto@F9@2:2:21@normal": {
+      "frames": 480,
+      "headroom_min": 1440,
+      "headroom_p01": 2724,
+      "lag": 0,
+      "load": {
+        "enemies": 0,
+        "meteor": 0,
+        "shots": 0
+      },
+      "max": 28340,
+      "p50": 23301,
+      "p95": 26330,
+      "p99": 27056,
+      "rom_sha256": "ed7f06225799dcd8d1560b08aeaeb3dcdc1f1faa9ee369965ae6b3ede7d81406",
+      "samples": 479,
+      "starvation_max": 0,
+      "threshold": {
+        "cycles": 500,
+        "fraction": 0.05
+      },
+      "why": "Initial current-ROM baseline; intentional hidden actors excluded by native pointer evidence"
+    },
+    "busy/old-kasuto@F9@2:2:21@worst": {
+      "frames": 481,
+      "headroom_min": -6996,
+      "headroom_p01": -5185,
+      "lag": 116,
+      "load": {
+        "enemies": 6,
+        "meteor": 0,
+        "shots": 5
+      },
+      "max": 36776,
+      "p50": 28199,
+      "p95": 33709,
+      "p99": 34965,
+      "rom_sha256": "ed7f06225799dcd8d1560b08aeaeb3dcdc1f1faa9ee369965ae6b3ede7d81406",
+      "samples": 358,
+      "starvation_max": 61,
+      "threshold": {
+        "cycles": 500,
+        "fraction": 0.05
+      },
+      "why": "Initial origin-room pool-capacity stress observations; unresolved findings retained, not accepted"
+    },
+    "busy/p1-horsehead-approach@F8@3:0:12@normal": {
+      "frames": 480,
+      "headroom_min": 3738,
+      "headroom_p01": 4616,
+      "lag": 0,
+      "load": {
+        "enemies": 0,
+        "meteor": 0,
+        "shots": 0
+      },
+      "max": 26042,
+      "p50": 21191,
+      "p95": 23603,
+      "p99": 25164,
+      "rom_sha256": "ed7f06225799dcd8d1560b08aeaeb3dcdc1f1faa9ee369965ae6b3ede7d81406",
+      "samples": 479,
+      "starvation_max": 0,
+      "threshold": {
+        "cycles": 500,
+        "fraction": 0.05
+      },
+      "why": "Initial current-ROM baseline; intentional hidden actors excluded by native pointer evidence"
+    },
+    "busy/p1-horsehead-approach@F8@3:0:12@worst": {
+      "frames": 480,
+      "headroom_min": -9664,
+      "headroom_p01": -8839,
+      "lag": 238,
+      "load": {
+        "enemies": 6,
+        "meteor": 1,
+        "shots": 5
+      },
+      "max": 39444,
+      "p50": 34610,
+      "p95": 36356,
+      "p99": 38619,
+      "rom_sha256": "ed7f06225799dcd8d1560b08aeaeb3dcdc1f1faa9ee369965ae6b3ede7d81406",
+      "samples": 240,
+      "starvation_max": 75,
+      "threshold": {
+        "cycles": 500,
+        "fraction": 0.05
+      },
+      "why": "Initial origin-room pool-capacity stress observations; unresolved findings retained, not accepted"
+    },
+    "busy/p2-crowded-floor@F5@3:0:20@normal": {
+      "frames": 480,
+      "headroom_min": 2667,
+      "headroom_p01": 3303,
+      "lag": 0,
+      "load": {
+        "enemies": 0,
+        "meteor": 0,
+        "shots": 0
+      },
+      "max": 27113,
+      "p50": 23171,
+      "p95": 25981,
+      "p99": 26477,
+      "rom_sha256": "ed7f06225799dcd8d1560b08aeaeb3dcdc1f1faa9ee369965ae6b3ede7d81406",
+      "samples": 479,
+      "starvation_max": 0,
+      "threshold": {
+        "cycles": 500,
+        "fraction": 0.05
+      },
+      "why": "Initial current-ROM baseline; intentional hidden actors excluded by native pointer evidence"
+    },
+    "busy/p2-crowded-floor@F5@3:0:20@worst": {
+      "frames": 480,
+      "headroom_min": -1926,
+      "headroom_p01": -1016,
+      "lag": 14,
+      "load": {
+        "enemies": 6,
+        "meteor": 4,
+        "shots": 5
+      },
+      "max": 31706,
+      "p50": 26872,
+      "p95": 29523,
+      "p99": 30796,
+      "rom_sha256": "ed7f06225799dcd8d1560b08aeaeb3dcdc1f1faa9ee369965ae6b3ede7d81406",
+      "samples": 461,
+      "starvation_max": 51,
+      "threshold": {
+        "cycles": 500,
+        "fraction": 0.05
+      },
+      "why": "Initial origin-room pool-capacity stress observations; unresolved findings retained, not accepted"
+    },
+    "busy/p3-ironknuckle-blocks@F6@4:0:13@normal": {
+      "frames": 480,
+      "headroom_min": 2730,
+      "headroom_p01": 4567,
+      "lag": 0,
+      "load": {
+        "enemies": 0,
+        "meteor": 0,
+        "shots": 0
+      },
+      "max": 27050,
+      "p50": 21395,
+      "p95": 23385,
+      "p99": 25213,
+      "rom_sha256": "ed7f06225799dcd8d1560b08aeaeb3dcdc1f1faa9ee369965ae6b3ede7d81406",
+      "samples": 479,
+      "starvation_max": 0,
+      "threshold": {
+        "cycles": 500,
+        "fraction": 0.05
+      },
+      "why": "Initial current-ROM baseline; intentional hidden actors excluded by native pointer evidence"
+    },
+    "busy/p3-ironknuckle-blocks@F6@4:0:13@worst": {
+      "frames": 481,
+      "headroom_min": -5829,
+      "headroom_p01": -5629,
+      "lag": 184,
+      "load": {
+        "enemies": 6,
+        "meteor": 0,
+        "shots": 5
+      },
+      "max": 35609,
+      "p50": 30695,
+      "p95": 34340,
+      "p99": 35409,
+      "rom_sha256": "ed7f06225799dcd8d1560b08aeaeb3dcdc1f1faa9ee369965ae6b3ede7d81406",
+      "samples": 287,
+      "starvation_max": 481,
+      "threshold": {
+        "cycles": 500,
+        "fraction": 0.05
+      },
+      "why": "Initial origin-room pool-capacity stress observations; unresolved findings retained, not accepted"
+    },
+    "busy/p5-first-mago@F3@3:2:44@normal": {
+      "frames": 480,
+      "headroom_min": 4823,
+      "headroom_p01": 5748,
+      "lag": 0,
+      "load": {
+        "enemies": 0,
+        "meteor": 0,
+        "shots": 0
+      },
+      "max": 24957,
+      "p50": 21090,
+      "p95": 22730,
+      "p99": 24032,
+      "rom_sha256": "ed7f06225799dcd8d1560b08aeaeb3dcdc1f1faa9ee369965ae6b3ede7d81406",
+      "samples": 479,
+      "starvation_max": 4,
+      "threshold": {
+        "cycles": 500,
+        "fraction": 0.05
+      },
+      "why": "Initial current-ROM baseline; intentional hidden actors excluded by native pointer evidence"
+    },
+    "busy/p5-first-mago@F3@3:2:44@worst": {
+      "frames": 270,
+      "headroom_min": -889,
+      "headroom_p01": -535,
+      "lag": 3,
+      "load": {
+        "enemies": 6,
+        "meteor": 0,
+        "shots": 5
+      },
+      "max": 30669,
+      "p50": 23921,
+      "p95": 28449,
+      "p99": 30315,
+      "rom_sha256": "ed7f06225799dcd8d1560b08aeaeb3dcdc1f1faa9ee369965ae6b3ede7d81406",
+      "samples": 264,
+      "starvation_max": 41,
+      "threshold": {
+        "cycles": 500,
+        "fraction": 0.05
+      },
+      "why": "Initial origin-room pool-capacity stress observations; unresolved findings retained, not accepted"
+    },
+    "busy/p5-gooma-approach@F4@3:2:40@normal": {
+      "frames": 480,
+      "headroom_min": 2069,
+      "headroom_p01": 3372,
+      "lag": 0,
+      "load": {
+        "enemies": 0,
+        "meteor": 0,
+        "shots": 0
+      },
+      "max": 27711,
+      "p50": 23295,
+      "p95": 25014,
+      "p99": 26408,
+      "rom_sha256": "ed7f06225799dcd8d1560b08aeaeb3dcdc1f1faa9ee369965ae6b3ede7d81406",
+      "samples": 479,
+      "starvation_max": 0,
+      "threshold": {
+        "cycles": 500,
+        "fraction": 0.05
+      },
+      "why": "Initial current-ROM baseline; intentional hidden actors excluded by native pointer evidence"
+    },
+    "busy/p5-gooma-approach@F4@3:2:40@worst": {
+      "frames": 481,
+      "headroom_min": -11110,
+      "headroom_p01": -9744,
+      "lag": 213,
+      "load": {
+        "enemies": 6,
+        "meteor": 4,
+        "shots": 5
+      },
+      "max": 40890,
+      "p50": 33944,
+      "p95": 38211,
+      "p99": 39524,
+      "rom_sha256": "ed7f06225799dcd8d1560b08aeaeb3dcdc1f1faa9ee369965ae6b3ede7d81406",
+      "samples": 264,
+      "starvation_max": 33,
+      "threshold": {
+        "cycles": 500,
+        "fraction": 0.05
+      },
+      "why": "Initial origin-room pool-capacity stress observations; unresolved findings retained, not accepted"
+    },
+    "busy/p5-mago-statues@F2@3:2:48@normal": {
+      "frames": 480,
+      "headroom_min": 5364,
+      "headroom_p01": 5890,
+      "lag": 0,
+      "load": {
+        "enemies": 0,
+        "meteor": 0,
+        "shots": 0
+      },
+      "max": 24416,
+      "p50": 20796,
+      "p95": 23445,
+      "p99": 23890,
+      "rom_sha256": "ed7f06225799dcd8d1560b08aeaeb3dcdc1f1faa9ee369965ae6b3ede7d81406",
+      "samples": 479,
+      "starvation_max": 4,
+      "threshold": {
+        "cycles": 500,
+        "fraction": 0.05
+      },
+      "why": "Initial current-ROM baseline; intentional hidden actors excluded by native pointer evidence"
+    },
+    "busy/p5-mago-statues@F2@3:2:48@worst": {
+      "frames": 390,
+      "headroom_min": -3646,
+      "headroom_p01": -2132,
+      "lag": 10,
+      "load": {
+        "enemies": 6,
+        "meteor": 1,
+        "shots": 5
+      },
+      "max": 33426,
+      "p50": 24304,
+      "p95": 28786,
+      "p99": 31912,
+      "rom_sha256": "ed7f06225799dcd8d1560b08aeaeb3dcdc1f1faa9ee369965ae6b3ede7d81406",
+      "samples": 379,
+      "starvation_max": 36,
+      "threshold": {
+        "cycles": 500,
+        "fraction": 0.05
+      },
+      "why": "Initial origin-room pool-capacity stress observations; unresolved findings retained, not accepted"
+    },
+    "busy/p5-two-magos@F1@3:2:62@normal": {
+      "frames": 340,
+      "headroom_min": 7158,
+      "headroom_p01": 7737,
+      "lag": 0,
+      "load": {
+        "enemies": 0,
+        "meteor": 0,
+        "shots": 0
+      },
+      "max": 22622,
+      "p50": 17619,
+      "p95": 21528,
+      "p99": 22043,
+      "rom_sha256": "ed7f06225799dcd8d1560b08aeaeb3dcdc1f1faa9ee369965ae6b3ede7d81406",
+      "samples": 339,
+      "starvation_max": 15,
+      "threshold": {
+        "cycles": 500,
+        "fraction": 0.05
+      },
+      "why": "Initial current-ROM baseline; intentional hidden actors excluded by native pointer evidence"
+    },
+    "busy/p5-two-magos@F1@3:2:62@worst": {
+      "frames": 311,
+      "headroom_min": -2128,
+      "headroom_p01": 5255,
+      "lag": 1,
+      "load": {
+        "enemies": 6,
+        "meteor": 0,
+        "shots": 5
+      },
+      "max": 31908,
+      "p50": 19442,
+      "p95": 23771,
+      "p99": 24525,
+      "rom_sha256": "ed7f06225799dcd8d1560b08aeaeb3dcdc1f1faa9ee369965ae6b3ede7d81406",
+      "samples": 309,
+      "starvation_max": 17,
+      "threshold": {
+        "cycles": 500,
+        "fraction": 0.05
+      },
+      "why": "Initial origin-room pool-capacity stress observations; unresolved findings retained, not accepted"
+    },
+    "busy/p6-wizzrobe-hall@F7@4:2:60@normal": {
+      "frames": 480,
+      "headroom_min": 6353,
+      "headroom_p01": 7401,
+      "lag": 0,
+      "load": {
+        "enemies": 0,
+        "meteor": 0,
+        "shots": 0
+      },
+      "max": 23427,
+      "p50": 17161,
+      "p95": 21071,
+      "p99": 22379,
+      "rom_sha256": "ed7f06225799dcd8d1560b08aeaeb3dcdc1f1faa9ee369965ae6b3ede7d81406",
+      "samples": 479,
+      "starvation_max": 0,
+      "threshold": {
+        "cycles": 500,
+        "fraction": 0.05
+      },
+      "why": "Initial current-ROM baseline; intentional hidden actors excluded by native pointer evidence"
+    },
+    "busy/p6-wizzrobe-hall@F7@4:2:60@worst": {
+      "frames": 480,
+      "headroom_min": 994,
+      "headroom_p01": 2511,
+      "lag": 0,
+      "load": {
+        "enemies": 6,
+        "meteor": 2,
+        "shots": 5
+      },
+      "max": 28786,
+      "p50": 21021,
+      "p95": 25751,
+      "p99": 27269,
+      "rom_sha256": "ed7f06225799dcd8d1560b08aeaeb3dcdc1f1faa9ee369965ae6b3ede7d81406",
+      "samples": 479,
+      "starvation_max": 480,
+      "threshold": {
+        "cycles": 500,
+        "fraction": 0.05
+      },
+      "why": "Initial origin-room pool-capacity stress observations; unresolved findings retained, not accepted"
+    },
+    "busy/rauru@F10@1:0:0@normal": {
+      "frames": 440,
+      "headroom_min": 1609,
+      "headroom_p01": 3037,
+      "lag": 0,
+      "load": {
+        "enemies": 0,
+        "meteor": 0,
+        "shots": 0
+      },
+      "max": 28171,
+      "p50": 23192,
+      "p95": 25503,
+      "p99": 26743,
+      "rom_sha256": "ed7f06225799dcd8d1560b08aeaeb3dcdc1f1faa9ee369965ae6b3ede7d81406",
+      "samples": 438,
+      "starvation_max": 82,
+      "threshold": {
+        "cycles": 500,
+        "fraction": 0.05
+      },
+      "why": "Initial current-ROM baseline; intentional hidden actors excluded by native pointer evidence"
+    },
+    "busy/rauru@F10@1:0:0@worst": {
+      "frames": 480,
+      "headroom_min": -1271,
+      "headroom_p01": 813,
+      "lag": 2,
+      "load": {
+        "enemies": 6,
+        "meteor": 0,
+        "shots": 5
+      },
+      "max": 31051,
+      "p50": 25335,
+      "p95": 27933,
+      "p99": 28967,
+      "rom_sha256": "ed7f06225799dcd8d1560b08aeaeb3dcdc1f1faa9ee369965ae6b3ede7d81406",
+      "samples": 477,
+      "starvation_max": 180,
+      "threshold": {
+        "cycles": 500,
+        "fraction": 0.05
+      },
+      "why": "Initial origin-room pool-capacity stress observations; unresolved findings retained, not accepted"
+    },
+    "movement/gp-elevator@F4@5:2:1@normal": {
+      "frames": 480,
+      "headroom_min": 8153,
+      "headroom_p01": 8616,
+      "lag": 0,
+      "load": {
+        "enemies": 0,
+        "meteor": 0,
+        "shots": 0
+      },
+      "max": 21627,
+      "p50": 19307,
+      "p95": 20694,
+      "p99": 21164,
+      "rom_sha256": "ed7f06225799dcd8d1560b08aeaeb3dcdc1f1faa9ee369965ae6b3ede7d81406",
+      "samples": 479,
+      "starvation_max": 0,
+      "threshold": {
+        "cycles": 500,
+        "fraction": 0.05
+      },
+      "why": "Initial current-ROM baseline; intentional hidden actors excluded by native pointer evidence"
+    },
+    "movement/gp-elevator@F4@5:2:1@worst": {
+      "frames": 107,
+      "headroom_min": 151,
+      "headroom_p01": 200,
+      "lag": 0,
+      "load": {
+        "enemies": 6,
+        "meteor": 0,
+        "shots": 5
+      },
+      "max": 29629,
+      "p50": 27830,
+      "p95": 29292,
+      "p99": 29580,
+      "rom_sha256": "ed7f06225799dcd8d1560b08aeaeb3dcdc1f1faa9ee369965ae6b3ede7d81406",
+      "samples": 106,
+      "starvation_max": 35,
+      "threshold": {
+        "cycles": 500,
+        "fraction": 0.05
+      },
+      "why": "Initial origin-room pool-capacity stress observations; unresolved findings retained, not accepted"
+    },
+    "movement/gp-tunnel@F5@5:2:44@normal": {
+      "frames": 480,
+      "headroom_min": 10831,
+      "headroom_p01": 11434,
+      "lag": 0,
+      "load": {
+        "enemies": 0,
+        "meteor": 0,
+        "shots": 0
+      },
+      "max": 18949,
+      "p50": 15651,
+      "p95": 17624,
+      "p99": 18346,
+      "rom_sha256": "ed7f06225799dcd8d1560b08aeaeb3dcdc1f1faa9ee369965ae6b3ede7d81406",
+      "samples": 479,
+      "starvation_max": 0,
+      "threshold": {
+        "cycles": 500,
+        "fraction": 0.05
+      },
+      "why": "Initial current-ROM baseline; intentional hidden actors excluded by native pointer evidence"
+    },
+    "movement/gp-tunnel@F5@5:2:44@worst": {
+      "frames": 480,
+      "headroom_min": 11251,
+      "headroom_p01": 11426,
+      "lag": 0,
+      "load": {
+        "enemies": 1,
+        "meteor": 0,
+        "shots": 5
+      },
+      "max": 18529,
+      "p50": 17156,
+      "p95": 18011,
+      "p99": 18354,
+      "rom_sha256": "ed7f06225799dcd8d1560b08aeaeb3dcdc1f1faa9ee369965ae6b3ede7d81406",
+      "samples": 479,
+      "starvation_max": 0,
+      "threshold": {
+        "cycles": 500,
+        "fraction": 0.05
+      },
+      "why": "Initial origin-room pool-capacity stress observations; unresolved findings retained, not accepted"
+    },
+    "movement/medicine-bridge@F7@0:0:14@normal": {
+      "frames": 480,
+      "headroom_min": 1267,
+      "headroom_p01": 4699,
+      "lag": 0,
+      "load": {
+        "enemies": 0,
+        "meteor": 0,
+        "shots": 0
+      },
+      "max": 28513,
+      "p50": 20376,
+      "p95": 23244,
+      "p99": 25081,
+      "rom_sha256": "ed7f06225799dcd8d1560b08aeaeb3dcdc1f1faa9ee369965ae6b3ede7d81406",
+      "samples": 479,
+      "starvation_max": 0,
+      "threshold": {
+        "cycles": 500,
+        "fraction": 0.05
+      },
+      "why": "Initial current-ROM baseline; intentional hidden actors excluded by native pointer evidence"
+    },
+    "movement/medicine-bridge@F7@0:0:14@worst": {
+      "frames": 480,
+      "headroom_min": -894,
+      "headroom_p01": 734,
+      "lag": 3,
+      "load": {
+        "enemies": 6,
+        "meteor": 0,
+        "shots": 5
+      },
+      "max": 30674,
+      "p50": 25721,
+      "p95": 27495,
+      "p99": 29046,
+      "rom_sha256": "ed7f06225799dcd8d1560b08aeaeb3dcdc1f1faa9ee369965ae6b3ede7d81406",
+      "samples": 476,
+      "starvation_max": 52,
+      "threshold": {
+        "cycles": 500,
+        "fraction": 0.05
+      },
+      "why": "Initial origin-room pool-capacity stress observations; unresolved findings retained, not accepted"
+    },
+    "movement/myu-cave@F9@0:0:16@normal": {
+      "frames": 480,
+      "headroom_min": 7314,
+      "headroom_p01": 9061,
+      "lag": 0,
+      "load": {
+        "enemies": 0,
+        "meteor": 0,
+        "shots": 0
+      },
+      "max": 22466,
+      "p50": 16448,
+      "p95": 20042,
+      "p99": 20719,
+      "rom_sha256": "ed7f06225799dcd8d1560b08aeaeb3dcdc1f1faa9ee369965ae6b3ede7d81406",
+      "samples": 479,
+      "starvation_max": 0,
+      "threshold": {
+        "cycles": 500,
+        "fraction": 0.05
+      },
+      "why": "Initial current-ROM baseline; intentional hidden actors excluded by native pointer evidence"
+    },
+    "movement/myu-cave@F9@0:0:16@worst": {
+      "frames": 480,
+      "headroom_min": -1624,
+      "headroom_p01": -797,
+      "lag": 15,
+      "load": {
+        "enemies": 6,
+        "meteor": 4,
+        "shots": 5
+      },
+      "max": 31404,
+      "p50": 26496,
+      "p95": 29526,
+      "p99": 30577,
+      "rom_sha256": "ed7f06225799dcd8d1560b08aeaeb3dcdc1f1faa9ee369965ae6b3ede7d81406",
+      "samples": 459,
+      "starvation_max": 110,
+      "threshold": {
+        "cycles": 500,
+        "fraction": 0.05
+      },
+      "why": "Initial origin-room pool-capacity stress observations; unresolved findings retained, not accepted"
+    },
+    "movement/p1-low-ceiling@F2@3:0:3@normal": {
+      "frames": 480,
+      "headroom_min": 11164,
+      "headroom_p01": 11929,
+      "lag": 0,
+      "load": {
+        "enemies": 0,
+        "meteor": 0,
+        "shots": 0
+      },
+      "max": 18616,
+      "p50": 15343,
+      "p95": 17125,
+      "p99": 17851,
+      "rom_sha256": "ed7f06225799dcd8d1560b08aeaeb3dcdc1f1faa9ee369965ae6b3ede7d81406",
+      "samples": 479,
+      "starvation_max": 0,
+      "threshold": {
+        "cycles": 500,
+        "fraction": 0.05
+      },
+      "why": "Initial current-ROM baseline; intentional hidden actors excluded by native pointer evidence"
+    },
+    "movement/p1-low-ceiling@F2@3:0:3@worst": {
+      "frames": 480,
+      "headroom_min": 11583,
+      "headroom_p01": 12099,
+      "lag": 0,
+      "load": {
+        "enemies": 0,
+        "meteor": 0,
+        "shots": 5
+      },
+      "max": 18197,
+      "p50": 16196,
+      "p95": 17344,
+      "p99": 17681,
+      "rom_sha256": "ed7f06225799dcd8d1560b08aeaeb3dcdc1f1faa9ee369965ae6b3ede7d81406",
+      "samples": 479,
+      "starvation_max": 0,
+      "threshold": {
+        "cycles": 500,
+        "fraction": 0.05
+      },
+      "why": "Initial origin-room pool-capacity stress observations; unresolved findings retained, not accepted"
+    },
+    "movement/p1-shaft@F3@3:0:1@normal": {
+      "frames": 480,
+      "headroom_min": 8794,
+      "headroom_p01": 9228,
+      "lag": 0,
+      "load": {
+        "enemies": 0,
+        "meteor": 0,
+        "shots": 0
+      },
+      "max": 20986,
+      "p50": 18340,
+      "p95": 19889,
+      "p99": 20552,
+      "rom_sha256": "ed7f06225799dcd8d1560b08aeaeb3dcdc1f1faa9ee369965ae6b3ede7d81406",
+      "samples": 479,
+      "starvation_max": 0,
+      "threshold": {
+        "cycles": 500,
+        "fraction": 0.05
+      },
+      "why": "Initial current-ROM baseline; intentional hidden actors excluded by native pointer evidence"
+    },
+    "movement/p1-shaft@F3@3:0:1@worst": {
+      "frames": 107,
+      "headroom_min": 8507,
+      "headroom_p01": 8809,
+      "lag": 0,
+      "load": {
+        "enemies": 2,
+        "meteor": 0,
+        "shots": 5
+      },
+      "max": 21273,
+      "p50": 19677,
+      "p95": 20461,
+      "p99": 20971,
+      "rom_sha256": "ed7f06225799dcd8d1560b08aeaeb3dcdc1f1faa9ee369965ae6b3ede7d81406",
+      "samples": 106,
+      "starvation_max": 0,
+      "threshold": {
+        "cycles": 500,
+        "fraction": 0.05
+      },
+      "why": "Initial origin-room pool-capacity stress observations; unresolved findings retained, not accepted"
+    },
+    "movement/p6-drop-shaft@F8@4:2:40@normal": {
+      "frames": 253,
+      "headroom_min": 4802,
+      "headroom_p01": 5446,
+      "lag": 0,
+      "load": {
+        "enemies": 0,
+        "meteor": 0,
+        "shots": 0
+      },
+      "max": 24978,
+      "p50": 20724,
+      "p95": 23609,
+      "p99": 24334,
+      "rom_sha256": "ed7f06225799dcd8d1560b08aeaeb3dcdc1f1faa9ee369965ae6b3ede7d81406",
+      "samples": 252,
+      "starvation_max": 0,
+      "threshold": {
+        "cycles": 500,
+        "fraction": 0.05
+      },
+      "why": "Initial current-ROM baseline; intentional hidden actors excluded by native pointer evidence"
+    },
+    "movement/p6-drop-shaft@F8@4:2:40@worst": {
+      "frames": 480,
+      "headroom_min": -4398,
+      "headroom_p01": -3153,
+      "lag": 70,
+      "load": {
+        "enemies": 6,
+        "meteor": 3,
+        "shots": 5
+      },
+      "max": 34178,
+      "p50": 26618,
+      "p95": 31764,
+      "p99": 32933,
+      "rom_sha256": "ed7f06225799dcd8d1560b08aeaeb3dcdc1f1faa9ee369965ae6b3ede7d81406",
+      "samples": 406,
+      "starvation_max": 53,
+      "threshold": {
+        "cycles": 500,
+        "fraction": 0.05
+      },
+      "why": "Initial origin-room pool-capacity stress observations; unresolved findings retained, not accepted"
+    },
+    "movement/p6-water-lava@F1@4:2:51@normal": {
+      "frames": 480,
+      "headroom_min": 3833,
+      "headroom_p01": 5298,
+      "lag": 0,
+      "load": {
+        "enemies": 0,
+        "meteor": 0,
+        "shots": 0
+      },
+      "max": 25947,
+      "p50": 21910,
+      "p95": 23642,
+      "p99": 24482,
+      "rom_sha256": "ed7f06225799dcd8d1560b08aeaeb3dcdc1f1faa9ee369965ae6b3ede7d81406",
+      "samples": 479,
+      "starvation_max": 0,
+      "threshold": {
+        "cycles": 500,
+        "fraction": 0.05
+      },
+      "why": "Initial current-ROM baseline; intentional hidden actors excluded by native pointer evidence"
+    },
+    "movement/p6-water-lava@F1@4:2:51@worst": {
+      "frames": 481,
+      "headroom_min": -1838,
+      "headroom_p01": -1494,
+      "lag": 18,
+      "load": {
+        "enemies": 6,
+        "meteor": 0,
+        "shots": 5
+      },
+      "max": 31618,
+      "p50": 27641,
+      "p95": 29639,
+      "p99": 31274,
+      "rom_sha256": "ed7f06225799dcd8d1560b08aeaeb3dcdc1f1faa9ee369965ae6b3ede7d81406",
+      "samples": 459,
+      "starvation_max": 481,
+      "threshold": {
+        "cycles": 500,
+        "fraction": 0.05
+      },
+      "why": "Initial origin-room pool-capacity stress observations; unresolved findings retained, not accepted"
+    },
+    "movement/west-grass@F10@0:0:34@normal": {
+      "frames": 480,
+      "headroom_min": 1141,
+      "headroom_p01": 1952,
+      "lag": 0,
+      "load": {
+        "enemies": 0,
+        "meteor": 0,
+        "shots": 0
+      },
+      "max": 28639,
+      "p50": 23485,
+      "p95": 25789,
+      "p99": 27828,
+      "rom_sha256": "ed7f06225799dcd8d1560b08aeaeb3dcdc1f1faa9ee369965ae6b3ede7d81406",
+      "samples": 479,
+      "starvation_max": 1,
+      "threshold": {
+        "cycles": 500,
+        "fraction": 0.05
+      },
+      "why": "Initial current-ROM baseline; intentional hidden actors excluded by native pointer evidence"
+    },
+    "movement/west-grass@F10@0:0:34@worst": {
+      "frames": 480,
+      "headroom_min": -3037,
+      "headroom_p01": -2920,
+      "lag": 121,
+      "load": {
+        "enemies": 6,
+        "meteor": 0,
+        "shots": 5
+      },
+      "max": 32817,
+      "p50": 28817,
+      "p95": 32185,
+      "p99": 32700,
+      "rom_sha256": "ed7f06225799dcd8d1560b08aeaeb3dcdc1f1faa9ee369965ae6b3ede7d81406",
+      "samples": 347,
+      "starvation_max": 50,
+      "threshold": {
+        "cycles": 500,
+        "fraction": 0.05
+      },
+      "why": "Initial origin-room pool-capacity stress observations; unresolved findings retained, not accepted"
+    },
+    "movement/west-water@F6@0:0:1@normal": {
+      "frames": 85,
+      "headroom_min": 10240,
+      "headroom_p01": 10240,
+      "lag": 0,
+      "load": {
+        "enemies": 0,
+        "meteor": 0,
+        "shots": 0
+      },
+      "max": 19540,
+      "p50": 17873,
+      "p95": 19241,
+      "p99": 19540,
+      "rom_sha256": "ed7f06225799dcd8d1560b08aeaeb3dcdc1f1faa9ee369965ae6b3ede7d81406",
+      "samples": 84,
+      "starvation_max": 0,
+      "threshold": {
+        "cycles": 500,
+        "fraction": 0.05
+      },
+      "why": "Initial current-ROM baseline; intentional hidden actors excluded by native pointer evidence"
+    },
+    "movement/west-water@F6@0:0:1@worst": {
+      "frames": 399,
+      "headroom_min": 325,
+      "headroom_p01": 1073,
+      "lag": 0,
+      "load": {
+        "enemies": 6,
+        "meteor": 2,
+        "shots": 5
+      },
+      "max": 29455,
+      "p50": 24311,
+      "p95": 27633,
+      "p99": 28707,
+      "rom_sha256": "ed7f06225799dcd8d1560b08aeaeb3dcdc1f1faa9ee369965ae6b3ede7d81406",
+      "samples": 397,
+      "starvation_max": 79,
+      "threshold": {
+        "cycles": 500,
+        "fraction": 0.05
+      },
+      "why": "Initial origin-room pool-capacity stress observations; unresolved findings retained, not accepted"
+    }
+  },
+  "schema": 1,
+  "unresolved_findings": {
+    "worst": [
+      "emulator/HUD probe failed: exit 1",
+      "starvation watcher failed or missing"
+    ]
+  }
+}

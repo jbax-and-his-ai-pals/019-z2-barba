@@ -17,7 +17,7 @@ SCENARIO_TIMEOUTS = {
 
 
 # Compatibility exports for existing callers; definitions live in the registry.
-from watchers import glyph_lua, hud_chr_lua, chr_watchdog_enabled, CHR_WATCHDOG_SKIP
+from watchers import glyph_lua, hud_chr_lua, chr_watchdog_enabled, CHR_WATCHDOG_SKIP, perf_exception_lua
 
 
 def coverage_enabled(scenario: Path) -> bool:
@@ -25,6 +25,7 @@ def coverage_enabled(scenario: Path) -> bool:
     return (os.environ.get('COVERAGE') == '1'
             and scenario.resolve().parent == ROOT / 'tests'
             and not any(p in scenario.stem for p in ('subgame', 'portal', 'waldo', 'coverage')))
+
 
 
 def run(scenario: Path, rom: Path, timeout: int | None = None) -> int:
@@ -64,6 +65,12 @@ def run(scenario: Path, rom: Path, timeout: int | None = None) -> int:
         labels_file = rom.resolve().parent/'build-report.json'
         labels = json.loads(labels_file.read_text())['labels'] if labels_file.exists() else {}
         prefix += 'LABELS = {' + ','.join(f'{name}={value}' for name, value in labels.items()) + '}\n'
+        if scenario.stem == 'perf_arcade_spells':
+            allowances = json.loads((ROOT/'tools/perf_exceptions.json').read_text())['lag_allowances']
+            prefix += 'PERF_LAG_ALLOWANCES = {' + ','.join(
+                '['+json.dumps(key)+']={lag=%d,late=%d,reason=%s}' % (
+                    value['lag'], value['late'], json.dumps(value['reason']))
+                for key, value in allowances.items()) + '}\n'
         guard = '''
 local function failScenario(message)
     local file=assert(io.open(ERROR_PATH,'w'))

@@ -82,11 +82,13 @@ emu.addMemoryCallback(function()
         pending = false
         if cur then
             local avg = cur.nmiCount > 0 and math.floor(cur.nmiSum / cur.nmiCount) or 0
-            local ok = (cur.lag == 0) and (cur.hudBad == 0) and (cur.late == 0)
+            local allowance=(PERF_LAG_ALLOWANCES or {})[cur.spec.name] or {lag=0,late=0}
+            local ok = (cur.lag <= allowance.lag) and (cur.hudBad == 0) and (cur.late <= allowance.late)
                 and (cur.spec.expectTicks and (cur.tickHits > 0) or (not cur.spec.expectTicks and cur.tickHits == 0))
             if not ok then failures = failures + 1 end
             report:write(string.format('%s %-14s frames=%d lag=%d late=%d hudBad=%d nmiAvg=%d nmiMax=%d tickHits=%d'..NL,
                 ok and 'PASS' or 'FAIL', cur.spec.name, cur.frames, cur.lag, cur.late, cur.hudBad, avg, cur.nmiMax, cur.tickHits))
+            if allowance.reason then report:write('INFO intentional lag allowance '..cur.spec.name..': '..allowance.reason..NL)end
             report:flush()
         end
         idx = idx + 1

@@ -26,8 +26,8 @@ sys.path.insert(0, str(ROOT / 'tools'))
 import emulator_test  # noqa: E402
 from watchers import WATCHERS  # noqa: E402
 
-HELPERS = ({'newgame', 'checkpoint_features', 'boss_fight', 'pack_tour', 'frame_diff', 'coverage'}
-           | {Path(w.lua).stem for w in WATCHERS})
+HELPERS = ({'newgame', 'checkpoint_features', 'boss_fight', 'pack_tour', 'frame_diff', 'coverage',
+            'busy_inject', 'perf_stress'} | {Path(w.lua).stem for w in WATCHERS})
 NOT_REPORTS = ('-error.txt', '-mesen.log')
 
 
@@ -101,18 +101,22 @@ def main() -> int:
     results = []
     t0 = time.time()
     for i, path in enumerate(scenarios, 1):
-        if args.skip_packs and uses_pack(path):
+        if args.skip_packs and (uses_pack(path) or path.stem == 'busy_rooms'):
             results.append({'name': path.stem, 'status': 'SKIP', 'detail': 'needs test pack'})
             print(f'[{i}/{len(scenarios)}] {path.stem}: SKIP (needs test pack)', flush=True)
             continue
         since = time.time()  # no grace window: it would pick up the previous scenario's report
         start = time.time()
         try:
-            code = emulator_test.run(path, args.rom, timeout=args.timeout)
-            limit = args.timeout or emulator_test.SCENARIO_TIMEOUTS.get(path.stem, 30)
-            if code != 0 and time.time() - start >= limit:
-                print(f'{path.stem}: retrying once after timeout (shared CPU)', flush=True)
+            if path.stem == 'busy_rooms':
+                code = subprocess.run([sys.executable, str(ROOT/'tools/busy_rooms.py'),
+                                       '--sets', 'busy,movement', '--perf', '--rom', str(args.rom)], cwd=ROOT).returncode
+            else:
                 code = emulator_test.run(path, args.rom, timeout=args.timeout)
+                limit = args.timeout or emulator_test.SCENARIO_TIMEOUTS.get(path.stem, 30)
+                if code != 0 and time.time() - start >= limit:
+                    print(f'{path.stem}: retrying once after timeout (shared CPU)', flush=True)
+                    code = emulator_test.run(path, args.rom, timeout=args.timeout)
         except Exception as exc:  # timeout or launcher failure
             code = -1
             (ROOT / 'build' / f'{path.stem}-error.txt').write_text(f'runner: {exc!r}')

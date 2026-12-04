@@ -13,6 +13,8 @@
 - Proven on original USA PRG0: isolated Horsehead vs title coverage, planted empty-CDL FAIL + PNG, five on/off probes. This is not a current Mapper 176 suite result.
 - Blocked: default build lacks `assets/roar.wav`; current-build full suite/tour and new coverage checkpoint load validation remain undone. Unit discovery also fails an existing missing `web/local_title_review_data.js` fixture. No gates advanced.
 
+- **2026-12-03 — Performance test hardening:** added tracked busy/movement NMI distributions and headroom comparisons, a switchable passive 120-frame starvation watchdog, and an opt-in room-local RAM stress injector. Commands, initial baseline, intentional invisible-actor data and limitations are in [PERF-LOG.md](PERF-LOG.md#2026-12-03-persistent-headroom-and-starvation-regression-checks). No gameplay source changes or gate advances. Validation findings are retained in `build/HARDENING-perf-REPORT.md`; stress capacity is not a claim of normal-play reachability.
+
 The v1.05 tag marks the earlier MMC1 release. The development build uses
 NES 2.0 Mapper 176 (FK23C), 512 KiB PRG, 512 KiB CHR, and 32 KiB banked WRAM.
 It combines Barba Edition with the experimental *Where's Barba?* crossover
