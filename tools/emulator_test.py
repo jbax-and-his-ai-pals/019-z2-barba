@@ -16,36 +16,16 @@ SCENARIO_TIMEOUTS = {
 }
 
 
-def glyph_lua() -> str:
-    """Shout/combo glyph pairs by town CHR bank, for the watchdog's town census."""
-    from assets import SHOUT_PAIR_SHA256
-    pairs = {bank: sorted(p for b, p in SHOUT_PAIR_SHA256 if b == bank) for bank in (6, 7)}
-    return ''.join(f'CHRWATCH_GLYPHS{bank} = {{' + ','.join(map(str, ps)) + '}\n'
-                   for bank, ps in pairs.items())
+# Compatibility exports for existing callers; definitions live in the registry.
+from watchers import glyph_lua, hud_chr_lua, chr_watchdog_enabled, CHR_WATCHDOG_SKIP, perf_exception_lua
 
 
-def hud_chr_lua() -> str:
-    """Original HUD meter tiles ($6E-$71 of CHR bank 6) from the user's own ROM, if present."""
-    source = ROOT / 'roms/z2.nes'
-    if not source.exists():
-        return ''
-    from assets import HUD_SPRITE_PAIRS
-    data = source.read_bytes()
-    base = 16 + 128 * 1024 + 6 * 4096
-    chunk = data[base + min(HUD_SPRITE_PAIRS) * 16:base + (max(HUD_SPRITE_PAIRS) + 2) * 16]
-    return 'CHRWATCH_HUD_CHR = {' + ','.join(map(str, chunk)) + '}\n'
+def coverage_enabled(scenario: Path) -> bool:
+    """Only Zelda II scenarios; independent of CHRWATCH. Default off."""
+    return (os.environ.get('COVERAGE') == '1'
+            and scenario.resolve().parent == ROOT / 'tests'
+            and not any(p in scenario.stem for p in ('subgame', 'portal', 'waldo', 'coverage')))
 
-
-CHR_WATCHDOG_SKIP = ('subgame', 'portal', 'waldo', 'chr_watchdog', 'chr_census')
-
-
-def chr_watchdog_enabled(scenario: Path, labels: dict) -> bool:
-    """Run tests/chr_watchdog.lua beside Z2 scenarios (not subgame ROMs). CHRWATCH=0 disables it."""
-    if os.environ.get('CHRWATCH', '1') == '0' or not labels:
-        return False
-    if scenario.resolve().parent != ROOT / 'tests':
-        return False
-    return not any(part in scenario.stem for part in CHR_WATCHDOG_SKIP)
 
 
 def run(scenario: Path, rom: Path, timeout: int | None = None) -> int:
@@ -85,6 +65,12 @@ def run(scenario: Path, rom: Path, timeout: int | None = None) -> int:
         labels_file = rom.resolve().parent/'build-report.json'
         labels = json.loads(labels_file.read_text())['labels'] if labels_file.exists() else {}
         prefix += 'LABELS = {' + ','.join(f'{name}={value}' for name, value in labels.items()) + '}\n'
+        if scenario.stem == 'perf_arcade_spells':
+            allowances = json.loads((ROOT/'tools/perf_exceptions.json').read_text())['lag_allowances']
+            prefix += 'PERF_LAG_ALLOWANCES = {' + ','.join(
+                '['+json.dumps(key)+']={lag=%d,late=%d,reason=%s}' % (
+                    value['lag'], value['late'], json.dumps(value['reason']))
+                for key, value in allowances.items()) + '}\n'
         guard = '''
 local function failScenario(message)
     local file=assert(io.open(ERROR_PATH,'w'))
@@ -103,23 +89,20 @@ local addMemory=emu.addMemoryCallback
 emu.addMemoryCallback=function(fn,...) return addMemory(guarded(fn),...) end
 local function runScenario()
 '''
-        watch = ''
-        if chr_watchdog_enabled(scenario, labels):
-            from assets import R3_EXTENDED_BANKS
-            allowed = [bank * 4 + 1 for bank in range(0, 26, 2)] + list(R3_EXTENDED_BANKS)
-            watch = ('CHRWATCH_NAME = ' + json.dumps(scenario.stem) + '\n'
-                     'CHRWATCH_R3_ALLOWED = {' + ','.join(map(str, allowed)) + '}\n'
-                     + hud_chr_lua() +
-                     glyph_lua() +
-                     "dofile(TEST_DIR..'/chr_watchdog.lua')\n")
-            (output / (scenario.stem + '-chrwatch.txt')).unlink(missing_ok=True)
-            import chr_census
-            census = chr_census.lua_globals(rom, scenario.stem)
-            if census and os.environ.get('CENSUS_DEBUG'):
-                census += 'CENSUS_DEBUG = true\n'
-            if census:
-                watch += census + "dofile(TEST_DIR..'/chr_census.lua')\n"
-            (output / (scenario.stem + '-chrcensus.txt')).unlink(missing_ok=True)
+        import watchers
+        watch, suffixes = watchers.prepare(scenario, labels, rom, output)
+        (output / (scenario.stem + '-watchers.json')).write_text(json.dumps(suffixes))
+        if coverage_enabled(scenario):
+            from coverage_report import collector_globals
+            coverage_dir = output / 'coverage'
+            coverage_dir.mkdir(exist_ok=True)
+            # Native Mesen CDL auto-loads by ROM basename. Never inherit another run.
+            for old in (emulator_dir / 'Debugger').glob('*.cdl'):
+                old.unlink()
+            for suffix in ('.cdl', '-coverage.txt', '.meta.json'):
+                (coverage_dir / (scenario.stem + suffix)).unlink(missing_ok=True)
+            watch += collector_globals(rom, scenario.stem)
+            watch += "dofile(TEST_DIR..'/coverage.lua')\n"
         runner.write_text(prefix + guard + watch + scenario.read_text() + '\nend\nguarded(runScenario)()\n')
         result = subprocess.run([str(emulator), '--testRunner', str(runner), str(rom.resolve()),
                                  f'--timeout={timeout}'], capture_output=True, timeout=timeout+10)

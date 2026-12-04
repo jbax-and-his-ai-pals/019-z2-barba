@@ -1,5 +1,124 @@
 # Barba Edition status
 
+## 2026-12-04 — `test/hardening-integration` merged into main (b1253, compat b1254)
+
+- Merged with no conflicts on top of the Arcade-theme / feud work (b1252). Unit tests 153 OK. Mapper 176:
+  `boot`, `scanline_irq`, `farcall`, `arcade_smoke`, `arcade_signs`, `mini_arcade_theme`, `palace`, `town`,
+  `overworld_side` PASS. MMC3: `boot`, `scanline_irq`, `farcall`, `palace`, `overworld_side` PASS.
+- **Frame-diff drift accepted (producer, 2026-12-04):** the room guard's extra cycles shift RNG-driven behaviour
+  (61 changed / 21 desynced vs b1246). Deterministic RNG across builds is not a goal; timing-explained drift is
+  fine. Use b1253 as the next frame-diff base.
+- **Still open:** the four planted-bug proofs (combo banner on OAM `$FC`, ungranted vanilla RAM write,
+  ~1,500-cycle busy loop, 3 s sprite-off), `perf_upward` slot-3 starvation, and the unconfirmed `arcade_smoke`
+  stores executed from WRAM `$6F66`/`$7887`.
+
+## 2026-12-04 — Room guard lag-NMI hang fixed; census reads real PPUMASK (b271, compat b272)
+
+- **Hang (regression from b265):** the full rerun showed `scanline_irq` failing from its forced overworld-forest
+  load onward. A lag NMI landing while `RoomTile3` ran in bank 3 restored the area bank (`$0769`, bank 1 there), so
+  the CPU resumed in the wrong bank and hung. `LagNmiInBank6` only knew banks 0 and 1 by `$8506` fingerprint.
+  It now looks up banks 0-6 in `LagNmiBankFp6` (7 B, `BANK6`) and falls back to `$0769`, so a far-call target
+  can live in any bank. The loop is 1 B shorter than the old compare chain. `build.py` checks the table against
+  the ROM's fingerprints. Towns and the Arcade never hit this because their area bank is already 3.
+- **`arcade_smoke` census FAIL was a census false positive:** the sprite at x=255 is an Arcade townsperson
+  (enemy id `$19`) straddling the right edge, drawn by the vanilla enemy routine. Nothing parks it. At
+  frame 3284 a booth launch had already written `$2001=$00` (screen blank since frame 3280) and then swapped
+  CHR mid-frame from WRAM. The census only read OAM and CHR, never the real mask. `tests/chr_census.lua` now
+  tracks `$2001` writes per scanline and skips sprites on lines where sprite rendering is off. Checked
+  sprite-frames: `palace` 1564 -> 1548 (transition blanks), `arcade_smoke` 10234 -> 9267 (booth launches).
+- **Results:** unit tests OK. Mapper 176: `scanline_irq`, `arcade_smoke`, `farcall`, `overworld_side`,
+  `palace`, `town` PASS. MMC3: `scanline_irq`, `overworld_side`, `farcall`, `palace` PASS. Full rerun:
+  `_orchestrator/logs/barba_hardening_rerun.out`.
+- `BANK6` is now full on the combined ROM (0 B).
+
+## 2026-12-03 — Hardening findings 1 and 2 fixed (b265, compat b266)
+
+- **BARREL splash vs HUD (finding 1):** the lava splash no longer draws its inner droplets on OAM `$02F8/$02FC`
+  (the side-view magic/life meter slots), and `BurstHide8` no longer hides them. The HUD always won those slots,
+  so the splash looks the same: crown `$F0/$F4` plus outer droplets `$D0/$D4`. Ownership watchdog: `barrel_lava`
+  and `perf_barrel_chase` PASS.
+- **Room buffer overflow (finding 2):** the vanilla tile writer `$DEE7` is rewritten in place. A store that may reach
+  `$6340+` goes through `FarCall0` → `RoomTileHop0` (bank 0) → `RoomTile3` (bank 3, `src/room_guard.inc`), which
+  drops it; so does the 16-column screen step. Probes showed two vanilla paths: a fifth-screen column (Arcade room,
+  `$6370/$6380/$6381` = Arcade sign state) and rows past the bottom of the fourth screen (Great Palace room `$36`,
+  `$6340-$6342` smoke state). Bases are always `$6000/$60D0/$61A0/$6270/$6340`, so the inline pre-check
+  (`$0F + (Y >= $D0) >= $63`) is exact. At most 10 slow-path calls per room load. Bank 0 room came from deleting the dead
+  `BarbaMuzzleScreen` thunk and moving `VolleySpeed`/`VolleyUpSpeed` to `BANK0_TAIL`/`BANK0_SPELL`; bank 0 is
+  now full. Ownership watchdog: `dark_wyrmling`, `arcade_signs` PASS; `arcade_smoke` keeps only finding 4.
+  `$DF4A`/`$DF56` (the other vanilla tile stores) were not seen overflowing and stay unguarded. The `$6401` write in
+  `roar_gameplay` is a test artefact (crystal routine called from the title with `($D6)` uninitialized).
+- **Watchdog fix:** `ownership_map.json` exempted the portal RAM-snapshot restore by fixed bank-8 PCs
+  (`$B49D/$B4AE`). Shrinking the splash moved that code, so the map now uses labels (`RestRamStoreEnd8`..)
+  and skips writers a ROM doesn't assemble (no portal bank in the MMC3 build).
+- **Results:** unit tests 152 OK. Targeted 23 scenarios with `OWNWATCH=1`: Mapper 176 20 PASS / 3 FAIL
+  (`town`, `link_boss` = known map gaps; `arcade_smoke` census below); MMC3 = the pre-fix by-design FAIL list.
+  `--boss-meter vanilla` and `--native-audio` builds were already broken before this change (PALACE_ROAR overflow,
+  `ROAR_RATE`), unchanged.
+- **Frame diff vs b1246: 61 of 169 checkpoints changed, 21 desynced** (was 0). Isolation over items, movement,
+  busy, arcade_hub and endgame: a BARREL-only ROM and an everything-but-the-hook ROM diff 0. The hook with its guard
+  set to store everything (vanilla writes kept) matches the head ROM exactly on all 11 changed checkpoints. So the
+  dropped stores change nothing visible here; the drift comes from the hook's extra cycles (+16 per tile on the fast
+  path, a far call every 16 columns). Barba's RNG advances once per NMI (`NmiRng6`), so shifting game logic against
+  NMI changes RNG-driven objects. The no-desync diffs are an Arcade NPC's animation position and small particles in
+  the Great Palace rooms. The desyncs are positions after the recipe replays from power-on. Room transitions in
+  `palace`/`town` land on the same frames as before. Fast-path vs far-call share not separated. The producer must
+  review before accepting the new baseline.
+- **`arcade_smoke` CHR census FAIL (pre-existing, exposed by timing):** an Arcade sprite parked at x=255 (OAM `$C8`
+  Y `$B0` tile `$C0/$C1` attr 2; `$D0` likewise) is drawn while rendering is on. A 1 px column shows at the right edge.
+  On the exit frame (3284) the CHR bank switches before OAM clears, so the census sees that column in bank 795/775.
+  Superseded 2026-12-04: census false positive (screen already blanked), see above.
+
+## 2026-12-03 — Hardening integration and rerun (b260 = b1246 code, compat b261)
+
+- `test/hardening-integration` merges `own`, `framediff`, `coverage` and `perf` onto main `1fa6456`; the perf
+  watchdog joins the `tools/watchers.py` registry. Unit tests 152 OK; all 21 packs generate.
+- Mapper 176 suite: 121 PASS / 4 FAIL (3 known drivers + `perf_upward`), 14.5 min, 0 CHR watchdog/census FAIL.
+  MMC3: 86 PASS / 21 FAIL / 18 SKIP = the known by-design list + `perf_upward`. Frame diff vs b1246: 169
+  checkpoints, 1,352 frames, 0 changed, 0 desynced. Tour: 169/169 load, census PASS.
+- Triage fixes: the CHR watchdog's town-glyph check now runs only in town worlds (`$0707` 1/2), because its R3
+  tracker goes stale across a pack-tour savestate load (`lock-rauru` → `lock-valley` flagged valley art). Planted
+  proof: `town.lua` with glyph `$AE` poked into OAM `$10` → `FAIL ... 6:AE ... OAM $10 ... world 1 area 1 room $06`.
+  Known blind spot: right after the tour loads a town checkpoint, R3 is unknown until the game writes it. Region-only
+  perf exceptions (`region` without a timer = never drawn there): Moa (world 0 region 2 code `$06`; checkpoint
+  `dark-east-cave-24` has no Cross, `$078A`=0) and the Dumb Moblin Generator (region 0 code `$21`). Tour rerun:
+  census, CHR watchdog and perf watchdog all PASS.
+- **Proofs still missing (gate blocker):** `own` and `perf` stopped before their planted-bug proofs: combo banner
+  back on OAM `$FC` → `town_combo` FAIL; a planted Barba write to ungranted vanilla RAM; a ~1,500-cycle busy loop →
+  headroom compare FAIL; a forced 3 s sprite-off → starvation FAIL. The BARREL HUD-slot finding below is a real-world
+  OAM collision the ownership watchdog caught, not the brief's replica.
+- **Open findings (need a decision or fix):**
+  1. BARREL burst/lava splash (`BurstHide8`, `TickLavaSplash8`, `src/arcade_spells.inc`) writes OAM `$02F8/$02FC`,
+     the side-view HUD magic/life meter slots. The HUD wins today, so the splash's inner droplets never show; the
+     reverse order would blank the meter (the old combo-banner `$FC` bug class). Ownership watchdog: `barrel_lava`,
+     `perf_barrel_chase`.
+  2. Vanilla room-tile writers overflow the `$6000-$633F` area buffer into Barba WRAM: bank 7 `$DEE7`
+     (`Set_tile_and_move_right`) writes `$6340-$6342` (smoke state; boss rooms) and `$6370/$6380/$6381`
+     (`ARCADE_SIGN_COL_HI/ROOM/WORLD`; Arcade rooms); bank 4 `$9B78` writes `$6401` (extra projectile record) in
+     `roar_gameplay`.
+  3. `perf_upward` (6 Bots + volley, Palace 3): enemy slot 3 never drawn for 1,200 frames (limit 120). Not an OAM
+     ownership collision; cause unknown.
+  4. `arcade_smoke`: CPU executes stores from WRAM `$6F66`/`$7887` (zero page `$18-$1F`), probably the guest game or
+     portal loader; unconfirmed.
+- **Ownership-map gaps (deliberate writes, need map entries with reasons):** `ow_burn.inc` edits the RLE
+  overworld data at `$7C00-$7FFF`; `$04A0,x` (sign burn, palace roar enemy state); `$0599/$059F` (`TownDoorStore`);
+  patched vanilla stores `$96` (Gooma hitbox, bank 4 `$B729`) and `$D9` (bank 4 `$B2A3`); `$0404` (bank 4
+  `$BFEF`). With these granted, the ownership watchdog's remaining FAILs are findings 1, 2 and 4.
+
+## 2026-12-03 — Build-to-build frame diff (test hardening)
+
+- Added deterministic 161-checkpoint / 1,288-frame-pair screenshot comparisons, changed-only HTML sheets, per-frame position/room desync cutoff, optional player mask, and exact-pair reviewed-change records. `FRAMEDIFF=0` disables it; `run_suite.py --framediff-base <rom>` is opt-in and informational. See [Build-to-build frame diff](TEST-PACK.md#build-to-build-frame-diff).
+- Same-ROM proof: zero changes/desyncs, 522.321 s including pack creation. Rebuilt `3a05baa` play/build baseline: 20 checkpoints / 160 pairs clean. A synthetic CHR bank-8 `$8A/$8C` overwrite changed only eight Candle pickup captures among all 1,288 pairs. Focused native blue-jar/Candle probes confirm every changed pixel stays inside the target OAM sprite rectangle.
+- Validation: 119 Python tests pass; full Mapper 176 suite is 120 PASS / 6 FAIL (five existing parameterized driver/setup failures, plus known `p2-decoy-hat` one-lag-frame finding). No new CHR watchdog/census failures. Five-scenario timing: disabled 20.593 s, enabled with Core comparison 50.258 s (+144.1%); opt-in, no default-suite capture overhead.
+- Local proof sheets: `build/framediff-self/`, `build/framediff-planted/`, `build/framediff-jar/`; full details: `build/HARDENING-framediff-REPORT.md`. No source/gameplay changes or gate advances.
+
+## 2026-12-03 — Coverage collector (validation incomplete)
+
+- Added opt-in `COVERAGE=1` native Mesen CDL export and bank-aware vanilla drawing/AI coverage reports; see [Coverage](TEST-PACK.md#coverage). No gameplay/source changes.
+- Proven on original USA PRG0: isolated Horsehead vs title coverage, planted empty-CDL FAIL + PNG, five on/off probes. This is not a current Mapper 176 suite result.
+- Blocked: default build lacks `assets/roar.wav`; current-build full suite/tour and new coverage checkpoint load validation remain undone. Unit discovery also fails an existing missing `web/local_title_review_data.js` fixture. No gates advanced.
+
+- **2026-12-03 — Performance test hardening:** added tracked busy/movement NMI distributions and headroom comparisons, a switchable passive 120-frame starvation watchdog, and an opt-in room-local RAM stress injector. Commands, initial baseline, intentional invisible-actor data and limitations are in [PERF-LOG.md](PERF-LOG.md#2026-12-03-persistent-headroom-and-starvation-regression-checks). No gameplay source changes or gate advances. Validation findings are retained in `build/HARDENING-perf-REPORT.md`; stress capacity is not a claim of normal-play reachability.
+
 The v1.05 tag marks the earlier MMC1 release. The development build uses
 NES 2.0 Mapper 176 (FK23C), 512 KiB PRG, 512 KiB CHR, and 32 KiB banked WRAM.
 It combines Barba Edition with the experimental *Where's Barba?* crossover

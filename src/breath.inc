@@ -1,6 +1,6 @@
 ; Five-shot forward/down or technique-gated upward dragon breath. Runs after the sprite-zero HUD split.
 ; Two native slots plus three backed slots preserve range at an even cadence.
-.export BarbaProjectiles, BarbaFireSpell, BarbaMuzzleScreen, BarbaSpellDeferred
+.export BarbaProjectiles, BarbaFireSpell, BarbaSpellDeferred
 .export BarbaVolleyPlaced, BarbaStepSlotY
 BREATH_MUZZLE_X = $05F2
 BREATH_MUZZLE_Y = $05F3
@@ -510,12 +510,15 @@ BarbaClipped:
     sta VOLLEY_SLOT,x
     clc
     rts
-BarbaMuzzleScreen:
-    jmp BarbaGeometry
+; VolleySpeed/VolleyUpSpeed live in BANK0_TAIL/BANK0_SPELL (room for RoomTileHop0).
+.pushseg
+.segment "BANK0_TAIL"
 VolleySpeed:
     .byte $00,$20,$E0
+.segment "BANK0_SPELL"
 VolleyUpSpeed:
     .byte $00,$10,$F0
+.popseg
 
 ; Multi-wave Inferno firestorm: 4 waves at timer = $30, $20, $10, $00.
 ; Runs after the HUD split so projectile allocation never disturbs split timing.

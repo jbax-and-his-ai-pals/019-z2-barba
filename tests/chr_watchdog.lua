@@ -114,7 +114,10 @@ do
     for o=0xD8,0xF4,4 do glyphSlot[o]=true end
     local glyphHits={}
     local function townGlyphCensus()
-        if r3Bank~=182 then return end
+        -- r3Bank is tracked from mapper writes, so it goes stale across a savestate load (pack tour):
+        -- only trust it inside towns (world $0707 = 1 or 2).
+        local world=rd(0x707)
+        if r3Bank~=182 or (world~=1 and world~=2) then return end
         for o=0,252,4 do
             local y=rd(0x200+o)
             local t=rd(0x201+o)

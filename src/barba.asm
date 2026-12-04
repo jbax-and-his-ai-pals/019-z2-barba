@@ -3,7 +3,7 @@
 .export BarbaOverworld, BarbaOverworldA, BarbaDisplay, BarbaUpdate, BarbaInferno, ThunderHit
 .export OwTerrainPal0
 .export LavaSurface, LavaLinkPlayerUpdate
-.export EnemyFireGateway, ShieldFireGateway, ShieldReboundGateway, LagNmiInBank6, DmcPadRetry0, NmiEnable0
+.export EnemyFireGateway, ShieldFireGateway, ShieldReboundGateway, LagNmiInBank6, LagNmiBankFp6, DmcPadRetry0, NmiEnable0
 
 ROAR_TIMER = $05F0 ; cleared by the original $0500..$05FF reset loop; no original references
 .ifdef SAMPLED_ROAR
@@ -335,6 +335,7 @@ RoarPitch:
 .include "scales.inc"
 .include "splat.inc"
 .include "farcall.inc"
+.include "room_guard.inc"
 .include "ra_telemetry.inc"
 .include "scanline_irq.inc"
 .include "cave_light.inc"
@@ -455,8 +456,9 @@ ShieldFireGateway:
 
 .segment "PALACE_SHAKE"
 ; Lag-frame NMI: run audio in bank 6, then restore the interrupted PRG bank
-; (bank 0 or 1 by $8506 fingerprint, otherwise the area bank in $0769)
+; (banks 0-6 by $8506 fingerprint, otherwise the area bank in $0769)
 ; and the interrupted MMC3 bank-select register ($64D5 -> $8000).
+; Exact restore lets a FarCall0 target hop to any bank (RoomTile3 runs in bank 3).
 LagNmiInBank6:
 .ifdef SOULS_BOSS_METER
     jsr LagSoulsBg6
@@ -464,12 +466,12 @@ LagNmiInBank6:
     jsr SplatSoundDriver6
 .endif
     pla
-    ldx #$00
-    cmp #$F0
+    ldx #$06
+@fp:
+    cmp LagNmiBankFp6,x
     beq @bank
-    inx
-    cmp #$7D
-    beq @bank
+    dex
+    bpl @fp
     ldx $0769
 @bank:
     pla
@@ -486,6 +488,11 @@ LagNmiInBank6:
     pha
     txa
     jmp $FFCC
+
+.segment "BANK6"
+; $8506 of PRG banks 0-6 (build.py checks these against the ROM).
+LagNmiBankFp6:
+    .byte $F0,$7D,$60,$2E,$91,$2F,$00
 
 .include "dark_barba.inc"
 .include "geldarm.inc"

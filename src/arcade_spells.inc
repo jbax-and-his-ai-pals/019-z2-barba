@@ -4613,8 +4613,6 @@ BarrelBurstY8:
 
 LavaSplashCrownY8:
     .byte 2, 6, 9, 11, 12, 12, 10, 8, 5, 2, 0
-LavaSplashInnerY8:
-    .byte 2, 7, 11, 15, 18, 20, 21, 21, 20, 18, 15, 12, 8, 4, 0, $FC, $F8, $F4
 LavaSplashOuterY8:
     .byte 1, 5, 8, 10, 12, 13, 13, 12, 10, 8, 5, 2, $FF, $FC, $F9, $F6
 
@@ -4680,13 +4678,11 @@ BurstHide8:
     sta $02D4
     sta $02F0
     sta $02F4
-    sta $02F8
-    sta $02FC
     bne BurstRet18
 
-; 6-sprite lava splash (bit 7 of ARCADE_BARREL_BURST = $92..$81 -> 18 frames, age 0..17):
+; 4-sprite lava splash (bit 7 of ARCADE_BARREL_BURST = $92..$81 -> 18 frames, age 0..17):
 ;   $F0/$F4: 16x16 erupting lava crown ($88 burst debris, H-mirrored) for ages 0..10
-;   $F8/$FC: inner high-arcing molten droplets ($86 DOUBLE sparks) for ages 0..17
+;   ($F8/$FC are the side-view HUD meter slots: the splash never writes them.)
 ;   $D0/$D4: outer wide-arcing molten droplets ($86 DOUBLE sparks) for ages 0..15
 TickLavaSplash8:
     dex
@@ -4742,44 +4738,6 @@ TickLavaSplash8:
     ldx #$F4
     jsr DrawBurstSprite8
 @do_inner:
-    ; --- Inner high droplets ($86, ages 0..17) ---
-    ldy $06
-    lda BARREL_BURST_Y
-    sec
-    sbc LavaSplashInnerY8,y
-    sta $02
-    lda #$01
-    cpy #$0D
-    bcc :+
-    lda #$21
-:   sta $07
-    iny                     ; dx = age + 1
-    sty $05
-    lda BARREL_BURST_XLO
-    sec
-    sbc $05
-    sta $00
-    lda BARREL_BURST_XHI
-    sbc #$00
-    sta $01
-    ldy $07
-    lda #$78
-    ldx #$F8
-    jsr DrawBurstSprite8
-    lda BARREL_BURST_XLO
-    clc
-    adc #$08
-    adc $05
-    sta $00
-    lda BARREL_BURST_XHI
-    adc #$00
-    sta $01
-    lda $07
-    ora #$40
-    tay
-    lda #$78
-    ldx #$FC
-    jsr DrawBurstSprite8
     ; --- Outer wide droplets ($86, ages 0..15) ---
     lda $06
     cmp #$10

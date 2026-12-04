@@ -148,3 +148,105 @@ Game logic runs in NMI; >~29.7k cycles lags the next frame (`LateSplit` repairs 
   - Walking right across all 4 pages (300 frames): `lag 20/300 -> 0/300`, `nmiAvg 25,599 -> 21,929`, `nmiMax 57,145 -> 28,555`, `vbAvg 10,017 -> 5,301`, `signs8Avg 6,735 -> 1,968`, `signs8Max 8,521 -> 4,416`.
 - **Encounter nested-NMI & bank-swap fix (Build #1193 / Compat #1194):** Moved NMI re-enable (`NmiEnable0`) to Bank 0 so `NmiEndRestore6` never enables NMI while Bank 6 is mapped; hardened `VblankHudReset6` (`bit $2002`) and `RestoreSoulsOverrun6`; added Start-held fast-out at `$9D96` (`PauseGate2`) and World-0 fast-out in `BarbaWaldoPortal6`; and updated `BarbaLoadOk` to count `(eshots + 1) >> 1` (reverted in Build #1210: it starved the Dark Wyrmling fight, and removing it left `perf_volley`, `perf_meteor`, `perf_upward` and `perf_barrel_chase` unchanged). `perf_stress.py` on `overworld/ow-east-grass` & `overworld/ow-west-forest` (`5,400` frames): **`lag=0`, `hudBad=0`, `nested=0`** across all 6 cases (`ow-west-forest#1` `nested 2 -> 0`, `ow-east-grass#2` `wallAvg 20,549 -> 19,563`, R6 swaps/frame `19.1 -> 15.0`). `busy_rooms.py --sets busy --frames 480`: **`lag=0`, `late=0`, `hudBad=0`** across all 10 rooms (`RESULT PASS`).
 - Build #1244 v2.0 release baseline (2026-12-03): `busy_rooms.py` over `busy`, `movement`, `world`, `town_npcs`, `barrel`, `fireballs`, `dark_caves`, `palaces` etc. (600 frames/room): `hudBad=0` everywhere; lag only in `world/darunia` `6/580` (NMI max `32,098`), `world/new-kasuto` `2/580`, `world/nabooru` `1/580`; every other room `0`. `perf_stress.py run --sets busy`: `0` lag except `busy/rauru#2` `1/217`. Chimney smoke what-if (`perf_stress.py run --patch nosmoke`, new preset; presets are now built lazily so stale labels only fail when chosen) on Darunia, Nabooru, New and Old Kasuto, 3 phases × 360 frames: `0` lag with and without smoke; the only difference is Darunia, ~`250` cycles/frame avg and ~`200` peak. Smoke stays.
+
+
+
+## 2026-12-03: persistent headroom and starvation regression checks
+
+ROM SHA-256 ed7f06225799dcd8d1560b08aeaeb3dcdc1f1faa9ee369965ae6b3ede7d81406.
+The tracked source of truth is tools/perf_baseline.json. A key is
+checkpoint-set/state @ F-key slot @ world:region:room @ normal/worst. Baselines
+are observations, not approval of lag. Known p2-decoy-hat and three-BARREL chase
+allowances are recorded with reasons; their existing scenario limits are unchanged.
+
+Commands (after building and generating the matching busy/movement packs):
+
+~~~text
+python tools/busy_rooms.py --sets busy,movement --perf --repeat 2
+python tools/busy_rooms.py --sets busy,movement --perf --worst-case --repeat 2
+python tools/busy_rooms.py --sets busy,movement --perf --update-baseline --why "explain deliberate change" --repeat 2
+python tools/run_suite.py
+~~~
+
+The full suite runs the normal busy/movement compare for busy_rooms. Worst-case
+injection is deliberately opt-in. PERF_WATCH=0 disables the passive watcher and
+headroom comparison; it cannot be used to update a baseline. CHRWATCH is independent.
+The compare fails if p99 or max grows by more than max(500 cycles, 5% of the
+baseline metric), if lag increases, or if steady-room sample coverage drops by
+more than 10%. Per-room threshold.cycles/fraction values are tunable; explain
+such changes in the room's why field. A missing room or changed sampling window
+is a failure, not an implicit baseline update. Use a separate --baseline for a
+different frame window. --update-baseline --why is the only deliberate CLI update.
+Updates retain failing observations in unresolved_findings and still exit nonzero;
+recording a stress measurement never suppresses the Lua starvation or HUD checks.
+
+Sampling: 500 emulated frames/checkpoint, first 20 discarded; gate $0736=$0B,
+$074C<2, $0726=0, origin room only. NMI wall cycles are $C07B through NmiRti;
+this includes interrupt work and scanline waits, not just instruction cost.
+Nearest-rank percentiles exclude zero/incomplete NMIs; lag counts remain separate.
+Since Zelda II's main game loop lives in NMI, reported main/frame headroom is
+29,780 minus NMI wall time: minimum and p01 spare cycles, not a second independent
+main-thread measurement. Room-load and later rooms are not folded into the baseline.
+Two runs of the same checkpoints/ROM produced exactly equal cycle distributions,
+lag and sample counts (observed noise 0 cycles); default thresholds exceed that noise.
+
+Reports: build/busy-perf.csv (age, room, NMI, lag, starvation and injected load),
+build/<tag>-N.json, build/<tag>.txt, and peak PNGs named
+busy-perf-<set>-<state>-peak.png. For a regression, locate its exact frame in the
+CSV. Passive build/<scenario>-perfwatch.txt contains INFO maxima per room/object,
+FAIL lines with frame/identity/box and relevant RAM/OAM addresses, one RESULT,
+and <scenario>-perfwatch-N.png evidence. run_suite.py grades these reports.
+
+Starvation means more than 120 consecutive *emulated* steady side-view frames
+with an active, screen-intersecting actor box and no candidate sprite in that
+box surviving first-eight OAM arbitration. Enemy records are $B6/$A1/$2A/$3C/$4E;
+native breath records $8D/$36/$48/$5A; backed breath records $6400/$6410/$6420
+(state,Y,Xlo,Xhi). The watcher uses DMA shadow $6500, not obsolete native $0200.
+Enemy box is X-8..X+23, Y-8..Y+31; projectiles use 8x16. A visible frame resets
+the run, so normal alternating flicker is allowed. Room changes, non-play gates,
+slot deactivation and type changes reset the run. This is a geometric OAM proxy:
+an unrelated overlapping sprite can mask starvation, and it does not inspect
+opaque CHR pixels. It is not a screenshot-level visibility assertion.
+
+Intentional undrawn actors belong in tools/perf_exceptions.json with explicit
+worlds, enemy code and a written native-code reason. Current entries are hidden
+red jars in worlds 3/4/5 and the world-0 Bago Bago generator; an ordinary world-0
+Bit (code 5) is NOT excluded. Never exempt a real rendering failure just to pass.
+
+Worst-case RAM fixture: tests/busy_inject.lua clones observed initialized enemy
+types within the origin room into vacant enemy slots, refills the two native and
+three backed projectile records from a real shot (correct $3C/$44/$48 OAM slots),
+and enables METEOR outside towns with jump/down+B inputs. It never edits PRG or
+src/. It does not invent enemies for empty rooms or clone elevators/hidden jars/
+items. load.enemies, load.shots and load.meteor report achieved maxima, not promised
+coverage. This is a pool-capacity upper envelope, bypassing the queued-shot
+governor; reachability of every combination in ordinary play is not established.
+A room lacking a visible enemy template cannot honestly be called a six-enemy
+worst case. Treat stress findings as investigation evidence, not automatic game
+bug verdicts or permission to weaken the watcher. See build/HARDENING-perf-REPORT.md
+for validated coverage, planted-bug proof, timings and unresolved findings.
+
+### First normal baseline (cycles)
+
+| Checkpoint / slot / room | p50 | p95 | p99 | max | min spare | lag | max invisible frames |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| busy/old-kasuto@F9@2:2:21 | 23301 | 26330 | 27056 | 28340 | 1440 | 0 | 0 |
+| busy/p1-horsehead-approach@F8@3:0:12 | 21191 | 23603 | 25164 | 26042 | 3738 | 0 | 0 |
+| busy/p2-crowded-floor@F5@3:0:20 | 23171 | 25981 | 26477 | 27113 | 2667 | 0 | 0 |
+| busy/p3-ironknuckle-blocks@F6@4:0:13 | 21395 | 23385 | 25213 | 27050 | 2730 | 0 | 0 |
+| busy/p5-first-mago@F3@3:2:44 | 21090 | 22730 | 24032 | 24957 | 4823 | 0 | 4 |
+| busy/p5-gooma-approach@F4@3:2:40 | 23295 | 25014 | 26408 | 27711 | 2069 | 0 | 0 |
+| busy/p5-mago-statues@F2@3:2:48 | 20796 | 23445 | 23890 | 24416 | 5364 | 0 | 4 |
+| busy/p5-two-magos@F1@3:2:62 | 17619 | 21528 | 22043 | 22622 | 7158 | 0 | 15 |
+| busy/p6-wizzrobe-hall@F7@4:2:60 | 17161 | 21071 | 22379 | 23427 | 6353 | 0 | 0 |
+| busy/rauru@F10@1:0:0 | 23192 | 25503 | 26743 | 28171 | 1609 | 0 | 82 |
+| movement/gp-elevator@F4@5:2:1 | 19307 | 20694 | 21164 | 21627 | 8153 | 0 | 0 |
+| movement/gp-tunnel@F5@5:2:44 | 15651 | 17624 | 18346 | 18949 | 10831 | 0 | 0 |
+| movement/medicine-bridge@F7@0:0:14 | 20376 | 23244 | 25081 | 28513 | 1267 | 0 | 0 |
+| movement/myu-cave@F9@0:0:16 | 16448 | 20042 | 20719 | 22466 | 7314 | 0 | 0 |
+| movement/p1-low-ceiling@F2@3:0:3 | 15343 | 17125 | 17851 | 18616 | 11164 | 0 | 0 |
+| movement/p1-shaft@F3@3:0:1 | 18340 | 19889 | 20552 | 20986 | 8794 | 0 | 0 |
+| movement/p6-drop-shaft@F8@4:2:40 | 20724 | 23609 | 24334 | 24978 | 4802 | 0 | 0 |
+| movement/p6-water-lava@F1@4:2:51 | 21910 | 23642 | 24482 | 25947 | 3833 | 0 | 0 |
+| movement/west-grass@F10@0:0:34 | 23485 | 25789 | 27828 | 28639 | 1141 | 0 | 1 |
+| movement/west-water@F6@0:0:1 | 17873 | 19241 | 19540 | 19540 | 10240 | 0 | 0 |

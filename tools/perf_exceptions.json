@@ -1,0 +1,116 @@
+{
+  "schema": 1,
+  "intentional": [
+    {
+      "worlds": [
+        3,
+        4,
+        5
+      ],
+      "code": 5,
+      "reason": "Hidden red jar is intentionally undrawn until struck; prg4 $B83E-$B85E and prg5 $A521-$A54E change its code to the visible jar after a hit. Not an on-screen enemy."
+    },
+    {
+      "worlds": [
+        0
+      ],
+      "code": 15,
+      "reason": "Bago Bago generator has no renderer; bank1 init pointer $9463 and shared bank7 $D78F spawn separate visible Bago Bago actors. Its stored X/Y is a spawn point, not a visible body."
+    },
+    {
+      "worlds": [
+        3,
+        4
+      ],
+      "code": 27,
+      "reason": "Mau generator is intentionally invisible: prg4 $B861-$B8BA only allocates code $1C actors; $B872-$B875 returns without a sprite renderer. Its X/Y denotes a spawn trigger, not an enemy body."
+    },
+    {
+      "worlds": [
+        1,
+        2
+      ],
+      "code": 33,
+      "reason": "Mirror dialogue trigger; native town render pointer $95A7 is RTS ($95AD), not a sprite actor."
+    },
+    {
+      "worlds": [
+        1,
+        2
+      ],
+      "code": 34,
+      "reason": "Welcome/sign dialogue trigger; native town render pointer $95A9 is RTS ($95AD)."
+    },
+    {
+      "worlds": [
+        1,
+        2
+      ],
+      "code": 35,
+      "reason": "Townfolk generator; native town render pointer $95AB is RTS ($95AD), generated citizens have distinct records."
+    },
+    {
+      "worlds": [
+        4
+      ],
+      "region": 1,
+      "code": 34,
+      "visible_timer": {
+        "min": 208,
+        "max": 255
+      },
+      "reason": "Carock intentionally vanishes with $AF<$D0: prg4 $AE91-$AEC2 draws alternating frames at $D0-$DF and $F0-$FF and continuously at $E0-$EF. Region 1 avoids the region-0 floating helmet. Visible-window starvation still fails."
+    },
+    {
+      "worlds": [
+        1,
+        2
+      ],
+      "code": 20,
+      "visible_timer": {
+        "min": 0,
+        "max": 63
+      },
+      "reason": "Mobile Blue Lady with Bowl: bank3 $9B0A-$9B45 returns without drawing once $AF>=64 (entering/inside a house). This rule only applies to this observed mobile NPC type, not every citizen."
+    },
+    {
+      "worlds": [
+        3,
+        4
+      ],
+      "code": 11,
+      "reason": "Tinsuit generator is intentionally sprite-less; prg4 update pointer $94A3 calls generator $9EC1 to create distinct code $0C actors, while render pointer $957B is RTS."
+    },
+    {
+      "worlds": [
+        5
+      ],
+      "code": 35,
+      "min_hp": 1,
+      "reason": "Defeated Dark Barba retains slot 0/code $23 with HP=$C2=0 while $050D=$FF and victory phase $63>=4 runs; tests/dark_link.lua explicitly verifies these native death/victory states. A zero-HP tombstone is not an active on-screen enemy; live Dark Barba remains checked."
+    },
+    {
+      "worlds": [
+        0
+      ],
+      "code": 33,
+      "reason": "Dumb Moblin Generator (prg1 routine table $94CF -> $992F) is a sprite-less spawner with HP 0; the Moblins it creates are separate slots and stay checked. Region 0 only. Seen in West Hyrule room 0:0:39 (pack tour, 2026-12-03).",
+      "region": 0
+    },
+    {
+      "worlds": [
+        0
+      ],
+      "code": 6,
+      "reason": "Moa (East Hyrule table prg2 $9571 -> bank7 $EFF2) is drawn only once Link holds the Cross ($078A); checkpoint dark_caves/dark-east-cave-24 has $078A=0. Region 2 only. A Cross-aware rule would be narrower.",
+      "region": 2
+    }
+  ],
+  "lag_allowances": {
+    "p2-decoy-hat": {
+      "lag": 1,
+      "late": 1,
+      "reason": "Producer signed off this existing one lag frame and its paired VBlank recovery; barba-hardening-perf-codex.md explicitly requires retaining it, not failing it. HUD corruption remains disallowed."
+    }
+  }
+}

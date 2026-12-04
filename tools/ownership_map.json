@@ -1,0 +1,1420 @@
+{
+  "version": 1,
+  "source": "docs/MEMORY-MAP.md; src/combo.inc; src/scanline_irq.inc; src/barba.asm",
+  "barba_owned": [
+    {
+      "start": "05EA",
+      "end": "05FF",
+      "why": "Lava, scales, sampled roar, breath and renderer state; native reset intentionally clears this hole"
+    },
+    {
+      "start": "6340",
+      "end": "63FF",
+      "why": "Smoke, Souls bar, scenery, rewards and dialogue buffer"
+    },
+    {
+      "start": "6400",
+      "end": "64FF",
+      "why": "Extra fire, scratch, shouts, combo, portals, gear and IRQ/scenery state"
+    },
+    {
+      "start": "6500",
+      "end": "65FF",
+      "why": "Rebased DMA OAM shadow; composed by Barba"
+    },
+    {
+      "start": "6680",
+      "end": "66F7",
+      "why": "Arcade spells and pause menu state"
+    },
+    {
+      "start": "66FD",
+      "end": "66FF",
+      "why": "DECOY target and menu attribute cursor"
+    },
+    {
+      "start": "6700",
+      "end": "6759",
+      "why": "Smoke histogram, spell attributes, cave light and vanquished/IRQ state"
+    },
+    {
+      "start": "6760",
+      "end": "6781",
+      "why": "Player card snapshot and view"
+    },
+    {
+      "start": "6800",
+      "end": "683F",
+      "why": "Frozen RA telemetry"
+    },
+    {
+      "start": "73E0",
+      "end": "73E8",
+      "why": "Arcade staged NPC enemy list"
+    },
+    {
+      "start": "66F8",
+      "end": "66FC",
+      "why": "BARREL2 fall/stage and burst coordinates; src/arcade_spells.inc:23-26 (doc gap)"
+    },
+    {
+      "start": "6600",
+      "end": "6611",
+      "why": "18-byte DLG_ROW0 row buffer; src/dialog_box.inc:4,13"
+    },
+    {
+      "start": "6620",
+      "end": "6629",
+      "why": "SIGN_CENTER/LINE_IDX plus four X and skip entries each; src/sign.inc:11-14"
+    },
+    {
+      "start": "6630",
+      "end": "6638",
+      "why": "Nine metatiles in expanded dialogue box; src/dialog_box.inc:8,14"
+    },
+    {
+      "start": "6640",
+      "end": "665D",
+      "why": "Six rows of five saved dialogue attributes; src/dialog_box.inc:9,15"
+    }
+  ],
+  "shared": [
+    {
+      "start": "0000",
+      "end": "000F",
+      "why": "Shared renderer/physics zero-page scratch, including trail geometry"
+    },
+    {
+      "start": "0100",
+      "end": "01FF",
+      "why": "6502 stack and native game-mode/title flags; stack deliberately excluded"
+    }
+  ],
+  "vanilla_allowed": [
+    {
+      "start": "0010",
+      "end": "0010",
+      "why": "Intentional native state store: arcade_spells.inc:1003 ArcadeSpellTick2 stx $10; arcade_spells.inc:1256 HurtEnemyFromSpell2 stx $10; extra_fire.inc:386 BarbaExtraUpdate sta $10; extra_fire.inc:466 ExtraCollision stx $10"
+    },
+    {
+      "start": "0011",
+      "end": "0011",
+      "why": "Intentional native state store: death_display.inc:69 BarbaLivesDisplay sta $11; extra_fire.inc:399 ExtraShieldOne0 sty $11; extra_fire.inc:498 ExtraCollision sta $11; tall_player.inc:305 BarbaDisplay stx $11"
+    },
+    {
+      "start": "0012",
+      "end": "0012",
+      "why": "Intentional native state store: scanline_irq.inc:144 NmiRng6 inc $12"
+    },
+    {
+      "start": "0013",
+      "end": "0013",
+      "why": "Intentional native state store: death_display.inc:68 BarbaLivesDisplay sta $13; extra_fire.inc:660 DarkLinkFireCheck sta $13; tall_player.inc:1043 DeathTrailPrep3 sta $13"
+    },
+    {
+      "start": "0014",
+      "end": "0014",
+      "why": "Intentional native state store: barba.asm:218 LavaLinkPlayerUpdate sta $14"
+    },
+    {
+      "start": "0015",
+      "end": "0015",
+      "why": "Intentional native state store: tall_player.inc:311 BarbaDisplay sta $15"
+    },
+    {
+      "start": "0017",
+      "end": "0017",
+      "why": "Intentional native state store: extra_fire.inc:665 DarkLinkFireCheck sta $17; sampled_roar.inc:564 ItemHoldPickupBody sta $17"
+    },
+    {
+      "start": "0026",
+      "end": "0026",
+      "why": "Intentional native state store: extra_fire.inc:93 ExtraLoadAtY sta $0026"
+    },
+    {
+      "start": "0029",
+      "end": "0029",
+      "why": "Intentional native state store: extra_fire.inc:677 DarkLinkFireCheck sta $29; sampled_roar.inc:569 ItemHoldPickupBody sta $29; waldo_portal.inc:342 BarbaWaldoPortal8 sta $29"
+    },
+    {
+      "start": "002A",
+      "end": "002A",
+      "why": "Intentional native state store: arcade_spells.inc:920 ArcadeSpellTick2 sta $2A,x; extra_fire.inc:844 DarkWyrmlingTick sta $2A; extra_fire.inc:866 DarkWyrmlingTick sta $2A; geldarm.inc:31 GeldarmUpdate sta $2A,x"
+    },
+    {
+      "start": "0030",
+      "end": "0030",
+      "why": "Intentional native state store: extra_fire.inc:983 DarkWyrmlingTick sta $30,y"
+    },
+    {
+      "start": "0036",
+      "end": "0036",
+      "why": "Intentional native state store: arcade_spells.inc:1504 TickBlade2 sta $36,y; arcade_spells.inc:1512 TickBlade2 sta $36,y; arcade_spells.inc:3782 TickLock8 sta $36,y; breath.inc:264 BarbaStepSlotY sta $36,x"
+    },
+    {
+      "start": "0039",
+      "end": "0039",
+      "why": "Intentional native state store: arcade_spells.inc:4354 ychk sta $39; arcade_spells.inc:4491 CheckBarrelWall8 sta $39; arcade_spells.inc:4505 CheckBarrelWall8 sta $39; arcade_spells.inc:4522 CheckBarrelWall8 sta $39"
+    },
+    {
+      "start": "003B",
+      "end": "003B",
+      "why": "Intentional native state store: palace_roar.inc:103 LavaLinkIntro sta $3B"
+    },
+    {
+      "start": "003C",
+      "end": "003C",
+      "why": "Intentional native state store: arcade_spells.inc:918 ArcadeSpellTick2 sta $3C,x"
+    },
+    {
+      "start": "0048",
+      "end": "0048",
+      "why": "Intentional native state store: arcade_spells.inc:3780 TickLock8 sta $48,y; breath.inc:458 BarbaPlaceNewFlameCached sta $48,x; extra_fire.inc:87 ExtraLoadAtY sta $0048; shield_rebound.inc:82 ShieldRebound4 sta $48,y"
+    },
+    {
+      "start": "004B",
+      "end": "004B",
+      "why": "Intentional native state store: arcade_spells.inc:4431 BarrelFindTile8 sta $4B; arcade_spells.inc:4487 CheckBarrelWall8 sta $4B; arcade_spells.inc:4529 CheckBarrelWall8 sta $4B; arcade_spells.inc:4545 CheckBarrelWall8 sta $4B"
+    },
+    {
+      "start": "004D",
+      "end": "004D",
+      "why": "Intentional native state store: palace_roar.inc:101 LavaLinkIntro sta $4D"
+    },
+    {
+      "start": "004E",
+      "end": "004E",
+      "why": "Intentional native state store: arcade_spells.inc:916 ArcadeSpellTick2 sta $4E,x"
+    },
+    {
+      "start": "005A",
+      "end": "005A",
+      "why": "Intentional native state store: arcade_spells.inc:3778 TickLock8 sta $5A,y; breath.inc:455 BarbaPlaceNewFlameCached sta $5A,x; extra_fire.inc:85 ExtraLoadAtY sta $005A; shield_rebound.inc:79 ShieldRebound4 sta $5A,y"
+    },
+    {
+      "start": "005D",
+      "end": "005D",
+      "why": "Intentional native state store: arcade_spells.inc:4428 BarrelFindTile8 sta $5D; arcade_spells.inc:4482 CheckBarrelWall8 sta $5D; arcade_spells.inc:4526 CheckBarrelWall8 sta $5D; arcade_spells.inc:4542 CheckBarrelWall8 sta $5D"
+    },
+    {
+      "start": "0060",
+      "end": "0060",
+      "why": "Intentional native state store: waldo_portal.inc:3635 ArcadeNpcTick8 sta $60,x; waldo_portal.inc:3648 ArcadeNpcTick8 sta $60,x; waldo_portal.inc:3660 ArcadeNpcTick8 sta $60,x"
+    },
+    {
+      "start": "0062",
+      "end": "0062",
+      "why": "Intentional native state store: extra_fire.inc:748 DarkLinkFireCheck sta $62; extra_fire.inc:859 DarkWyrmlingTick sta $62"
+    },
+    {
+      "start": "006D",
+      "end": "006D",
+      "why": "Intentional native state store: arcade_spells.inc:3784 TickLock8 sta $6D,y; breath.inc:467 BarbaPlaceNewFlameCached sta $6D,x; extra_fire.inc:91 ExtraLoadAtY sta $006D; shield_rebound.inc:75 ShieldRebound4 sta $6D,y"
+    },
+    {
+      "start": "0070",
+      "end": "0070",
+      "why": "Intentional native state store: palace_roar.inc:105 LavaLinkIntro sta $70"
+    },
+    {
+      "start": "0071",
+      "end": "0071",
+      "why": "Intentional native state store: arcade_spells.inc:922 ArcadeSpellTick2 sta $71,x; extra_fire.inc:743 DarkLinkFireCheck sta $71; extra_fire.inc:853 DarkWyrmlingTick sta $71; extra_fire.inc:962 DarkWyrmlingTick sta $71"
+    },
+    {
+      "start": "007D",
+      "end": "007D",
+      "why": "Intentional native state store: arcade_spells.inc:3763 TickLock8 sta $7D,y; arcade_spells.inc:4051 LockRelease8 sta $7D,y; breath.inc:503 BarbaPlaceNewFlameCached sta $7D,x; extra_fire.inc:89 ExtraLoadAtY sta $007D"
+    },
+    {
+      "start": "0080",
+      "end": "0080",
+      "why": "Intentional native state store: blocks.inc:48 BarbaBlocks sta $80; blocks.inc:66 BarbaBlocks sta $80; blocks.inc:171 BarbaBlockRun sta $80; dark_barba.inc:112 DarkBarbaTriforcePose sta $80"
+    },
+    {
+      "start": "0087",
+      "end": "0087",
+      "why": "Intentional native state store: extra_fire.inc:736 DarkLinkFireCheck sta $87,x; extra_fire.inc:979 DarkWyrmlingTick sta $87,y"
+    },
+    {
+      "start": "008D",
+      "end": "008D",
+      "why": "Intentional native state store: breath.inc:277 BarbaStepSlotY sta $8D,x; breath.inc:509 BarbaClipped sta $8D,x; extra_fire.inc:81 ExtraLoadAtY sta $008D; extra_fire.inc:157 BarbaExtraAllocate sta $8D"
+    },
+    {
+      "start": "008E",
+      "end": "008E",
+      "why": "Intentional native state store: extra_fire.inc:460 ExtraCollision sta $8E; extra_fire.inc:494 ExtraCollision sta $8E"
+    },
+    {
+      "start": "0090",
+      "end": "0090",
+      "why": "Intentional native state store: death_display.inc:70 BarbaLivesDisplay sta $90; tall_player.inc:307 BarbaDisplay sta $90"
+    },
+    {
+      "start": "009D",
+      "end": "009D",
+      "why": "Intentional native state store: extra_fire.inc:101 ExtraLoadAtY sta $009D"
+    },
+    {
+      "start": "009F",
+      "end": "009F",
+      "why": "Intentional native state store: breath.inc:313 BarbaFireSpellAllowed sta $9F; breath.inc:402 BarbaBurstAllowed sta $9F; sampled_roar.inc:574 ItemHoldPickupBody sta $9F"
+    },
+    {
+      "start": "00A7",
+      "end": "00A7",
+      "why": "Intentional native state store: extra_fire.inc:649 DarkLinkFireCheck sta $A7; farcall.inc:130 LavaSurfaceBody sta $A7"
+    },
+    {
+      "start": "00AF",
+      "end": "00AF",
+      "why": "Intentional native state store: dark_barba.inc:113 DarkBarbaTriforcePose inc $AF; geldarm.inc:62 GeldarmHits sta $AF,x; palace_roar.inc:98 LavaLinkIntro sta $AF,x; palace_roar.inc:112 LavaLinkIntro sta $AF,x"
+    },
+    {
+      "start": "00B5",
+      "end": "00B5",
+      "why": "Intentional native state store: farcall.inc:138 LavaSurfaceBody inc $B5"
+    },
+    {
+      "start": "00B6",
+      "end": "00B6",
+      "why": "Intentional native state store: barba.asm:255 ThunderHit sta $B6,x"
+    },
+    {
+      "start": "00C2",
+      "end": "00C2",
+      "why": "Intentional native state store: arcade_spells.inc:598 ArcadeHeavyDmgBank2 sta $C2,x; arcade_spells.inc:1007 ArcadeSpellTick2 sta $C2,x; arcade_spells.inc:1255 HurtEnemyFromSpell2 sta $C2,x; arcade_spells.inc:1261 HurtEnemyFromSpell2 sta $C2,x"
+    },
+    {
+      "start": "00C8",
+      "end": "00C8",
+      "why": "Intentional native state store: death_display.inc:67 BarbaLivesDisplay sta $C8"
+    },
+    {
+      "start": "00CB",
+      "end": "00CB",
+      "why": "Intentional native state store: extra_fire.inc:384 BarbaExtraUpdate sta $CB"
+    },
+    {
+      "start": "00CF",
+      "end": "00CF",
+      "why": "Intentional native state store: extra_fire.inc:382 BarbaExtraUpdate sta $CF"
+    },
+    {
+      "start": "00DE",
+      "end": "00DE",
+      "why": "Intentional native state store: waldo_portal.inc:333 BarbaWaldoPortal8 sta $DE; waldo_portal.inc:3178 BarbaWaldoRestore8 sta $DE; waldo_portal.inc:3186 BarbaWaldoRestore8 sta $DE; waldo_portal.inc:3195 BarbaWaldoRestore8 sta $DE"
+    },
+    {
+      "start": "00E9",
+      "end": "00E9",
+      "why": "Intentional native state store: extra_fire.inc:747 DarkLinkFireCheck sta $E9; farcall.inc:135 LavaSurfaceBody sta $E9; sampled_roar.inc:520 RoarLaughDelay sta $E9; sampled_roar.inc:532 RoarLaughDelay sta $E9"
+    },
+    {
+      "start": "00EB",
+      "end": "00EB",
+      "why": "Intentional native state store: palace_roar.inc:118 LavaLinkIntro sta $EB; palace_roar.inc:192 LavaLinkIntro sta $EB; sampled_roar.inc:180 RoarActive sta $EB"
+    },
+    {
+      "start": "00EC",
+      "end": "00EC",
+      "why": "Intentional native state store: arcade_spells.inc:782 ArcadeCast2 sta $EC; barba.asm:183 BarbaOverworldB_OW sta $EC; extra_fire.inc:404 ExtraShieldOne0 sta $EC; scales.inc:69 ScalesTick sta $EC"
+    },
+    {
+      "start": "00ED",
+      "end": "00ED",
+      "why": "Intentional native state store: arcade_spells.inc:1005 ArcadeSpellTick2 sta $ED; arcade_spells.inc:1247 HurtEnemyFromSpell2 sta $ED; barba.asm:138 BurnFireFx0 sta $ED; blocks.inc:402 BarbaTownBurnBody sta $ED"
+    },
+    {
+      "start": "00EF",
+      "end": "00EF",
+      "why": "Intentional native state store: arcade_spells.inc:2613 SpellMenuInput2 sta $EF; arcade_spells.inc:2906 GearToggleFocus1 sta $EF; arcade_spells.inc:2982 GearMenuInput1 sta $EF; arcade_spells.inc:3066 GearCheckAB1 sta $EF"
+    },
+    {
+      "start": "00F5",
+      "end": "00F5",
+      "why": "Intentional native state store: sampled_roar.inc:219 RoarReadPads sta $F5; sampled_roar.inc:233 RoarReadPads rol $F5; waldo_portal.inc:3145 BarbaWaldoRestore8 sta $F5"
+    },
+    {
+      "start": "00F6",
+      "end": "00F6",
+      "why": "Intentional native state store: sampled_roar.inc:217 RoarReadPads sta $F6; sampled_roar.inc:236 RoarReadPads rol $F6"
+    },
+    {
+      "start": "00F7",
+      "end": "00F7",
+      "why": "Intentional native state store: waldo_portal.inc:3142 BarbaWaldoRestore8 sta $F7"
+    },
+    {
+      "start": "00FF",
+      "end": "00FF",
+      "why": "Intentional native state store: barba.asm:38 NmiEnable0 sta $FF; palace_roar.inc:274 ShakeLavaCamera6 sta $FF; scanline_irq.inc:115 NmiEndRestore6 sta $FF; scanline_irq.inc:878 VblankHudReset6 sta $FF"
+    },
+    {
+      "start": "0300",
+      "end": "0300",
+      "why": "Intentional native state store: waldo_portal.inc:2992 PortalTramp8 sta $0300,y; waldo_portal.inc:2996 PortalTramp8 sta $0300; waldo_portal.inc:2998 PortalTramp8 sta $0300; waldo_portal.inc:3000 PortalTramp8 sta $0300"
+    },
+    {
+      "start": "0301",
+      "end": "0301",
+      "why": "Intentional native state store: barba.asm:142 BurnAbort0 sta $0301; ow_burn.inc:166 OwSplitEntry2 sta $0301; ow_burn.inc:452 OwAttrUpdate4 sta $0301; scanline_irq.inc:61 NmiVblankSetup6 sta $0301,x"
+    },
+    {
+      "start": "0302",
+      "end": "0302",
+      "why": "Intentional native state store: arcade_spells.inc:2625 SpellMenuInput2 sta $0302,y; arcade_spells.inc:2682 EmitBoxColOk2 sta $0302,y; arcade_spells.inc:2692 EmitBoxColOk2 sta $0302,y; arcade_spells.inc:2695 EmitBoxColOk2 sta $0302,y"
+    },
+    {
+      "start": "0303",
+      "end": "0303",
+      "why": "Intentional native state store: death_display.inc:29 BarbaLivesText sta $0303; death_display.inc:45 BarbaLivesText sta $0303,x; waldo_portal.inc:2623 UpdateArcadeAd8 sta $0303,x; waldo_portal.inc:2662 UpdateArcadeAd8 sta $0303,x"
+    },
+    {
+      "start": "0304",
+      "end": "0304",
+      "why": "Intentional native state store: death_display.inc:31 BarbaLivesText sta $0304; death_display.inc:47 BarbaLivesText sta $0304,x; waldo_portal.inc:2625 UpdateArcadeAd8 sta $0304,x; waldo_portal.inc:2664 UpdateArcadeAd8 sta $0304,x"
+    },
+    {
+      "start": "0305",
+      "end": "0305",
+      "why": "Intentional native state store: death_display.inc:34 BarbaLivesText sta $0305,x; death_display.inc:49 BarbaLivesText sta $0305,x; waldo_portal.inc:2629 UpdateArcadeAd8 sta $0305,x; waldo_portal.inc:2668 UpdateArcadeAd8 sta $0305,x"
+    },
+    {
+      "start": "0306",
+      "end": "0306",
+      "why": "Intentional native state store: death_display.inc:51 BarbaLivesText sta $0306,x"
+    },
+    {
+      "start": "0307",
+      "end": "0307",
+      "why": "Intentional native state store: death_display.inc:55 BarbaLivesText sta $0307,x"
+    },
+    {
+      "start": "0308",
+      "end": "0308",
+      "why": "Intentional native state store: death_display.inc:57 BarbaLivesText sta $0308,x"
+    },
+    {
+      "start": "030C",
+      "end": "030C",
+      "why": "Intentional native state store: ow_burn.inc:347 OwAttrSetup4 sta $030C"
+    },
+    {
+      "start": "030D",
+      "end": "030D",
+      "why": "Intentional native state store: ow_burn.inc:374 OwAttrSetup4 sta $030D"
+    },
+    {
+      "start": "030E",
+      "end": "030E",
+      "why": "Intentional native state store: ow_burn.inc:381 OwAttrUpdate4 sta $030E"
+    },
+    {
+      "start": "030F",
+      "end": "030F",
+      "why": "Intentional native state store: ow_burn.inc:448 OwAttrUpdate4 sta $030F"
+    },
+    {
+      "start": "0310",
+      "end": "0310",
+      "why": "Intentional native state store: ow_burn.inc:450 OwAttrUpdate4 sta $0310"
+    },
+    {
+      "start": "0325",
+      "end": "0325",
+      "why": "Intentional native state store: waldo_portal.inc:2724 UpdateArcadeAd8 sta $0325"
+    },
+    {
+      "start": "0362",
+      "end": "0362",
+      "why": "Intentional native state store: arcade_spells.inc:2415 SpellMenuDraw2 sty $0362; arcade_spells.inc:2451 SpellMenuRestore2 sty $0362; blocks.inc:445 ScorchQueue sta $0362; souls_boss_bar.inc:302 SoulsBossBar1 sta $0362"
+    },
+    {
+      "start": "0363",
+      "end": "0363",
+      "why": "Intentional native state store: arcade_spells.inc:1901 SpellEmitAttrRow2 sta $0363,y; arcade_spells.inc:1905 SpellEmitAttrRow2 sta $0363,y; arcade_spells.inc:1908 SpellEmitAttrRow2 sta $0363,y; arcade_spells.inc:1913 SpellEmitAttrRow2 sta $0363,y"
+    },
+    {
+      "start": "0364",
+      "end": "0364",
+      "why": "Intentional native state store: blocks.inc:426 ScorchQueue sta $0364,x; dialog_box.inc:221 DlgDraw1Row sta $0364,y; dialog_box.inc:240 DlgDraw1Row sta $0364,y; dialog_box.inc:344 DlgAttrHeader sta $0364,y"
+    },
+    {
+      "start": "0365",
+      "end": "0365",
+      "why": "Intentional native state store: blocks.inc:430 ScorchQueue sta $0365,x; dialog_box.inc:231 DlgDraw1Row sta $0365,y; dialog_box.inc:346 DlgAttrHeader sta $0365,y; souls_boss_bar.inc:243 SoulsBossBar1 sta $0365"
+    },
+    {
+      "start": "0366",
+      "end": "0366",
+      "why": "Intentional native state store: blocks.inc:433 ScorchQueue sta $0366,x; dialog_box.inc:367 DlgAttrWrite sta $0366,y; souls_boss_bar.inc:292 SoulsBossBar1 sta $0366,x; souls_boss_bar.inc:298 SoulsBossBar1 sta $0366,x"
+    },
+    {
+      "start": "0367",
+      "end": "0367",
+      "why": "Intentional native state store: blocks.inc:435 ScorchQueue sta $0367,x; souls_boss_bar.inc:368 SoulsBossBar1 sta $0367"
+    },
+    {
+      "start": "0368",
+      "end": "0368",
+      "why": "Intentional native state store: blocks.inc:424 ScorchQueue sta $0368,x; souls_boss_bar.inc:369 SoulsBossBar1 sta $0368"
+    },
+    {
+      "start": "0369",
+      "end": "0369",
+      "why": "Intentional native state store: blocks.inc:428 ScorchQueue sta $0369,x; souls_boss_bar.inc:371 SoulsBossBar1 sta $0369"
+    },
+    {
+      "start": "036A",
+      "end": "036A",
+      "why": "Intentional native state store: blocks.inc:431 ScorchQueue sta $036A,x"
+    },
+    {
+      "start": "036B",
+      "end": "036B",
+      "why": "Intentional native state store: blocks.inc:437 ScorchQueue sta $036B,x"
+    },
+    {
+      "start": "036C",
+      "end": "036C",
+      "why": "Intentional native state store: blocks.inc:439 ScorchQueue sta $036C,x"
+    },
+    {
+      "start": "036D",
+      "end": "036D",
+      "why": "Intentional native state store: blocks.inc:441 ScorchQueue sta $036D,x"
+    },
+    {
+      "start": "03E3",
+      "end": "03E3",
+      "why": "Intentional native state store: extra_fire.inc:97 ExtraLoadAtY sta $03E3; shield_rebound.inc:84 ShieldRebound4 sta $03E3,y"
+    },
+    {
+      "start": "03E7",
+      "end": "03E7",
+      "why": "Intentional native state store: extra_fire.inc:855 DarkWyrmlingTick sta $03E7; extra_fire.inc:861 DarkWyrmlingTick sta $03E7"
+    },
+    {
+      "start": "0400",
+      "end": "0400",
+      "why": "Intentional native state store: waldo_portal.inc:337 BarbaWaldoPortal8 sta $0400; waldo_portal.inc:3129 BarbaWaldoRestore8 sta $0400"
+    },
+    {
+      "start": "0401",
+      "end": "0401",
+      "why": "Intentional native state store: extra_fire.inc:724 DarkLinkFireCheck sty $0401; extra_fire.inc:834 DarkWyrmlingTick sta $0401"
+    },
+    {
+      "start": "040E",
+      "end": "040E",
+      "why": "Intentional native state store: arcade_spells.inc:1245 HurtEnemyFromSpell2 sta $040E,x; barba.asm:260 ThunderHit sta $040E,x; geldarm.inc:23 GeldarmUpdate sta $040E,x; geldarm.inc:37 GeldarmUpdate sta $040E,x"
+    },
+    {
+      "start": "0414",
+      "end": "0414",
+      "why": "Intentional native state store: arcade_spells.inc:560 ArcadeLuckyDrop2 sta $0414,x"
+    },
+    {
+      "start": "0479",
+      "end": "0479",
+      "why": "Intentional native state store: extra_fire.inc:669 DarkLinkFireCheck sta $0479; extra_fire.inc:679 DarkLinkFireCheck sta $0479; stomp.inc:149 BarbaStomp sta $0479"
+    },
+    {
+      "start": "047E",
+      "end": "047E",
+      "why": "Intentional native state store: arcade_spells.inc:4424 BarrelFindTile8 sta $047E; blocks.inc:64 BarbaBlocks sta $047E; blocks.inc:123 BarbaBlockSlot sta $047E; extra_fire.inc:571 BarbaExtraBlocks sta $047E"
+    },
+    {
+      "start": "0480",
+      "end": "0480",
+      "why": "Intentional native state store: arcade_spells.inc:4393 BarbaBarrelFind8 sta $0480; arcade_spells.inc:4418 BarrelFindHit8 sta $0480; blocks.inc:68 BarbaBlocks sta $0480; blocks.inc:82 BarbaBlocks sta $0480"
+    },
+    {
+      "start": "0487",
+      "end": "0487",
+      "why": "Intentional native state store: arcade_spells.inc:2500 SpellMenuInput2 dec $0487; arcade_spells.inc:2505 SpellMenuInput2 sta $0487; arcade_spells.inc:2509 SpellMenuInput2 sta $0487"
+    },
+    {
+      "start": "0489",
+      "end": "0489",
+      "why": "Intentional native state store: town.inc:962 TownDialog sta $0489; town.inc:1001 TownSetNpcDialog sta $0489; town_dialogue.inc:209 SignCenterInit8 sta $0489; town_dialogue.inc:227 SignEndLine8 sta $0489"
+    },
+    {
+      "start": "048A",
+      "end": "048A",
+      "why": "Intentional native state store: town.inc:963 TownDialog sta $048A; town.inc:1002 TownSetNpcDialog sta $048A; town_dialogue.inc:199 SignCenterInit8 sta $048A"
+    },
+    {
+      "start": "048B",
+      "end": "048B",
+      "why": "Intentional native state store: sign.inc:128 ErrorAshCheck stx $048B; town.inc:60 TownUpdate stx $048B; town.inc:77 TownUpdate stx $048B; town.inc:142 TownUpdate stx $048B"
+    },
+    {
+      "start": "048C",
+      "end": "048C",
+      "why": "Intentional native state store: waldo_portal.inc:3583 WaldoDialogCheck sta $048C"
+    },
+    {
+      "start": "048D",
+      "end": "048D",
+      "why": "Intentional native state store: death_display.inc:71 BarbaLivesDisplay sta $048D; tall_player.inc:1039 DeathTrailPrep3 sta $048D"
+    },
+    {
+      "start": "048E",
+      "end": "048E",
+      "why": "Intentional native state store: arcade_spells.inc:557 ArcadeLuckyDrop2 sta $048E,x"
+    },
+    {
+      "start": "0497",
+      "end": "0497",
+      "why": "Intentional native state store: sampled_roar.inc:572 ItemHoldPickupBody sta $0497"
+    },
+    {
+      "start": "049C",
+      "end": "049C",
+      "why": "Intentional native state store: sampled_roar.inc:571 ItemHoldPickupBody sta $049C"
+    },
+    {
+      "start": "049D",
+      "end": "049D",
+      "why": "Intentional native state store: sampled_roar.inc:550 ItemHoldPickupBody sta $049D"
+    },
+    {
+      "start": "04A0",
+      "end": "04A0",
+      "why": "Intentional native state store: palace_roar.inc:38 RoarGemEnd sta $04A0,x; palace_roar.inc:61 RoarGemEnd sta $04A0,x; sign.inc:39 SignUpdate sta $04A0,x; sign.inc:63 SignDialog sta $04A0,x"
+    },
+    {
+      "start": "0504",
+      "end": "0504",
+      "why": "Intentional native state store: barba.asm:258 ThunderHit sta $0504,x; palace_roar.inc:188 LavaLinkIntro sta $0504,x"
+    },
+    {
+      "start": "0506",
+      "end": "0506",
+      "why": "Intentional native state store: extra_fire.inc:835 DarkWyrmlingTick sta $0506"
+    },
+    {
+      "start": "0509",
+      "end": "0509",
+      "why": "Intentional native state store: extra_fire.inc:729 DarkLinkFireCheck sta $0509"
+    },
+    {
+      "start": "050C",
+      "end": "050C",
+      "why": "Intentional native state store: arcade_spells.inc:949 ArcadeSpellTick2 sta $050C; farcall.inc:137 LavaSurfaceBody sta $050C"
+    },
+    {
+      "start": "050D",
+      "end": "050D",
+      "why": "Intentional native state store: extra_fire.inc:732 DarkLinkFireCheck sty $050D; palace_roar.inc:73 LavaLinkGate sta $050D; palace_roar.inc:166 LavaLinkIntro sta $050D; palace_roar.inc:189 LavaLinkIntro sta $050D"
+    },
+    {
+      "start": "051A",
+      "end": "051A",
+      "why": "Intentional native state store: scanline_irq.inc:150 NmiRng6 ror $051A"
+    },
+    {
+      "start": "0524",
+      "end": "0524",
+      "why": "Intentional native state store: arcade_spells.inc:164 SpellMenuAttrSave0 inc $0524; arcade_spells.inc:2422 SpellMenuDraw2 inc $0524; arcade_spells.inc:2635 SpellMenuInput2 inc $0524; arcade_spells.inc:3077 GearCheckAB1 inc $0524"
+    },
+    {
+      "start": "0525",
+      "end": "0525",
+      "why": "Intentional native state store: arcade_spells.inc:206 SpellMenuRestore0 dec $0525; arcade_spells.inc:2418 SpellMenuDraw2 inc $0525; dialog_box.inc:53 DlgDrawRows inc $0525; dialog_box.inc:63 DlgEraseRow dec $0525"
+    },
+    {
+      "start": "0566",
+      "end": "0566",
+      "why": "Intentional native state store: town.inc:960 TownDialog sta $0566; town.inc:999 TownSetNpcDialog sta $0566"
+    },
+    {
+      "start": "0569",
+      "end": "0569",
+      "why": "Intentional native state store: town.inc:956 TownDialog sta $0569; town.inc:996 TownSetNpcDialog sta $0569; town_dialogue.inc:213 SignCenterInit8 sta $0569; town_dialogue.inc:231 SignEndLine8 sta $0569"
+    },
+    {
+      "start": "056A",
+      "end": "056A",
+      "why": "Intentional native state store: town.inc:958 TownDialog sta $056A; town.inc:997 TownSetNpcDialog sty $056A; town_dialogue.inc:215 SignCenterInit8 inc $056A; town_dialogue.inc:233 SignEndLine8 inc $056A"
+    },
+    {
+      "start": "057D",
+      "end": "057D",
+      "why": "Intentional native state store: barba.asm:283 BarbaUpdate sta $057D; blocks.inc:62 BarbaBlocks sta $057D; breath.inc:590 BarbaMeteorTick sta $057D; extra_fire.inc:673 DarkLinkFireCheck sta $057D"
+    },
+    {
+      "start": "057E",
+      "end": "057E",
+      "why": "Intentional native state store: arcade_spells.inc:923 ArcadeSpellTick2 sta $057E,x; extra_fire.inc:745 DarkLinkFireCheck sta $057E; extra_fire.inc:846 DarkWyrmlingTick sta $057E; extra_fire.inc:854 DarkWyrmlingTick sta $057E"
+    },
+    {
+      "start": "0599",
+      "end": "0599",
+      "why": "Intentional native state store: town.inc:300 TownDoorStore sta $0599,x"
+    },
+    {
+      "start": "059F",
+      "end": "059F",
+      "why": "Intentional native state store: town.inc:302 TownDoorStore sta $059F,x"
+    },
+    {
+      "start": "05CA",
+      "end": "05CA",
+      "why": "Intentional native state store: breath.inc:463 BarbaPlaceNewFlameCached sta $05CA,x; extra_fire.inc:95 ExtraLoadAtY sta $05CA"
+    },
+    {
+      "start": "05DE",
+      "end": "05DE",
+      "why": "Intentional native state store: arcade_spells.inc:567 ArcadeLuckyDrop2 inc $05DE,x"
+    },
+    {
+      "start": "0725",
+      "end": "0725",
+      "why": "Intentional native state store: arcade_spells.inc:2417 SpellMenuDraw2 sta $0725; arcade_spells.inc:2453 SpellMenuRestore2 sta $0725; blocks.inc:450 SetScorch725 sta $0725; scanline_irq.inc:55 NmiVblankSetup6 dec $0725"
+    },
+    {
+      "start": "0728",
+      "end": "0728",
+      "why": "Intentional native state store: palace_roar.inc:71 LavaLinkGate inc $0728; palace_roar.inc:116 LavaLinkIntro sta $0728; palace_roar.inc:190 LavaLinkIntro dec $0728"
+    },
+    {
+      "start": "0744",
+      "end": "0744",
+      "why": "Intentional native state store: arcade_spells.inc:202 SpellMenuInput0 sta $0744"
+    },
+    {
+      "start": "0749",
+      "end": "0749",
+      "why": "Intentional native state store: arcade_spells.inc:1542 SpellMenuInit2 sty $0749; arcade_spells.inc:2611 SpellMenuInput2 sty $0749"
+    },
+    {
+      "start": "074A",
+      "end": "074A",
+      "why": "Intentional native state store: arcade_spells.inc:771 ArcadeCast2 sty $074A"
+    },
+    {
+      "start": "074B",
+      "end": "074B",
+      "why": "Intentional native state store: arcade_spells.inc:780 ArcadeCast2 sta $074B; breath.inc:533 BarbaInfernoTick sta $074B; breath.inc:606 MeteorLand sta $074B; scales.inc:37 ScalesTick inc $074B"
+    },
+    {
+      "start": "074C",
+      "end": "074C",
+      "why": "Intentional native state store: waldo_portal.inc:332 BarbaWaldoPortal8 sta $074C; waldo_portal.inc:3177 BarbaWaldoRestore8 sta $074C; waldo_portal.inc:3185 BarbaWaldoRestore8 sta $074C; waldo_portal.inc:3194 BarbaWaldoRestore8 sta $074C"
+    },
+    {
+      "start": "074F",
+      "end": "074F",
+      "why": "Intentional native state store: arcade_spells.inc:774 ArcadeCast2 sta $074F; waldo_portal.inc:2538 UpdateArcadeAd8 sta $074F"
+    },
+    {
+      "start": "0752",
+      "end": "0752",
+      "why": "Intentional native state store: death_display.inc:73 BarbaLivesDisplay sta $0752; tall_player.inc:1040 DeathTrailPrep3 sta $0752"
+    },
+    {
+      "start": "0753",
+      "end": "0753",
+      "why": "Intentional native state store: dark_barba.inc:12 DarkBarbaDraw sta $0753; tall_player.inc:1202 BarbaBossShadow stx $0753"
+    },
+    {
+      "start": "0754",
+      "end": "0754",
+      "why": "Intentional native state store: death_display.inc:72 BarbaLivesDisplay sta $0754; tall_player.inc:1041 DeathTrailPrep3 sta $0754"
+    },
+    {
+      "start": "0755",
+      "end": "0755",
+      "why": "Intentional native state store: arcade_spells.inc:516 ArcadeXpTickBank2 dec $0755"
+    },
+    {
+      "start": "0756",
+      "end": "0756",
+      "why": "Intentional native state store: arcade_spells.inc:514 ArcadeXpTickBank2 sta $0756"
+    },
+    {
+      "start": "076F",
+      "end": "076F",
+      "why": "Intentional native state store: arcade_spells.inc:70 ArcadeSideViewInit0 sta $076F; extra_fire.inc:663 DarkLinkFireCheck sta $076F"
+    },
+    {
+      "start": "0773",
+      "end": "0773",
+      "why": "Intentional native state store: arcade_spells.inc:733 ArcadeCast2 sta $0773"
+    },
+    {
+      "start": "0775",
+      "end": "0775",
+      "why": "Intentional native state store: arcade_spells.inc:523 ArcadeXpTickBank2 inc $0775; arcade_spells.inc:530 ArcadeXpTickBank2 inc $0775"
+    },
+    {
+      "start": "0776",
+      "end": "0776",
+      "why": "Intentional native state store: arcade_spells.inc:528 ArcadeXpTickBank2 sta $0776"
+    },
+    {
+      "start": "07DB",
+      "end": "07DB",
+      "why": "Intentional native state store: sampled_roar.inc:182 RoarActive sta $07DB"
+    },
+    {
+      "start": "07F5",
+      "end": "07F5",
+      "why": "Intentional native state store: arcade_spells.inc:5115 TickBarrelStep8 sta $07F5"
+    },
+    {
+      "start": "07FA",
+      "end": "07FA",
+      "why": "Intentional native state store: sampled_roar.inc:121 RoarStart sta $07FA"
+    },
+    {
+      "start": "07FB",
+      "end": "07FB",
+      "why": "Intentional native state store: sampled_roar.inc:455 RoarItemFanfareStart sta $07FB"
+    },
+    {
+      "start": "07FD",
+      "end": "07FD",
+      "why": "Intentional native state store: arcade_spells.inc:5113 TickBarrelStep8 sta $07FD"
+    },
+    {
+      "start": "6000",
+      "end": "6000",
+      "why": "Intentional native state store: ow_burn.inc:198 OwSplitShift2 sta $6000,x; ow_burn.inc:292 OwDeleteByte5 sta $6000,x; waldo_portal.inc:885 BarbaWaldoSaveAndLaunch8 sta $6000,x"
+    },
+    {
+      "start": "6001",
+      "end": "6001",
+      "why": "Intentional native state store: ow_burn.inc:200 OwSplitShift2 inc $6001,x; ow_burn.inc:294 OwDeleteByte5 dec $6001,x"
+    },
+    {
+      "start": "69D2",
+      "end": "69D2",
+      "why": "Intentional native state store: arcade_spells.inc:481 ArcadeSideViewInitFull2 sta $69D2; arcade_spells.inc:940 ArcadeSpellTick2 sta $69D2; arcade_spells.inc:956 ArcadeSpellTick2 sta $69D2; arcade_spells.inc:1024 ArcadeSpellTick2 sta $69D2"
+    },
+    {
+      "start": "69D8",
+      "end": "69D8",
+      "why": "Intentional native state store: arcade_spells.inc:483 ArcadeSideViewInitFull2 sta $69D8; arcade_spells.inc:942 ArcadeSpellTick2 sta $69D8; arcade_spells.inc:958 ArcadeSpellTick2 sta $69D8; arcade_spells.inc:1026 ArcadeSpellTick2 sta $69D8"
+    },
+    {
+      "start": "6E3F",
+      "end": "6E3F",
+      "why": "Intentional native state store: barba.asm:257 ThunderHit sta $6E3F"
+    },
+    {
+      "start": "7000",
+      "end": "7000",
+      "why": "Intentional native state store: waldo_portal.inc:926 BarbaWaldoSaveAndLaunch8 sta $7000,x"
+    },
+    {
+      "start": "7020",
+      "end": "7020",
+      "why": "Intentional native state store: waldo_portal.inc:877 BarbaWaldoSaveAndLaunch8 stx $7020"
+    },
+    {
+      "start": "789A",
+      "end": "789A",
+      "why": "Intentional native state store: arcade_spells.inc:333 LevelUpInit2 sta $789A,x; arcade_spells.inc:338 LevelUpInit2 sta $789A,x; arcade_spells.inc:343 LevelUpInit2 sta $789A,x"
+    },
+    {
+      "start": "78C8",
+      "end": "78C8",
+      "why": "Intentional native state store: arcade_spells.inc:348 LevelUpInit2 sta $78C8"
+    },
+    {
+      "start": "78D6",
+      "end": "78D6",
+      "why": "Intentional native state store: arcade_spells.inc:349 LevelUpInit2 sta $78D6"
+    },
+    {
+      "start": "78E4",
+      "end": "78E4",
+      "why": "Intentional native state store: arcade_spells.inc:350 LevelUpInit2 sta $78E4"
+    },
+    {
+      "start": "7918",
+      "end": "7918",
+      "why": "Intentional native state store: ending_fire.inc:70 EndingPalFix5 sta $7918,y"
+    },
+    {
+      "start": "7FF0",
+      "end": "7FF0",
+      "why": "Intentional native state store: waldo_portal.inc:2980 PortalTramp8 sta $7FF0,y; waldo_portal.inc:2987 PortalTramp8 sta $7FF0"
+    },
+    {
+      "start": "7FFF",
+      "end": "7FFF",
+      "why": "Intentional native state store: waldo_portal.inc:2974 PortalTramp8 sta $7FFF"
+    },
+    {
+      "start": "0300",
+      "end": "03FF",
+      "why": "Native PPU update queue; bootstrap copies 16-byte mapper switch stub here before reset (tools/portals.py), BarbaLivesText/Queue and scenery/menu routines append commands via indexed stores"
+    },
+    {
+      "start": "051A",
+      "end": "0522",
+      "why": "Nine-byte native RNG shifted by unrolled NmiRng6, src/scanline_irq.inc:144-151"
+    },
+    {
+      "start": "00FE",
+      "end": "00FE",
+      "why": "Native PPU_MASK shadow; compacted NMI prologue preserves STA $FE at post-PC C0AA (tools/build.py NMI prologue compaction)"
+    },
+    {
+      "start": "00EE",
+      "end": "00EE",
+      "why": "Native sound queue cleared by shaft/sample dispatch; FALL_ROAR copied across 93E5-9407 and original continuation 9414 STA $EE"
+    },
+    {
+      "start": "00C8",
+      "end": "00D1",
+      "why": "Native sprite offscreen masks and X coordinates; patched fixed-bank fast-offscreen routine indexes C8/CC by Y=0..5, tools/build.py:563-567"
+    },
+    {
+      "start": "002A",
+      "end": "002F",
+      "why": "Enemy Y indexed six-slot native fields intentionally manipulated by src/town.inc, arcade_spells.inc, waldo_portal.inc and extra_fire.inc (native ram-map.txt)"
+    },
+    {
+      "start": "003C",
+      "end": "0041",
+      "why": "Enemy fractional X indexed six-slot native fields intentionally manipulated by src/town.inc, arcade_spells.inc, waldo_portal.inc and extra_fire.inc (native ram-map.txt)"
+    },
+    {
+      "start": "004E",
+      "end": "0053",
+      "why": "Enemy X indexed six-slot native fields intentionally manipulated by src/town.inc, arcade_spells.inc, waldo_portal.inc and extra_fire.inc (native ram-map.txt)"
+    },
+    {
+      "start": "0060",
+      "end": "0065",
+      "why": "Enemy facing indexed six-slot native fields intentionally manipulated by src/town.inc, arcade_spells.inc, waldo_portal.inc and extra_fire.inc (native ram-map.txt)"
+    },
+    {
+      "start": "0071",
+      "end": "0076",
+      "why": "Enemy horizontal speed indexed six-slot native fields intentionally manipulated by src/town.inc, arcade_spells.inc, waldo_portal.inc and extra_fire.inc (native ram-map.txt)"
+    },
+    {
+      "start": "00A1",
+      "end": "00A6",
+      "why": "Enemy ID indexed six-slot native fields intentionally manipulated by src/town.inc, arcade_spells.inc, waldo_portal.inc and extra_fire.inc (native ram-map.txt)"
+    },
+    {
+      "start": "00AF",
+      "end": "00B4",
+      "why": "Enemy AI/item timer indexed six-slot native fields intentionally manipulated by src/town.inc, arcade_spells.inc, waldo_portal.inc and extra_fire.inc (native ram-map.txt)"
+    },
+    {
+      "start": "00B6",
+      "end": "00BB",
+      "why": "Enemy existence indexed six-slot native fields intentionally manipulated by src/town.inc, arcade_spells.inc, waldo_portal.inc and extra_fire.inc (native ram-map.txt)"
+    },
+    {
+      "start": "00C2",
+      "end": "00C7",
+      "why": "Enemy HP indexed six-slot native fields intentionally manipulated by src/town.inc, arcade_spells.inc, waldo_portal.inc and extra_fire.inc (native ram-map.txt)"
+    },
+    {
+      "start": "040E",
+      "end": "0413",
+      "why": "Enemy flash/knockback indexed six-slot native fields intentionally manipulated by src/town.inc, arcade_spells.inc, waldo_portal.inc and extra_fire.inc (native ram-map.txt)"
+    },
+    {
+      "start": "0480",
+      "end": "0485",
+      "why": "Native projectile flags indexed six-slot native fields intentionally manipulated by src/town.inc, arcade_spells.inc, waldo_portal.inc and extra_fire.inc (native ram-map.txt)"
+    },
+    {
+      "start": "0486",
+      "end": "048B",
+      "why": "Enemy action/dialogue state indexed six-slot native fields intentionally manipulated by src/town.inc, arcade_spells.inc, waldo_portal.inc and extra_fire.inc (native ram-map.txt)"
+    },
+    {
+      "start": "0497",
+      "end": "049C",
+      "why": "Enemy crouch timer indexed six-slot native fields intentionally manipulated by src/town.inc, arcade_spells.inc, waldo_portal.inc and extra_fire.inc (native ram-map.txt)"
+    },
+    {
+      "start": "6000",
+      "end": "633F",
+      "why": "Native four-page collision/metatile buffer (4 x $D0); intentional fire/block/door/cloud scenery updates via src/blocks.inc, town.inc, scanline_irq.inc and guarded native animation in tools/build.py"
+    },
+    {
+      "start": "0030",
+      "end": "003B",
+      "why": "Native projectile Y and player/enemy page-X fields; breath.inc:264,451, ending_fire.inc:108 and extra_fire.inc:983"
+    },
+    {
+      "start": "0042",
+      "end": "004B",
+      "why": "Native projectile fractional X; breath.inc:458 and arcade_spells.inc:3780"
+    },
+    {
+      "start": "0054",
+      "end": "005F",
+      "why": "Native projectile X; breath.inc:455 and arcade_spells.inc:3778"
+    },
+    {
+      "start": "0066",
+      "end": "006F",
+      "why": "Native projectile facing/velocity; breath.inc:467 and arcade_spells.inc:3784"
+    },
+    {
+      "start": "007D",
+      "end": "007F",
+      "why": "Native projectile speed; breath.inc:503 and arcade_spells.inc:3763"
+    },
+    {
+      "start": "0081",
+      "end": "0081",
+      "why": "Controller input cache read/cleared by guarded Dark Wyrmling patch at bank5:9889"
+    },
+    {
+      "start": "0087",
+      "end": "008C",
+      "why": "Six native enemy projectile IDs; extra_fire.inc:736,979"
+    },
+    {
+      "start": "0414",
+      "end": "0419",
+      "why": "Native projectile flash/status; arcade_spells.inc:560"
+    },
+    {
+      "start": "048E",
+      "end": "0493",
+      "why": "Native projectile item fields; arcade_spells.inc:557"
+    },
+    {
+      "start": "057E",
+      "end": "0583",
+      "why": "Native enemy Y velocities frozen by CLOCK, arcade_spells.inc:923"
+    },
+    {
+      "start": "05CA",
+      "end": "05CF",
+      "why": "Native projectile animation bytes; breath.inc:463"
+    },
+    {
+      "start": "05DE",
+      "end": "05E3",
+      "why": "Native projectile hit timers; arcade_spells.inc:567"
+    },
+    {
+      "start": "789A",
+      "end": "7917",
+      "why": "Spell menu native macro data, nine 14-byte rows patched by SpellMenuInit2 (arcade_spells.inc:316-347)"
+    },
+    {
+      "start": "7918",
+      "end": "79F8",
+      "why": "Ending cutscene macro buffer rewritten by src/ending_fire.inc:70 (Y counts $E0..0)"
+    }
+  ],
+  "vanilla_writers": [
+    {
+      "start": "D299",
+      "end": "D29A",
+      "bank": 15,
+      "address_start": "05EA",
+      "address_end": "05FF",
+      "why": "Native reset loop at D296 clears whole 0500 page; documented reset-cleared allocation"
+    },
+    {
+      "start": "CDBB",
+      "end": "CDBC",
+      "bank": 15,
+      "address_start": "73E0",
+      "address_end": "73E8",
+      "why": "Native enemy-data load copies 7000-7CFF on scene load; ArcadeNpcTick2 restages its room list afterwards"
+    },
+    {
+      "start": "D664",
+      "end": "D665",
+      "bank": 15,
+      "address_start": "73E0",
+      "address_end": "73E8",
+      "why": "Native enemy spawn marks the Arcade staged enemy-list record (STA ($D6),Y at D662); these are consumed native-format list bytes, not private state"
+    },
+    {
+      "start": "DD47",
+      "end": "DD48",
+      "bank": 15,
+      "address_start": "73E0",
+      "address_end": "73E8",
+      "why": "Native enemy removal clears the staged Arcade enemy-list spawn bit (STA ($D6),Y at DD45); these are consumed native-format list bytes, not private state"
+    }
+  ],
+  "ignored_writers": [
+    {
+      "start": "D24C",
+      "end": "D25D",
+      "bank": 15,
+      "kind": "oam",
+      "why": "Native per-frame Y clear; patched fast loop, not sprite ownership"
+    },
+    {
+      "label": "CopyNormalOamShadow6",
+      "end_label": "HeadColumnFirst6",
+      "bank": 6,
+      "kind": "oam",
+      "why": "Native-to-DMA shadow bulk copy and tile-bit rebase, before scene composition"
+    },
+    {
+      "label": "CopyBossOamShadow6",
+      "end_label": "BossRebRemap6",
+      "bank": 6,
+      "kind": "oam",
+      "why": "Boss-native-to-DMA bulk copy and R5 rebase"
+    },
+    {
+      "start": "F1D7",
+      "end": "F1F4",
+      "bank": 15,
+      "kind": "oam",
+      "why": "Guarded native two-column offscreen clip writes only sprite Y hide values; clipping an actor is not claiming its slot (MEMORY-MAP fixed-bank rewrites)"
+    },
+    {
+      "bank": 8,
+      "kind": "ram",
+      "address_start": "0000",
+      "address_end": "07FF",
+      "why": "Seven-page internal-RAM snapshot restore at src/waldo_portal.inc:3082",
+      "label": "RestRamStoreEnd8",
+      "end_label": "RestRamAfter8"
+    },
+    {
+      "bank": 8,
+      "kind": "oam",
+      "address_start": "0000",
+      "address_end": "07FF",
+      "why": "Bulk native shadow-OAM snapshot restore is copy, not ownership; src/waldo_portal.inc:3082",
+      "label": "RestRamStoreEnd8",
+      "end_label": "RestRamAfter8"
+    },
+    {
+      "bank": 8,
+      "kind": "ram",
+      "address_start": "0000",
+      "address_end": "07FF",
+      "why": "Zero-page snapshot restore, src/waldo_portal.inc:3092",
+      "label": "RestZpStoreEnd8",
+      "end_label": "RestZpAfter8"
+    }
+  ],
+  "oam": {
+    "side": [
+      {
+        "page": "0200",
+        "slots": [
+          "00",
+          "04",
+          "20",
+          "24",
+          "28",
+          "2C",
+          "30",
+          "34",
+          "3C",
+          "40",
+          "44",
+          "48",
+          "4C",
+          "64",
+          "94",
+          "AC",
+          "C4",
+          "D0",
+          "D4",
+          "D8",
+          "DC",
+          "E0",
+          "E4",
+          "E8",
+          "EC",
+          "F0",
+          "F4"
+        ],
+        "why": "Tall player, extra torso/projectiles, item/ending/shout/combo/DECOY slots; native HUD F8/FC excluded (MEMORY-MAP OAM list)"
+      },
+      {
+        "page": "6500",
+        "start": "00",
+        "end": "FC",
+        "why": "Scene compositor reorders intact native entries, preserves displaced actors, adds trails/clouds/LOCK/boss meter"
+      },
+      {
+        "page": "0200",
+        "slots": [
+          "38"
+        ],
+        "why": "ExtraRestoreZero saves/restores the native projectile fourth sprite, all four bytes ($0238..$023B), src/extra_fire.inc:48-74"
+      },
+      {
+        "page": "0200",
+        "slots": [
+          "50",
+          "54",
+          "58",
+          "5C",
+          "60",
+          "6C",
+          "70",
+          "74"
+        ],
+        "why": "Tall/Dark Barba shadow nine-sprite table at 6C/70/74,50/54/58,5C/60/64; src/tall_player.inc:1300 and src/dark_barba.inc:85; dynamic tail reuses 60/64"
+      },
+      {
+        "page": "0200",
+        "start": "00",
+        "end": "F4",
+        "writer_label": "DarkBarbaTriforcePose",
+        "writer_end_label": "HiddenJarHit",
+        "bank": 5,
+        "why": "Victory pose intentionally raises only the native Triforce in the actor rotating OAM window; src/dark_barba.inc:105-121; never HUD F8/FC"
+      }
+    ],
+    "town": [
+      {
+        "page": "0200",
+        "slots": [
+          "00",
+          "04",
+          "20",
+          "24",
+          "28",
+          "2C",
+          "30",
+          "34",
+          "3C",
+          "40",
+          "44",
+          "48",
+          "4C",
+          "64",
+          "94",
+          "AC",
+          "C4",
+          "D0",
+          "D4",
+          "D8",
+          "DC",
+          "E0",
+          "E4",
+          "E8",
+          "EC",
+          "F0",
+          "F4"
+        ],
+        "why": "Tall player, extra torso/projectiles, item/ending/shout/combo/DECOY slots; native HUD F8/FC excluded (MEMORY-MAP OAM list)"
+      },
+      {
+        "page": "6500",
+        "start": "00",
+        "end": "FC",
+        "why": "Scene compositor reorders intact native entries, preserves displaced actors, adds trails/clouds/LOCK/boss meter"
+      },
+      {
+        "page": "0200",
+        "slots": [
+          "38"
+        ],
+        "why": "ExtraRestoreZero saves/restores the native projectile fourth sprite, all four bytes ($0238..$023B), src/extra_fire.inc:48-74"
+      },
+      {
+        "page": "0200",
+        "start": "50",
+        "end": "D4",
+        "writer_label": "TownBurning",
+        "writer_end_label": "TownAsh",
+        "bank": 3,
+        "why": "Burning NPC delegates only tile/palette changes to its native four actor slots (positions/clipping stay native), src/town.inc:550-589; actor windows rotate, HUD excluded"
+      }
+    ],
+    "arcade": [
+      {
+        "page": "0200",
+        "slots": [
+          "00",
+          "04",
+          "20",
+          "24",
+          "28",
+          "2C",
+          "30",
+          "34",
+          "3C",
+          "40",
+          "44",
+          "48",
+          "4C",
+          "64",
+          "94",
+          "AC",
+          "C4",
+          "D0",
+          "D4",
+          "D8",
+          "DC",
+          "E0",
+          "E4",
+          "E8",
+          "EC",
+          "F0",
+          "F4"
+        ],
+        "why": "Tall player, extra torso/projectiles, item/ending/shout/combo/DECOY slots; native HUD F8/FC excluded (MEMORY-MAP OAM list)"
+      },
+      {
+        "page": "6500",
+        "start": "00",
+        "end": "FC",
+        "why": "Scene compositor reorders intact native entries, preserves displaced actors, adds trails/clouds/LOCK/boss meter"
+      },
+      {
+        "page": "0200",
+        "slots": [
+          "38"
+        ],
+        "why": "ExtraRestoreZero saves/restores the native projectile fourth sprite, all four bytes ($0238..$023B), src/extra_fire.inc:48-74"
+      },
+      {
+        "page": "0200",
+        "start": "50",
+        "end": "D4",
+        "writer_label": "TownBurning",
+        "writer_end_label": "TownAsh",
+        "bank": 3,
+        "why": "Burning NPC delegates only tile/palette changes to its native four actor slots (positions/clipping stay native), src/town.inc:550-589; actor windows rotate, HUD excluded"
+      }
+    ],
+    "boss": [
+      {
+        "page": "0200",
+        "slots": [
+          "00",
+          "04",
+          "20",
+          "24",
+          "28",
+          "2C",
+          "30",
+          "34",
+          "3C",
+          "40",
+          "44",
+          "48",
+          "4C",
+          "64",
+          "94",
+          "AC",
+          "C4",
+          "D0",
+          "D4",
+          "D8",
+          "DC",
+          "E0",
+          "E4",
+          "E8",
+          "EC",
+          "F0",
+          "F4"
+        ],
+        "why": "Tall player, extra torso/projectiles, item/ending/shout/combo/DECOY slots; native HUD F8/FC excluded (MEMORY-MAP OAM list)"
+      },
+      {
+        "page": "6500",
+        "start": "00",
+        "end": "FC",
+        "why": "Scene compositor reorders intact native entries, preserves displaced actors, adds trails/clouds/LOCK/boss meter"
+      },
+      {
+        "page": "0200",
+        "slots": [
+          "38"
+        ],
+        "why": "ExtraRestoreZero saves/restores the native projectile fourth sprite, all four bytes ($0238..$023B), src/extra_fire.inc:48-74"
+      },
+      {
+        "page": "0200",
+        "slots": [
+          "50",
+          "54",
+          "58",
+          "5C",
+          "60",
+          "6C",
+          "70",
+          "74"
+        ],
+        "why": "Tall/Dark Barba shadow nine-sprite table at 6C/70/74,50/54/58,5C/60/64; src/tall_player.inc:1300 and src/dark_barba.inc:85; dynamic tail reuses 60/64"
+      },
+      {
+        "page": "0200",
+        "start": "00",
+        "end": "F4",
+        "writer_label": "DarkBarbaTriforcePose",
+        "writer_end_label": "HiddenJarHit",
+        "bank": 5,
+        "why": "Victory pose intentionally raises only the native Triforce in the actor rotating OAM window; src/dark_barba.inc:105-121; never HUD F8/FC"
+      }
+    ],
+    "overworld": [
+      {
+        "page": "0200",
+        "slots": [
+          "00",
+          "04",
+          "FC"
+        ],
+        "why": "Overworld avatar and dedicated flame slot FC"
+      },
+      {
+        "page": "6500",
+        "start": "00",
+        "end": "FC",
+        "why": "Rebased native copy plus scenery composition"
+      }
+    ],
+    "title": [
+      {
+        "page": "0200",
+        "start": "00",
+        "end": "FC",
+        "why": "Title dragon renderer replaces native title sprites; no side-view HUD exists"
+      },
+      {
+        "page": "6500",
+        "start": "00",
+        "end": "FC",
+        "why": "Title copy and particles at 48/4C"
+      }
+    ]
+  },
+  "excluded_prg": [
+    {
+      "start_bank": 16,
+      "why": "Combined ROM keeps Z2 in PRG banks 0..15; guests begin at bank16 (Waldo 16..31), higher guests follow. Bank31 also contains initial boot shim; its PPU-queue copy is setup, not a Z2 gameplay writer. tools/pack_waldo.py."
+    }
+  ],
+  "excluded_wram": [
+    {
+      "bank": 1,
+      "why": "Barba snapshot of CPU RAM and nametables during portal transitions, src/waldo_portal.inc:3043; not Z2 live WRAM bank0"
+    },
+    {
+      "bank": 2,
+      "why": "Waldo guest state, tools/build_waldo.py WRAM bank2 layout"
+    },
+    {
+      "bank": 3,
+      "why": "Other guest subgame state, tools/pack_*.py WRAM bank3"
+    }
+  ]
+}

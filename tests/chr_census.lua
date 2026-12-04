@@ -162,7 +162,21 @@ do
         end
         snaps[#snaps+1]={line=line,base=base}
     end
-    emu.addEventCallback(function() snaps={};snapBanks(-1) end,emu.eventType.startFrame)
+    -- Real PPUMASK per scanline ($FE is only the game's shadow). A sprite on a line with
+    -- sprite rendering off is not drawn, e.g. a booth launch that blanks the screen and
+    -- then swaps CHR mid-frame while the old OAM is still in place.
+    local maskNow,maskStart,maskChanges=0x1E,0x1E,{}
+    emu.addMemoryCallback(function(_,v)
+        maskNow=v
+        local sl=emu.getState()['ppu.scanline']
+        if sl>=0 and sl<240 then maskChanges[#maskChanges+1]={line=sl,v=v} else maskStart=v end
+    end,emu.callbackType.write,0x2001,0x2001)
+    local function spritesOn(y)
+        local m=maskStart
+        for _,c in ipairs(maskChanges) do if c.line<=y+1 then m=c.v end end
+        return m&0x10~=0
+    end
+    emu.addEventCallback(function() snaps={};snapBanks(-1);maskStart=maskNow;maskChanges={} end,emu.eventType.startFrame)
     emu.addEventCallback(function() snapBanks(emu.getState()['ppu.scanline']) end,emu.eventType.irq)
     local function chrOffset(addr,y)
         local snap=snaps[1]
@@ -220,7 +234,7 @@ do
         frame=frame+1
         for o=0,252,4 do
             local y=emu.read(o,sprMem)
-            if y>=31 and y<0xEF then
+            if y>=31 and y<0xEF and spritesOn(y) then
                 local t,a,x=emu.read(o+1,sprMem),emu.read(o+2,sprMem),emu.read(o+3,sprMem)
                 local w=owner(shown,y,t,a,x)
                 if w then

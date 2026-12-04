@@ -1,5 +1,70 @@
 # Instant playtesting checkpoints
 
+## Passive watcher registry and ownership pilot (2026-12-03)
+
+`tools/watchers.py` is the registry for passive Lua checks. Each entry declares its
+helper, report suffix, disable environment variable, skip predicate and Lua-global
+builder. The runner writes `build/<scenario>-watchers.json` listing reports actually
+enabled for that invocation. The suite grades every registered report and rejects
+a missing/stale report or anything other than exactly one RESULT line. Helpers
+are excluded from scenario discovery automatically. Add a registry entry and a Lua
+helper to add a new passive check; no runner/suite special case is necessary.
+Existing CHR globals, skips and report names are unchanged; `CHRWATCH=0` still
+disables both CHR watchdog and census (not ownership).
+
+The OAM/RAM ownership pilot is **opt-in**: set `OWNWATCH=1` when invoking
+`python tools/run_suite.py` or `python tools/emulator_test.py tests/town_combo.lua`.
+Unset it, or set `OWNWATCH=0`, to disable it. Watching every CPU store is more
+expensive than the ~15% default-on budget; the measured five-scenario comparison
+is in `build/HARDENING-own-REPORT.md`. The five-scenario pilot cost 17.75 s off
+versus 30.16 s on (+69.9%); this is why it is not a default-on check.
+`--timeout 90` on the suite is an explicit allowance for instrumented/contended
+runs; ordinary timeouts are unchanged and timeout exits are retried once. It is never sampled: enabled means every
+watched write, including the final partial reporting interval.
+
+`tests/own_watchdog.lua` classifies store writers by comparing the same preceding
+three PRG bytes as the CHR census, against the user's unmodified `roms/z2.nes`.
+The fixed bank's PRG $3C000 maps back to original bank 7. Opcode callbacks supply
+the post-store PC without serializing the complete emulator state for each write.
+Reports retain physical 16-KiB bank:post-store-PC identifiers (not logical bank
+variables). OAM checks operate on four-byte slots in $0200 and $6500, not just tile
+bytes, and fail when opposite owners write the same ungranted slot in one frame.
+RAM checks cover $0000-$07FF and $6000-$7FFF, excluding stack and declared shared
+zero-page scratch. A Barba store outside its allocations/native-state grants,
+or a vanilla store into a Barba allocation, fails. Native initialization, OAM
+clear, shadow-copy and clipping exceptions are scoped by writer PC/bank in policy.
+
+Read `build/<scenario>-own.txt`: FAIL includes address/slot, current writer,
+other writer (or declared allocation for RAM), frame and context. First failures
+save `<scenario>-own-N.png` evidence. INFO OAM lines enumerate every observed
+(context, slot, owner); RESULT summarizes this check alone. All six contexts have
+separate grants: title, overworld, side, town, Arcade, boss. Town/Arcade use world
+$0707, area $0561 and indoor/outdoor flag $056B; active Souls boss phase
+distinguishes boss composition.
+Scenario-driven Lua pokes are setup, not executed game stores. Executed RAM
+helpers are classified as Barba. Guest PRG banks 16+ and WRAM banks 1 (snapshot),
+2/3 (guests) are explicitly outside the live-Z2 policy; skipped writes are counted.
+Native NPC flame overlays and the Triforce pose use writer-scoped OAM delegates,
+not broad permission to overwrite other sprites.
+
+### Reviewing an ownership-map gap or exception
+
+`tools/ownership_map.json` is the machine-readable policy/source of truth.
+Every allocation, native-state grant and writer exception carries a reason and
+source reference. Do not auto-accept a FAIL. Locate its bank/PC in the build labels
+and source (or immutable disassembly); distinguish an intentional game-state
+update/reset/copy from a true ownership collision. Add only the exact justified
+address/range (and a reason), or a bank/PC-scoped routine exception. Never grant
+$02F8/$02FC in side view: those remain the HUD's magic/life fill slots. Report real
+collisions for the producer instead of changing game code or widening the map.
+
+`python tools/ownership.py --dir build/suite-176` summarizes observed OAM slots.
+`--update` refreshes the informational `observed` section only; it cannot create
+permissions. Review grants separately, then rerun affected scenarios and the full
+suite with `OWNWATCH=1`. ROM-free tests cover registry switches/skips, generic
+loading, missing-report grading, policy invariants and serialization.
+
+
 ## Experimental Waldo portal
 
 Build the combined ROM with `python tools/build.py` using the US dump at
@@ -568,3 +633,113 @@ frames and (new sets) controller response; they do not prove artistic correctnes
 **Visual sign-off is blocked in this run:** the image tool refused the worktree paths,
 and no computer-control node was connected. PNGs require producer inspection; no
 claim is made that the screenshots were viewed. Local details: build/CHECKPOINTS-REPORT.md.
+
+
+## Build-to-build frame diff
+
+Opt-in and informational: never changes the suite grade or advances gates.
+Missing packs are generated and validated automatically.
+
+~~~text
+python tools/frame_diff.py --base play/barba-b260.nes --head build/barba.nes
+python tools/frame_diff.py --base build/base.nes --sets core items --out build/framediff-quick
+python tools/run_suite.py --framediff-base build/base.nes --framediff-sets core,items
+~~~
+
+Default: all 22 sets, 161 checkpoints. Quick mode: Core + Items (20 checkpoints).
+Each ROM runs separately: 420 frames/checkpoint with a fixed, zero-randomness
+input recipe (walk right, idle, turn left, fire taps every 24 frames, jump every 90).
+Eight captures: 30, 60, 120, 180, 240, 300, 360, 420. Nothing masked by default.
+Raw RGB, PNG and per-frame RAM traces are retained (about 500 MB for a full pair).
+No Pillow dependency; comparison and highlight PNG generation use the stdlib.
+
+**Save states:** never assume cross-ROM MSS compatibility. Each ROM gets packs
+keyed by its own SHA-256 and recipe hash, validated by reloading on that ROM.
+Identical ROMs share validated states but are still emulated twice. Different ROMs
+regenerate independently; no cross-ROM mapper state is loaded. The pack generator
+reads each ROM's own XP tables. Historical ROMs incompatible with current recipes
+produce a tool error, not a clean comparison. Captures retry once on failure.
+
+**Reading:** open build/framediff/index.html locally: only unreviewed changed
+captures appear, grouped by checkpoint, base | head | magenta diff highlight.
+summary.json counts checkpoints, compared frames, changed captures and desynced
+checkpoints and records the first differing *captured* frame. Every emulated frame
+compares world/region/room and player position ($0707/$0706/$0561, $4D/$3B/$29,
+$73/$74 and screen X $CC). At the first mismatch report "desync at frame N" and
+exclude that capture and all later samples. A desync before a changed sample may
+have no first differing captured frame. Both runs finish playing the checkpoint;
+only comparison stops. The sheet flags leads, not their cause.
+
+Optional --mask-player excludes a 48x72 RAM-screen-X/Y box on each side, intended
+for side-view player-art edits (not overworld art); it never hides position desyncs.
+
+**Expected changes:** after reviewing the sheet, explicitly record the decision:
+
+~~~text
+python tools/frame_diff.py --accept build/framediff/summary.json --why "Reviewed player animation update"
+~~~
+
+Local accepted.json stores the reason and exact content signatures, scoped to
+ordered base/head SHA-256, tool/capture hashes, recipes and mask. Rerun into the same
+output folder to hide accepted frames, retaining raw/reviewed counts in JSON.
+A changed ROM or new frame content is not silenced. The suite never accepts changes.
+Preserve accepted.json elsewhere if desired; never commit screenshots/game pixels.
+
+report.txt uses INFO / FAIL pixel / RESULT PASS or RESULT REVIEW. FAIL is an
+unreviewed visual lead, never a suite failure. It stays inside the output subfolder,
+not among root reports graded by run_suite. The capture Lua is excluded from suite
+scenario discovery. FRAMEDIFF=0 disables even an explicitly requested post-suite run.
+Normal suites incur no capture overhead. Two gameplay runs per checkpoint cost much
+more than a passive watchdog, so this check stays opt-in; use --sets for iteration.
+
+## Coverage
+
+Opt in with `COVERAGE=1` (PowerShell: `$env:COVERAGE="1"`); disable with
+`COVERAGE=0` or unset it. It is independent of `CHRWATCH` and off by default.
+Run `python tools/run_suite.py` and `python tools/pack_tour.py` with the variable set,
+then `python tools/coverage_report.py`. Build and generate current packs first.
+The collector is excluded for subgame, portal and Waldo drivers, whose PRG layout
+is not Zelda II. Pack generation is not itself coverage; the tour is.
+
+Mesen's headless Lua `emu.getCdlData(emu.memType.nesPrgRom)` exports native CDL;
+no full-range Lua exec callback or sampling is needed. The array is zero-based;
+bit 0 marks executed code, including operand bytes. Each run clears **only its
+local build/mesen/Debugger/*.cdl** first so a previous scenario cannot make an
+unvisited boss appear reached. Run scenarios serially.
+
+Files under `build/coverage/`:
+- `<scenario>.cdl`: raw native flags per physical PRG byte (no ROM bytes).
+- `<scenario>.meta.json`: ROM/vanilla fingerprints and PRG size. Never mix builds
+  in one directory: archive or clear that directory before collecting a new ROM.
+- `<scenario>-coverage.txt`: INFO counts/completeness, ENEMY room contexts, RESULT.
+  `run_suite.py` grades these reports. Empty/unavailable CDL produces FAIL and
+  `<scenario>-failure.png`. A missing final flush is rejected by the merger.
+- `report.md` / `coverage.json`: merged named vanilla code spans, direct drawing
+  writers first among unreached spans; per-world/region/palace unseen IDs; top ten
+  checkpoint candidates. CLI supports `--rom`, `--runs`, `--output`.
+
+Only whole unchanged instructions, compared to the user's original ROM, enter
+routine coverage. Bank 7 maps to physical bank 15 on expanded builds; original
+bank-7 alternate code also counts only where it remains unchanged. Routine spans
+come from `docs/z2-bank-index.md`, instruction boundaries/store operands and enemy
+pointer-table IDs from the read-only disassembly. Stores to OAM $0200-$02FF,
+PPUDATA $2007 and nametable buffers $0300-$03FF are tagged, including absolute
+operands expressed through aliases such as L0302. Enemy draw/AI spans are tagged
+by annotated routine names; pointer-table targets and descriptions are included.
+
+Limits: named spans are not a control-flow graph. "Reached" means any unchanged
+instruction ran, not all branches ran; reached/total instruction counts expose
+partial spans. Indirect RAM-buffer writes and transitive helper calls are not
+statically resolved. Frame-end polling of six native $B6/$A1 slots can miss
+sub-frame spawns; IDs include objects/generators. Room context is observed RAM,
+not a reverse mapping of every routine to a room. Unknown room ownership is
+explicitly marked; checkpoint candidates require execution confirmation before
+claiming a gap closed. No exceptions suppress gaps; annotate a deliberate gap
+in project documentation with label, bank/address and reason rather than making
+it count as reached.
+
+2026-12-03 validation: native-CDL plumbing, boss/title isolation, planted empty
+logger and five-scenario timings were checked on **vanilla USA PRG0 only**.
+Current Mapper 176 build, full suite and checkpoint tour are blocked by missing
+`assets/roar.wav` in this worktree. No new `coverage` checkpoint set was added
+without the required current-build load proof. See `build/HARDENING-coverage-REPORT.md`.
