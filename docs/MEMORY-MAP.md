@@ -62,6 +62,21 @@ Use `build-report.json` and a successful link of your variant before allocating 
 
 ## RAM, WRAM, OAM & CHR
 
+**Ownership policy (2026-12-03):** `tools/ownership_map.json` is now the
+machine-readable source of truth for runtime RAM allocations, deliberate native
+state writes, OAM context grants and bank/PC-scoped initialization/copy exceptions.
+Keep this narrative and that file synchronized when changing allocations. The
+opt-in `OWNWATCH=1` pilot checks every CPU store; see TEST-PACK.md. In particular,
+`src/arcade_spells.inc` also allocates $66F8-$66FC for BARREL2 fall/stage and
+burst coordinates (the older prose below omitted those five bytes). Source-backed
+allocations also include dialogue row `$6600-$6611`, sign centering `$6620-$6629`,
+dialogue metatiles `$6630-$6638`, and saved attributes `$6640-$665D`
+(`src/dialog_box.inc`, `src/sign.inc`). These are represented explicitly in the map.
+Native reset
+of $05EA-$05FF and the scene-load overwrite of $73E0-$73E8 are intentional
+lifetime boundaries, not permission for unrelated vanilla stores.
+
+
 - While Barba wears the Waldo Hat, DECOY promotes head columns from `$02E0` and `$02DC` into free native OAM slots at `$02D0` and `$02D4`. The hat's sprite pairs `$1C` and `$5E` then use the vacated head slots, giving the face priority on crowded scanlines.
 - On even gameplay frames in normal rooms, `ShareDecoyOam2` swaps visible face and torso columns into consecutive shadow OAM slots starting at `$6550` (`$6558` during a shout). The displaced room sprites keep all four OAM bytes. `$669E` (`ARCADE_DECOY_SINK`) records the decoy's cast-time pose (`$00` dry or `$10` on palace lava) and replaces the retired DECOY HP field.
 

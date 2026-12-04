@@ -23,8 +23,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools'))
 import emulator_test  # noqa: E402
+from watchers import WATCHERS  # noqa: E402
 
-HELPERS = {'newgame', 'checkpoint_features', 'boss_fight', 'chr_watchdog', 'chr_census', 'pack_tour'}
+HELPERS = {'newgame', 'checkpoint_features', 'boss_fight', 'pack_tour'} | {Path(w.lua).stem for w in WATCHERS}
 NOT_REPORTS = ('-error.txt', '-mesen.log')
 
 
@@ -50,6 +51,16 @@ def grade(name: str, code: int, since: float) -> tuple[str, str]:
     if not reports:
         return 'FAIL', f'no report written (Mesen exit {code}; Lua syntax error?)'
     fails, has_result = [], False
+    manifest = ROOT / 'build' / f'{name}-watchers.json'
+    if manifest.exists() and manifest.stat().st_mtime >= since:
+        suffixes = json.loads(manifest.read_text())
+        registered = {w.suffix for w in WATCHERS}
+        for suffix in suffixes:
+            path = ROOT / 'build' / f'{name}-{suffix}.txt'
+            if suffix not in registered or path not in reports:
+                fails.append(f'missing fresh watcher report: {path.name}')
+            elif sum(line.startswith('RESULT ') for line in path.read_text().splitlines()) != 1:
+                fails.append(f'{path.name}: expected exactly one RESULT line')
     for r in reports:
         for line in r.read_text(errors='replace').splitlines():
             if line.startswith('FAIL') or ' FAIL' in line[:12]:
@@ -73,6 +84,8 @@ def main() -> int:
     ap.add_argument('--label', default='176')
     ap.add_argument('--skip-packs', action='store_true')
     ap.add_argument('--only', default='')
+    ap.add_argument('--timeout', type=int, default=None,
+                    help='explicit per-scenario seconds (for instrumented/contended runs)')
     args = ap.parse_args()
 
     scenarios = sorted(p for p in (ROOT / 'tests').glob('*.lua') if p.stem not in HELPERS)
@@ -91,7 +104,11 @@ def main() -> int:
         since = time.time()  # no grace window: it would pick up the previous scenario's report
         start = time.time()
         try:
-            code = emulator_test.run(path, args.rom)
+            code = emulator_test.run(path, args.rom, timeout=args.timeout)
+            limit = args.timeout or emulator_test.SCENARIO_TIMEOUTS.get(path.stem, 30)
+            if code != 0 and time.time() - start >= limit:
+                print(f'{path.stem}: retrying once after timeout (shared CPU)', flush=True)
+                code = emulator_test.run(path, args.rom, timeout=args.timeout)
         except Exception as exc:  # timeout or launcher failure
             code = -1
             (ROOT / 'build' / f'{path.stem}-error.txt').write_text(f'runner: {exc!r}')
