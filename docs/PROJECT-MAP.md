@@ -51,7 +51,7 @@ Moved to [`archive/subgames/`](../archive/subgames/) during Phase 5 (`Build #825
 | `tests/` | Zelda II Mesen Lua scenarios (`tests/*.lua`), subgame Lua scenarios (`tests/subgames/*.lua`), and Python unit tests (`tests/unit/*.py`, `tests/test_dashboard.py`). |
 | `play/` | Always-fresh playable ROMs, `.bps` patches, and `.cmd` launchers (`play/Play Barba.cmd`, `play/cmd/`, `play/nes/`, `play/bps/`, `play/compat/`). |
 | `web/` | Public BPS patcher & review dashboards (`index.html`, `catalog.json`, `*_ui.js`, `*_data.js`, `previews/`). |
-| `docs/` | Technical docs, memory map, perf log, test pack guide, and `docs/archive/` for historical changelogs and audits. |
+| `docs/` | Technical docs, general NES guidebook (`NES-DEVELOPMENT-GUIDE.md`), memory map, perf log, test pack guide, and `docs/archive/` for historical changelogs and audits. |
 | `roms/` | User-supplied clean base ROMs (gitignored; never modified). |
 | `build/`, `dist/`, `.tools/` | Generated build outputs, release zips, and downloaded `cc65`/Mesen (all gitignored). |
 

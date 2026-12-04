@@ -624,7 +624,7 @@ def build(source_path: Path, output: Path, title_roar_wav: Path | None = ROOT/'a
             overlay.prg(3, ap_addr, mini_arcade, ap_orig, f'{name} area pointer', group='crossover_portals')
             if ep_addr is not None and ep_orig is not None:
                 overlay.prg(3, ep_addr, b'\xef\x70', ep_orig, f'{name} empty enemy list', group='crossover_portals')
-            overlay.prg(3, conn_addr, bytes([back_conn] * 4), b'\x00\x00\x00\x00',
+            overlay.prg(3, conn_addr, bytes([back_conn, 0, 0, 0]), b'\x00\x00\x00\x00',
                         f'{name} return connectivity', group='crossover_portals')
     hook(3, 0xB0D2, 'DlgDrawRows', 0x4C, 'ad 25 05', group='town_chaos')
     hook(3, 0xB183, 'DlgEraseRow', 0x4C, 'ce 25 05', group='town_chaos')

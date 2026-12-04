@@ -85,6 +85,8 @@ end
 local phase = 'title'
 local checkedNames = false
 local checkedFaceoff = false
+local stageEnterFrame = nil
+local checkedStageWall = false
 local fmFirstKbdFrame = nil
 local fmSubmitted = false
 local fmAccepted = false
@@ -147,6 +149,7 @@ emu.addEventCallback(function()
     elseif phase == 'faceoff' then
         if scr == 0x0D and mode == 0 then
             check(true, 'Face-Off accepted Z2 answer and entered P1 Stage Close-Up (scr=$0D)')
+            stageEnterFrame = frame
             phase = 'stage'
         elseif kbd == 0 and frame % 12 == 0 then
             inp = {a = true}
@@ -159,6 +162,19 @@ emu.addEventCallback(function()
         end
 
     elseif phase == 'stage' then
+        if not checkedStageWall and stageEnterFrame and frame >= stageEnterFrame + 20 then
+            checkedStageWall = true
+            local ntMem = emu.memType.nesNametableRam
+            local bad = {}
+            for off = 0x0180, 0x01FF do
+                local t = emu.read(off, ntMem)
+                if t ~= 0x00 then
+                    bad[#bad + 1] = string.format('$%04X=%02X', 0x2000 + off, t)
+                end
+            end
+            check(#bad == 0, 'Stage Close-Up brown wall (rows 12-15) has no stray tiles' ..
+                (#bad > 0 and (' (' .. table.concat(bad, ',') .. ')') or ''))
+        end
         -- Boost P1 to 300 so wrong-answer round end advances straight to Fast Money
         write(0x04C3, 0x2C); write(0x04C4, 0x01)
         write(0x04C5, 0x00); write(0x04C6, 0x00)

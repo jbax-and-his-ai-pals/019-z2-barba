@@ -1801,8 +1801,6 @@ TownFoulWaterChr6:
     lda #182                ; town-only R3 (bank 6 $40-$7F + ShoutTile_1/2/H/X)
     ldx #$03
     jsr WriteChrReg6
-    dey                     ; Y = $0707 from UpdateSceneryChr6
-    bne @not_saria
 .ifdef WALDO_PORTAL
     lda #>(ArcadeTownChr8 - 1)
     pha
@@ -1811,6 +1809,8 @@ TownFoulWaterChr6:
     lda #$08
     jmp $FFCC
 .else
+    dey                     ; Y = $0707 from UpdateSceneryChr6
+    bne @not_saria
     lda $056B
     cmp #$02
     bne @not_saria

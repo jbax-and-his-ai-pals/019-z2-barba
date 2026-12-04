@@ -1360,17 +1360,56 @@ ArcadeFoulWaterBanks8:
     .byte 146, 148, 150, 152
 ArcadeAttrRowOff7:
     .byte 0, 7, 14, 21, 28, 35
-ArcadeTownChr8:
+; C=1 if the current room uses Barba's Arcade visual theme:
+;   A=0 (Z=1): Barba's Arcade (Rauru room $1C)
+;   A=1 (Z=0): Hyrule town arcade-unlock room (in HyruleTbl* with $0707 in 1..2)
+; C=0 otherwise (excludes $0707 == 0 overworld spots).
+IsArcadeThemedRoom8:
+    lda $0707
+    beq @no
+    cmp #$03
+    bcs @no
+    cmp #$01
+    bne @chk_hyrule
     lda $056B
-    beq :+
-    jmp @chk_saria
-:
+    bne @chk_hyrule
     lda $0561
     cmp #$1C
-    beq :+
-    jmp @restore_vanilla
-:
+    bne @chk_hyrule
+    lda #$00
+    sec
+    rts
+@chk_hyrule:
+    ldx PortalCount
+    beq @no
+    dex
+@loop:
+    lda $0707
+    cmp HyruleTblWorld,x
+    bne @next
+    lda $056B
+    cmp HyruleTblSub,x
+    bne @next
+    lda $0561
+    cmp HyruleTblRoom,x
+    beq @yes_hyrule
+@next:
+    dex
+    bpl @loop
+@no:
+    clc
+    rts
+@yes_hyrule:
+    lda #$01
+    sec
+    rts
+
+ArcadeTownChr8:
+    jsr IsArcadeThemedRoom8
+    bcs @arcade_chr
+    jmp @chk_saria
 @arcade_chr:
+    pha                     ; save 0=Barba's Arcade, 1=Hyrule town unlock room
     ldx #$00
     stx $64D5
     stx $8000
@@ -1384,6 +1423,7 @@ ArcadeTownChr8:
     sta LAVA_CHR_BANK
     lda $0726
     beq :+
+    pla
     jmp @arcade_ret
 :
     ; Status-bar marquee (2-stage split, like the vanilla town HUD):
@@ -1393,7 +1433,11 @@ ArcadeTownChr8:
     lda $64D7               ; IRQ_COUNT
     cmp #$01
     beq :+
-    jmp @room_scroll        ; no HUD split this frame: keep the whole screen on cam_x
+    pla
+    bne @no_split_ret
+    jmp @room_scroll
+@no_split_ret:
+    jmp @arcade_ret
 :
     lda #174                ; 206 - 31 - 1
     sta $64D9               ; IRQ_LINES[1] = 174 (sl 206)
@@ -1406,6 +1450,10 @@ ArcadeTownChr8:
     sta $64E5               ; IRQ_MASK[1] = $03 -> ArcadeRugR0Irq7
     lda #$02
     sta $64D7               ; IRQ_COUNT = 2
+    pla
+    beq :+
+    jmp @arcade_ret         ; Hyrule town unlock rooms keep the normal Z2 HUD & scroll
+:
     ; Read the six live Arcade attribute rows behind the spell box into
     ; SPELL_ATTR_BUF on the quiet NMIs while the pause menu opens ($0524=1..3,
     ; then 4 before row 0 is drawn). One row per NMI keeps every $2006/$2007
@@ -1561,6 +1609,10 @@ ArcadeTownChr8:
     lda #$06
     jmp $FFCC
 @chk_saria:
+    lda $0707
+    cmp #$01
+    bne @restore_vanilla
+    lda $056B
     cmp #$02
     bne @restore_vanilla
     lda $0561
@@ -1577,11 +1629,8 @@ ArcadeTownChr8:
     lda ArcadeFoulWaterBanks8,x
     bne @write_r1
 @restore_vanilla:
-    lda $056B
-    bne :+
-    lda $0561
-    cmp #$1C
-    bne :+
+    lda IS_CLOUD_ROOM
+    beq :+                  ; outdoor town: UpdateGrassPhase6 already set R0
     ldx #$00
     stx $64D5
     stx $8000
@@ -1659,9 +1708,18 @@ UpdateWaldoHatChr8:
 ; $0A = sign_col (even), $0B = page, $0C = rug_pal, $0D = mode (0=arcade, 1=hyrule),
 ; $0E = slot_x, $0F = tmp
 UpdateArcadeSigns8:
+    lda $0524
+    beq @chk_busy
+    lda $074C
+    cmp #$02
+    beq @ret_early
+    lda #$FF
+    sta ARCADE_SIGN_ROOM    ; force sign/door/rug/palette redraw after unpause
+@ret_early:
+    rts
+@chk_busy:
     lda $074C
     ora $0301
-    ora $0524
     beq :+
     rts
 :   lda PortalCount
@@ -1731,25 +1789,18 @@ UpdateArcadeSigns8:
     dex
     bpl @clr_slots
 @same_room:
+    jsr IsArcadeThemedRoom8
+    bcs @start_loop
+    lda #$02
+@start_loop:
+    sta $0D                 ; 0=Barba's Arcade, 1=Hyrule town unlock room, 2=other
     ldx PortalCount
     dex
     lda #$00
     sta $02                 ; buf_idx = 0
-    lda $0707
-    cmp #$01
-    bne @hyrule_mode
-    lda $056B
-    bne @hyrule_mode
-    lda $0561
-    cmp #$1C
-    bne @hyrule_mode
-    lda #$00
-    beq @start_loop
-@hyrule_mode:
-    lda #$01
-@start_loop:
-    sta $0D
-    beq :+
+    lda $0D
+    cmp #$02
+    bcc :+
     jmp @loop
 :   lda ARCADE_SIGN_COL_HI + 15
     bne @loop_start
@@ -2041,7 +2092,8 @@ UpdateArcadeSigns8:
     cpx #$09
     beq @col_border_r
     lda $0D
-    bne @hyrule_rail_top
+    cmp #$02
+    bcs @hyrule_rail_top
     ldy ARCADE_SIGN_COL_HI + 14
     lda ArcadeMarqueeTbl + 4,y ; HTop
     bne @emit_rail_top
@@ -2069,7 +2121,8 @@ UpdateArcadeSigns8:
     iny
     sty $02
     lda $0D
-    bne @hyrule_rail_bot
+    cmp #$02
+    bcs @hyrule_rail_bot
     ldy ARCADE_SIGN_COL_HI + 14
     lda ArcadeMarqueeTbl + 5,y ; HBot
     bne @emit_rail_bot
@@ -2082,7 +2135,8 @@ UpdateArcadeSigns8:
     jmp @sign_tiles_done
 @col_border_l:
     lda $0D
-    bne @hyrule_border
+    cmp #$02
+    bcs @hyrule_border
     ldy ARCADE_SIGN_COL_HI + 14
     ldx $02
     lda ArcadeMarqueeTbl + 0,y ; TL
@@ -2101,7 +2155,8 @@ UpdateArcadeSigns8:
     jmp @sign_tiles_done
 @col_border_r:
     lda $0D
-    bne @hyrule_border
+    cmp #$02
+    bcs @hyrule_border
     ldy ARCADE_SIGN_COL_HI + 14
     ldx $02
     lda ArcadeMarqueeTbl + 1,y ; TR
@@ -2189,9 +2244,10 @@ UpdateArcadeSigns8:
     sty $02
 @sattr_done:
 
-    ; 2b. Door 6-tile vertical column (rows 20..25, col_idx 4..5 in Barba's Arcade)
+    ; 2b. Door 6-tile vertical column (rows 20..25, in Arcade & Hyrule town unlock rooms)
     lda $0D
-    bne @door_done
+    cmp #$02
+    bcs @door_done
     lda $03
     cmp #$04
     beq @do_door
@@ -2253,7 +2309,8 @@ UpdateArcadeSigns8:
     sta $0302,y
     iny
     lda $0D
-    bne @hyrule_rug
+    cmp #$02
+    bcs @hyrule_rug
     lda $03
     sec
     sbc #$02                ; 0..5
@@ -2440,8 +2497,10 @@ UpdateArcadeSigns8:
 
 @all_done:
     lda $0D
-    bne @all_clear
-    lda $072A
+    cmp #$02
+    bcc :+
+    jmp @all_clear
+:   lda $072A
     bne @all_clear
     lda ARCADE_SIGN_COL_HI + 12
     bne @all_clear
@@ -3103,14 +3162,8 @@ BarbaWaldoRestore8:
     jsr $FF9D               ; Vertical mirroring ($2000/$2400)
     lda $076E
     jsr $FFB1               ; Restore CHR banks
-    lda $0707
-    cmp #$01
-    bne :+
-    lda $056B
-    bne :+
-    lda $0561
-    cmp #$1C
-    bne :+
+    jsr IsArcadeThemedRoom8
+    bcc :+
     ldx #$00
     stx $64D5
     stx $8000
@@ -3761,7 +3814,7 @@ ArcadeDlg3:
 .export MiniArcadeArea, BaguCabinArea
 MiniArcadeArea:
     .byte @end - MiniArcadeArea, $00, $18, $30
-    .byte $F0, $00, $F1, $3E, $50, $8E, $86, $00, $F6, $01
+    .byte $F0, $00, $F1, $3E, $52, $8C, $84, $00, $F6, $03
 @end:
 
 BaguCabinArea:

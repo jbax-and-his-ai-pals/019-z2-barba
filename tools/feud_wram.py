@@ -254,6 +254,9 @@ def assemble_pal_wram() -> tuple[bytes, dict[str, int]]:
 
     a.label('W_PAL_FIX_A307_WRAP')
     a.emit(0x20, 0xA9, 0xA3)
+    # Clear any stale BG block queue entries or mid-block cursor from the previous screen
+    # (e.g. a 2-frame Face-Off Host blk 96/97 draining onto Stage Close-Up rows 14-15).
+    a.emit(0xA9, 0x00, 0x8D, 0xBD, 0x05, 0x8D, 0xBE, 0x05, 0x8D, 0xBF, 0x05, 0x85, 0x47)
     a.label('W_PAL_FIX_A307')
     a.emit(0xAD, 0x45, 0x03)
     a.emit(0xC9, 0x06); a.branch(0xF0, 'wpa_st')

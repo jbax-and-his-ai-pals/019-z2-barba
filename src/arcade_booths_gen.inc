@@ -6,8 +6,8 @@ ArcadePalBytes:
 ArcadeMarqueeTbl: ; 10 games x 8 bytes: TL, TR, BL, BR, HTop, HBot, VLeft, VRight
     .byte $28, $29, $29, $28, $2A, $2B, $2C, $2D ; game 1
     .byte $3E, $3E, $3E, $3E, $3F, $42, $43, $44 ; game 2
-    .byte $51, $52, $53, $55, $5C, $5D, $5F, $60 ; game 3
-    .byte $6D, $6D, $6D, $6D, $6E, $6F, $70, $71 ; game 4
+    .byte $51, $52, $53, $55, $5F, $60, $61, $62 ; game 3
+    .byte $6F, $6F, $6F, $6F, $70, $71, $72, $73 ; game 4
     .byte $CA, $CA, $CA, $CA, $CB, $CB, $CC, $CC ; game 5
     .byte $CA, $CA, $CA, $CA, $CB, $CB, $CC, $CC ; game 6
     .byte $CA, $CA, $CA, $CA, $CB, $CB, $CC, $CC ; game 7
@@ -16,21 +16,21 @@ ArcadeMarqueeTbl: ; 10 games x 8 bytes: TL, TR, BL, BR, HTop, HBot, VLeft, VRigh
     .byte $CA, $CA, $CA, $CA, $CB, $CB, $CC, $CC ; game 10
 
 ArcadeHudRailTop: ; status-bar marquee top rail, bulb phases 0/1
-    .byte $2A, $B8
+    .byte $2A, $C3
 ArcadeHudRailBot: ; status-bar marquee bottom rail, bulb phases 0/1
-    .byte $2B, $B9
+    .byte $2B, $C4
 
 ArcadeDoorTbl: ; 10 games x 12 bytes: col0 (rows 0..5), col1 (rows 0..5)
     .byte $2E, $2F, $30, $31, $32, $37, $38, $39, $3A, $3B, $3C, $3D ; game 1
     .byte $45, $46, $46, $46, $46, $4C, $4D, $4E, $4F, $4E, $4E, $50 ; game 2
-    .byte $61, $62, $63, $64, $65, $66, $67, $68, $69, $6A, $6B, $6C ; game 3
-    .byte $72, $73, $74, $75, $76, $77, $78, $79, $7A, $7B, $7C, $7D ; game 4
-    .byte $82, $83, $8E, $8F, $90, $91, $96, $98, $99, $9A, $9B, $A5 ; game 5
-    .byte $A6, $AD, $AE, $AF, $B0, $B1, $B2, $B3, $B4, $B5, $B6, $B7 ; game 6
+    .byte $63, $64, $65, $66, $67, $68, $69, $6A, $6B, $6C, $6D, $6E ; game 3
+    .byte $74, $75, $76, $77, $78, $79, $7A, $7B, $7C, $7D, $82, $83 ; game 4
+    .byte $8E, $8F, $90, $91, $96, $98, $99, $9A, $9B, $A5, $A6, $AD ; game 5
+    .byte $AE, $AF, $B0, $B1, $B2, $B3, $B4, $B5, $B6, $B7, $B8, $B9 ; game 6
     .byte $2E, $2F, $30, $31, $32, $37, $38, $39, $3A, $3B, $3C, $3D ; game 7
     .byte $45, $46, $46, $46, $46, $4C, $4D, $4E, $4F, $4E, $4E, $50 ; game 8
-    .byte $61, $62, $63, $64, $65, $66, $67, $68, $69, $6A, $6B, $6C ; game 9
-    .byte $A6, $AD, $AE, $AF, $B0, $B1, $B2, $B3, $B4, $B5, $B6, $B7 ; game 10
+    .byte $63, $64, $65, $66, $67, $68, $69, $6A, $6B, $6C, $6D, $6E ; game 9
+    .byte $AE, $AF, $B0, $B1, $B2, $B3, $B4, $B5, $B6, $B7, $B8, $B9 ; game 10
 
 ArcadeRugTbl: ; 10 games x 12 bytes: cols 0..5 (top, bot)
     .byte $28, $29, $2A, $2B, $2A, $2B, $2A, $2B, $2A, $2B, $2C, $2D ; game 1
@@ -42,4 +42,4 @@ ArcadeRugTbl: ; 10 games x 12 bytes: cols 0..5 (top, bot)
     .byte $4F, $50, $51, $52, $51, $52, $51, $52, $51, $52, $53, $55 ; game 7
     .byte $44, $45, $46, $4C, $46, $4C, $46, $4C, $46, $4C, $4D, $4E ; game 8
     .byte $44, $45, $46, $4C, $46, $4C, $46, $4C, $46, $4C, $4D, $4E ; game 9
-    .byte $5C, $5D, $5F, $60, $61, $62, $63, $64, $5F, $60, $65, $66 ; game 10
+    .byte $5F, $60, $61, $62, $63, $64, $65, $66, $61, $62, $67, $68 ; game 10

@@ -366,6 +366,15 @@ class FeudArtTests(unittest.TestCase):
         for accepted in ('GRASS', 'SWAMP', 'DESERT', 'FOREST', 'GRAVEYARD', 'LAVA'):
             self.assertIn(accepted, enc_variants)
 
+    def test_pal_wram_clears_stale_bg_queue_on_screen_load(self) -> None:
+        import feud_wram
+
+        pal_wram, syms = feud_wram.assemble_pal_wram()
+        self.assertLessEqual(len(pal_wram), 256)
+        off = syms['W_PAL_FIX_A307_WRAP'] - feud_wram.PAL_WRAM_ORG
+        expected_clear = bytes([0xA9, 0x00, 0x8D, 0xBD, 0x05, 0x8D, 0xBE, 0x05, 0x8D, 0xBF, 0x05, 0x85, 0x47])
+        self.assertEqual(pal_wram[off + 3 : off + 3 + len(expected_clear)], expected_clear)
+
 
 if __name__ == '__main__':
     unittest.main()
