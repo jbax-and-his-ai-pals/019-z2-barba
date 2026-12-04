@@ -250,3 +250,11 @@ for validated coverage, planted-bug proof, timings and unresolved findings.
 | movement/p6-water-lava@F1@4:2:51 | 21910 | 23642 | 24482 | 25947 | 3833 | 0 | 0 |
 | movement/west-grass@F10@0:0:34 | 23485 | 25789 | 27828 | 28639 | 1141 | 0 | 1 |
 | movement/west-water@F6@0:0:1 | 17873 | 19241 | 19540 | 19540 | 10240 | 0 | 0 |
+
+## 2026-12-04: `perf_upward` rebased on six on-screen Bots
+
+The fixture never set the enemy screen page `$1A+i`, so 4 of its "6 Bots" were off-page: they ran AI but were never
+drawn or hit. With all six on-page (b1255 code): idle `26,373 avg / 27,029 peak`, 0 overruns; upward `28,208 avg`,
+697/900 frames above 27,000, 15 sprites/line every frame, and 3 overrun frames (1623, 2007, 2391: every 384 frames,
+`~58,4xx` cycles = one NMI spilling a frame). Pass rule: overrun frames <= 4 (an overrun is a frame with no NMI or
+one NMI > 29,700 cycles). Producer accepts lag in this extreme case (release bar 2026-12-04).

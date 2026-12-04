@@ -15,7 +15,11 @@
   `palace`; unit tests OK apart from the known worktree-only dashboard fixture. No `src/` change.
   Investigation by Antigravity (`build/ANTIGRAVITY-PERF-UPWARD-REPORT.md` in its worktree); `perf_upward` rerun by
   the conductor.
-- **Caveat:** `perf_upward` stresses only 2 truly on-screen Bots; the other 4 run AI but are never drawn or hit.
+- **`perf_upward` rebased on six real Bots (producer, 2026-12-04):** the fixture now sets `$1A+i=1`, so all six are
+  drawn and hittable (before, only 2 were). Result: starvation max 2 frames (all six drawn), 15 sprites/line (normal
+  flicker), and 3 NMI overrun frames in 900, one every 384 frames (`nmiMax=58,416` = one NMI spilling into the next
+  frame; the old lag counter missed these because an NMI still starts each frame). Under the relaxed release bar
+  (lag acceptable) the test now fails only on more than 4 overrun frames; `nmiMax` is information.
 
 ## 2026-12-04 — Archived cosmetic gear OAM drawing & stale `gear` checkpoints removed
 
