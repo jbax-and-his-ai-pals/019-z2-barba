@@ -75,3 +75,15 @@ class RegistryTests(unittest.TestCase):
             self.assertEqual(run_suite.grade('boot', 0, since)[0], 'PASS')
             report.write_text('FAIL collision\nRESULT FAIL\n')
             self.assertEqual(run_suite.grade('boot', 0, since)[0], 'FAIL')
+
+    def test_subgame_tile_watchdog_targets_only_subgames(self):
+        sub = watchers.WATCHERS[-1]
+        self.assertEqual(sub.name, 'subgame_tile_watchdog')
+        with patch.dict(os.environ, {}, clear=True):
+            self.assertNotEqual(
+                sub.prelude(ROOT / 'tests/subgames/feud_barba_gameplay.lua', {}, Path('fake.nes')), '')
+            self.assertEqual(
+                sub.prelude(ROOT / 'tests/boot.lua', {'x': 1}, Path('fake.nes')), '')
+        with patch.dict(os.environ, {'SUBGAME_TILEWATCH': '0'}):
+            self.assertEqual(
+                sub.prelude(ROOT / 'tests/subgames/feud_barba_gameplay.lua', {}, Path('fake.nes')), '')

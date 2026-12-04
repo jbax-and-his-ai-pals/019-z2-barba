@@ -211,6 +211,18 @@ emu.addEventCallback(function()
             local cx, cy = read(VH_CURSOR_X), read(VH_CURSOR_Y)
             dpadMoved = (cx > startCX) and (cy > startCY)
             check(dpadMoved, string.format('D-pad moved crosshair (%d,%d)->(%d,%d)', startCX, startCY, cx, cy))
+            local ntMem = emu.memType.nesNametableRam
+            local hudTiles = 0
+            for off = 0x0300, 0x037F do
+                if emu.read(off, ntMem) ~= 0x00 then hudTiles = hudTiles + 1 end
+            end
+            check(hudTiles >= 6, string.format('Villager Hunt HUD nametable populated (%d non-zero tiles)', hudTiles))
+            local sprBase = (((emu.getState()['ppu.control'] or 0) & 0x08) ~= 0) and 0x1000 or 0x0000
+            local crossOk = false
+            for b = 0, 15 do
+                if emu.read(sprBase + b, emu.memType.nesPpuDebug) ~= 0 then crossOk = true break end
+            end
+            check(crossOk, string.format('Crosshair tile $00 has non-blank CHR at $%04X', sprBase))
         else
             local cx, cy = read(VH_CURSOR_X), read(VH_CURSOR_Y)
             local dx = tx - cx

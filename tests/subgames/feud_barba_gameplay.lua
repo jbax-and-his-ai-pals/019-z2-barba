@@ -149,6 +149,9 @@ emu.addEventCallback(function()
     elseif phase == 'faceoff' then
         if scr == 0x0D and mode == 0 then
             check(true, 'Face-Off accepted Z2 answer and entered P1 Stage Close-Up (scr=$0D)')
+            check(read(0x05BD) == 0 and read(0x0047) == 0,
+                string.format('BG block queue cleared on Stage Close-Up entry ($05BD=%d $47=%d)',
+                    read(0x05BD), read(0x0047)))
             stageEnterFrame = frame
             phase = 'stage'
         elseif kbd == 0 and frame % 12 == 0 then
@@ -174,6 +177,21 @@ emu.addEventCallback(function()
             end
             check(#bad == 0, 'Stage Close-Up brown wall (rows 12-15) has no stray tiles' ..
                 (#bad > 0 and (' (' .. table.concat(bad, ',') .. ')') or ''))
+            local ppuDbg = emu.memType.nesPpuDebug
+            local portraitNonZero = 0
+            local portraitChrOk = false
+            for off = 0x0206, 0x02D9 do
+                local t = emu.read(off, ntMem)
+                if t ~= 0x00 then
+                    portraitNonZero = portraitNonZero + 1
+                    for b = 0, 15 do
+                        if emu.read(t * 16 + b, ppuDbg) ~= 0 then portraitChrOk = true break end
+                    end
+                end
+            end
+            check(portraitNonZero >= 8 and portraitChrOk,
+                string.format('Stage Close-Up contestant portraits populated with non-blank CHR (%d tiles)',
+                    portraitNonZero))
         end
         -- Boost P1 to 300 so wrong-answer round end advances straight to Fast Money
         write(0x04C3, 0x2C); write(0x04C4, 0x01)

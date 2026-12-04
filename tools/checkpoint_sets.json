@@ -979,6 +979,18 @@
         },
         "feature": "rock-lizalfos",
         "instructions": "Walk left toward the Lizalfos on the wall. Face it, jump and press Up+B as it leans out to throw."
+      },
+      {
+        "id": "gp-giant-bot",
+        "name": "Great Palace Giant Bot approach",
+        "profile": "gp",
+        "world": 5,
+        "region": 2,
+        "number": 7,
+        "room": 37,
+        "page": 0,
+        "frames": 60,
+        "instructions": "Walk right from page 0 into page 1 to approach the Giant Bot in Great Palace room $25."
       }
     ],
     "bosses": [
@@ -2571,45 +2583,6 @@
           "25743": 0
         },
         "instructions": "Waldo Hat is auto-equipped ($648B=$57, BARBA_GEAR=0). Press Enter then Select to toggle the Gear Bar."
-      },
-      {
-        "id": "gear-hockey-mask",
-        "name": "Hockey Mask & deep roar",
-        "profile": "all_spells",
-        "world": 3,
-        "region": 0,
-        "number": 1,
-        "room": 5,
-        "page": 0,
-        "position": {
-          "x": 96,
-          "y": 144
-        },
-        "entry": {
-          "25743": 130,
-          "1865": 7
-        },
-        "instructions": "Hockey Mask active ($648F=$82, R2=181). Cast Inferno or take a hit to hear the deeper DMC roar rate."
-      },
-      {
-        "id": "gear-mega-stack",
-        "name": "Mega Helmet + BLADE + Tie + Belt",
-        "profile": "all_spells",
-        "world": 4,
-        "region": 0,
-        "number": 3,
-        "room": 13,
-        "page": 1,
-        "position": {
-          "x": 360,
-          "y": 176
-        },
-        "walk_in_view": true,
-        "entry": {
-          "25743": 179,
-          "1865": 14
-        },
-        "instructions": "Mega Helmet, Necktie, and Championship Belt stacked ($648F=$B3). Press Space for BLADE palette swap and test jump/crouch."
       }
     ],
     "arcade_hub": [
@@ -2634,6 +2607,28 @@
           "26631": 0
         },
         "instructions": "Only Where's Barba? is lit; the other 4 booths are dark / OUT OF ORDER."
+      },
+      {
+        "id": "hub-all-unlocked",
+        "name": "Barba's Arcade (all 5 unlocked)",
+        "profile": "start",
+        "world": 1,
+        "region": 0,
+        "number": 0,
+        "room": 28,
+        "page": 1,
+        "position": {
+          "x": 296,
+          "y": 176
+        },
+        "town": true,
+        "no_b5": true,
+        "frames": 160,
+        "entry": {
+          "26630": 255,
+          "26631": 3
+        },
+        "instructions": "All 5 booths unlocked and playable (none cleared yet). Walk to any booth and press Up to play."
       },
       {
         "id": "hub-all-clear",

@@ -163,6 +163,7 @@ emu.addMemoryCallback(function()
         emu.setState({['cpu.sp'] = 0xFD, ['cpu.pc'] = 0x9750})
     elseif pendingTest == 'prize_copy' then
         pendingTest = nil
+        SUBTILE_IGNORE_2007 = true
         write(0x00CA, 0x00)
         write(0x01FF, 0x92)
         write(0x01FE, 0x79)
@@ -317,6 +318,12 @@ emu.addEventCallback(function()
             end
             check(chrSum > 0, 'Barba CHR-RAM tiles loaded in $16C0 (sum=' .. chrSum .. ')')
             check(read(0x7FFB) == 1, string.format('Main Board Vertical-mirroring NT XOR active ($7FFB=%02X)', read(0x7FFB)))
+            local ntMem = emu.memType.nesNametableRam
+            local ntNonZero = 0
+            for off = 0x0040, 0x03BF do
+                if emu.read(off, ntMem) ~= 0x00 then ntNonZero = ntNonZero + 1 end
+            end
+            check(ntNonZero >= 32, string.format('Main Board nametable populated (%d non-zero tiles)', ntNonZero))
 
             savePng('wheel_barba_board.png')
         elseif frame == phaseStart + 125 then
@@ -445,6 +452,7 @@ emu.addEventCallback(function()
 
     elseif phase == 'test_prize_stream' then
         if frame - phaseStart >= 5 then
+            SUBTILE_IGNORE_2007 = false
             check(prizeStreamOk, string.format('Bonus Prize streaming ($C264 -> $C2D7) updated $CD=$%02X $D0/$D1=$%02X%02X R6=$%02X',
                 read(0x00CD), read(0x00D1), read(0x00D0), read(0x8030)))
             phase = 'test_start_select'

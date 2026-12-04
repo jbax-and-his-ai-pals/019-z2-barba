@@ -440,6 +440,7 @@ At F1 and F2, the clouds at Palace 6 and Great Palace drift left to right.
 | F4 | Before Dark Barba (world 5, room $36, entry 0) | gp; keys 0 | Defeat Dark Barba and watch the ending. As the curtain drops, look for the bright fireball with a flickering tail traveling down and right into Zelda, then disappearing as she turns to ash. |
 | F5 | Palace 6 boss and crystal approach (world 4, room $3A, entry 0) | p6boss; keys 0 | Walk right to Lava Link; win normally and approach the crystal statue. |
 | F6 | Valley of Death rock throwers (East Hyrule, world 0, room $02) | gp; keys 0 | Walk left toward the wall Lizalfos. Face it, jump and press Up+B while it leans out to throw. |
+| F7 | Great Palace Giant Bot approach (world 5, room $25, entry 0) | gp; keys 0 | Walk right from page 0 into page 1 to approach the Giant Bot. |
 
 ### bosses
 
@@ -462,8 +463,8 @@ itself (no door to walk through) with that boss's pre-boss loadout. Reload the k
 
 - **Overworld & Terrain (`play/cmd/zelda 2 - overworld & terrain.cmd`, `overworld`):** F1 Hidden Kasuto forest burn, F2 West Hyrule swamp submerge (`GEOMETRY` bit 2), F3 West Hyrule graveyard wisps, F4 East Hyrule grass encounter, F5 West Hyrule desert encounter, F6 outside North Castle, F7 West Hyrule forest encounter (Moblins and Deelers, all spells; check jar drops and lag while casting, and reload F7 rather than walking out).
 - **Towns & NPCs (`play/cmd/zelda 2 - towns & npcs.cmd`, `town_npcs`):** F1 Rauru entrance sign burn/rotation, F2 Rauru far-west street/door redraw, F3 Rauru Sage basement (`"WAIT."` + 5-box sequence), F4 North Castle Sleeping Zelda (`"OOPS..."`), F5 Rauru healing lady (`$17`) house-opener + heal.
-- **Progression & Gear (`play/cmd/zelda 2 - progression & gear.cmd`, `gear`):** F1 2 XP from `BREATH` level-up, F2 Waldo Hat auto-equip + `Select` Gear Bar toggle, F3 Hockey Mask + deeper DMC roar, F4 Mega Helmet + `BLADE` palette + Necktie + Championship Belt.
-- **Arcade Hub (`play/cmd/zelda 2 - arcade hub.cmd`, `arcade_hub`):** F1 Barba's Arcade fresh file (only *Where's Barba?* lit), F2 Barba's Arcade all 5 booths discovered & cleared (`" CLEAR!"` marquees). Press Start in either for the player card; Select flips to the Arcade spells view and back.
+- **Progression & Gear (`play/cmd/zelda 2 - progression & gear.cmd`, `gear`):** F1 2 XP from `BREATH` level-up, F2 Waldo Hat auto-equip + `Select` Gear Bar toggle.
+- **Arcade Hub (`play/cmd/zelda 2 - arcade hub.cmd`, `arcade_hub`):** F1 Barba's Arcade fresh file (only *Where's Barba?* lit), F2 Barba's Arcade all 5 booths unlocked & playable (none cleared yet), F3 Barba's Arcade all 5 booths discovered & cleared (`" CLEAR!"` marquees). Press Start in any slot for the player card; Select flips to the Arcade spells view and back.
 - **Arcade Unlock Rooms (`play/cmd/zelda 2 - arcade rooms.cmd`, `arcade_rooms`):** F1–F4 inside each village Mini-Arcade room (Ruto *Barba Kong*, Saria *Barba's Beef*, Mido *Barba's Hunt*, Nabooru *Wheel of Barba*); F5–F8 standing outside each open village street door before discovery.
 - **MMC3 Compat Launchers (`play/compat/cmd/`):** Includes `Test Barba Z2.cmd` alongside `Play/Test <Subgame>.cmd` for all 5 active MMC3 compatibility builds.
 

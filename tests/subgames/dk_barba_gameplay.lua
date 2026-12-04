@@ -192,6 +192,22 @@ emu.addEventCallback(function()
             check(sawBarbaSprite, 'Lil Barba sprite active in OAM[0..3]')
             check(sawZeldaSprite, 'Princess Zelda sprite active at top ($D5 + $D7/$DB)')
             check(sawFireballSprite, 'Fireball/Bomb hazard active in OAM ($80-$97)')
+            local ntMem = emu.memType.nesNametableRam
+            local hudTiles = 0
+            for off = 0x0000, 0x007F do
+                if emu.read(off, ntMem) ~= 0x00 then hudTiles = hudTiles + 1 end
+            end
+            check(hudTiles >= 6, string.format('25m top HUD nametable populated (%d non-zero tiles)', hudTiles))
+            local sprBase = (((emu.getState()['ppu.control'] or 0) & 0x08) ~= 0) and 0x1000 or 0x0000
+            local function chrOk(tid)
+                for b = 0, 15 do
+                    if emu.read(sprBase + tid * 16 + b, ppu) ~= 0 then return true end
+                end
+                return false
+            end
+            check(chrOk(read(0x0201)) and chrOk(0xD5),
+                string.format('25m Barba ($%02X) and Zelda ($D5) have non-blank CHR at $%04X',
+                    read(0x0201), sprBase))
             -- Trigger Flame/Breath Fury state ($A0=1, $9F=1, $96=$0A) and check R0 fury bank swap
             write(0x00A0, 1)
             write(0x009F, 1)

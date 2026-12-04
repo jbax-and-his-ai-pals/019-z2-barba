@@ -117,11 +117,21 @@ def skip_perf(scenario: Path, labels: dict, rom: Path) -> bool:
     return not labels or any(part in scenario.stem for part in ('subgame', 'portal', 'waldo', 'perf_watchdog'))
 
 
+def skip_subgame(scenario: Path, labels: dict, rom: Path) -> bool:
+    return scenario.resolve().parent != ROOT / 'tests' / 'subgames'
+
+
+def subgame_tile_globals(rom: Path, name: str) -> str:
+    return 'SUBTILE_NAME = ' + json.dumps(name) + '\n'
+
+
 WATCHERS = (
     Watcher('chr_watchdog', 'chr_watchdog.lua', 'chrwatch', 'CHRWATCH', skip_z2, chr_globals),
     Watcher('chr_census', 'chr_census.lua', 'chrcensus', 'CHRWATCH', skip_z2, census_globals),
     Watcher('own_watchdog', 'own_watchdog.lua', 'own', 'OWNWATCH', skip_own, own_globals, opt_in=True),
     Watcher('perf_watchdog', 'perf_watchdog.lua', 'perfwatch', 'PERF_WATCH', skip_perf, perf_globals),
+    Watcher('subgame_tile_watchdog', 'subgame_tile_watchdog.lua', 'subtile', 'SUBGAME_TILEWATCH',
+            skip_subgame, subgame_tile_globals),
 )
 
 

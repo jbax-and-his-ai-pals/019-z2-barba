@@ -141,14 +141,15 @@ emu.addEventCallback(function()
         if dt == 66 then
             local g = read(0x648F)
             check(g == 0x80, string.format('A on equipped HAT removes it (BARBA_GEAR=$%02X)', g))
-            write(0x648F, 0x90) -- simulate legacy save with bit 4 (TIE) set
+            write(0x648F, 0xB3) -- simulate legacy save with Mega Helmet + Tie + Belt set
             phase = 'legacy_tie_check'
             phaseStart = frame
         end
     elseif phase == 'legacy_tie_check' then
         local dt = frame - phaseStart
         if dt == 4 then
-            check(findGearOam(0x7B) == nil, 'Legacy BARBA_GEAR bit 4 does not draw Red Necktie ($7B)')
+            check(findGearOam(0x79) == nil and findGearOam(0x7B) == nil and findGearOam(0x7D) == nil,
+                'Legacy BARBA_GEAR=$B3 does not draw Mega Helmet ($79), Red Necktie ($7B), or Championship Belt ($7D)')
             write(0x0749, 14) -- legacy BLADE selection
             phase = 'cast_blade'
             phaseStart = frame

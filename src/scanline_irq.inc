@@ -1867,10 +1867,6 @@ FinishBossOam6:
     jsr DrawWaldoHat6
     lda $0728
     bne RunBossMeter4From6
-    lda BARBA_GEAR
-    and #$33
-    cmp #$02
-    bcs RunBossMeter4From6
 @chk_p6:
 .else
     lda $0728

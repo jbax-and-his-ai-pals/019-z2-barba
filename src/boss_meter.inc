@@ -3,7 +3,6 @@
 .segment "PALACE_ROAR"
 DrawBossMeter4:
 .ifdef WALDO_PORTAL
-    jsr DrawExtraGear4
     lda $0728
     bne @boss_check
     lda $0707

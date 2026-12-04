@@ -16,6 +16,7 @@ Timings are wall clock on the producer's machine (Mesen 2.1.1, headless). "Measu
 | One scenario | `python tools/emulator_test.py tests/<x>.lua` | The behavior that scenario scripts (combat, bosses, towns, doors, audio, IRQ splits) | median ~5 s, max ~35 s (measured) |
 | Full suite | `python tools/run_suite.py` | Regressions anywhere the ~127 scenarios reach | **~14 min** Mapper 176 (measured, #1244) |
 | CHR watchdog | runs inside every Z2 scenario (`CHRWATCH=0` disables) | HUD meter tiles/sprites/pixels differing from vanilla; unknown R3 banks; glyphs on town sprites | included above |
+| Subgame tile watchdog | runs inside every `tests/subgames/*.lua` (`SUBGAME_TILEWATCH=0` disables) | Mid-frame `$2007` writes during active rendering; blank active BG/SPR CHR tables | included above |
 | Vanilla sprite census | runs inside every Z2 scenario | A sprite drawn by unchanged Zelda II code showing art that differs from the original source bank (the "fix one tile, stomp another" class) | included above (watchdog + census added ~40% to suite time) |
 | Test packs | `python tools/create_test_pack.py --set <set> --force` (or `--force` for core) | Checkpoints that no longer generate or reload; many scenarios need them | ~8 s per set (measured, `world`), a few minutes for all 21 sets |
 | Harness-driven checks | `tools/busy_rooms.py`, `tools/perf_stress.py run`, `darunia_exit`/`town_smoke` with `--rom` on the World pack ROM | Lag and HUD jitter in crowded rooms; town-only regressions | ~10–15 min (est.) |

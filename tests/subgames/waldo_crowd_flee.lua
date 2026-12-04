@@ -58,6 +58,14 @@ emu.addEventCallback(function()
                 end
             end
         end
+        local ntMem = emu.memType.nesNametableRam
+        local ntNonZero = 0
+        for off = 0x0000, 0x03BF do
+            if emu.read(off, ntMem) ~= 0x00 then ntNonZero = ntNonZero + 1 end
+        end
+        if ntNonZero < 32 then
+            error(string.format('Waldo live nametable nearly blank (%d non-zero tiles)', ntNonZero))
+        end
     elseif checkedFlee then
         local sf = f - (startFrame + 240)
         local cx, cy = r(0x703), r(0x700)

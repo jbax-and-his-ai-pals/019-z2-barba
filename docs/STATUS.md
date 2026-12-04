@@ -1,5 +1,10 @@
 # Barba Edition status
 
+## 2026-12-04 — Archived cosmetic gear OAM drawing & stale `gear` checkpoints removed
+
+- Removed `DrawExtraGear4` (`waldo_portal.inc` / `boss_meter.inc`) and the `BARBA_GEAR` Bank 4 hop (`scanline_irq.inc`) so legacy/poked `BARBA_GEAR` bits no longer draw archived Mega Helmet (`$79`) or Championship Belt (`$7D`) OAM tiles over Barba's head/neck.
+- Retired stale `gear` F3 (`gear-hockey-mask`) and F4 (`gear-mega-stack`) checkpoints in `tools/checkpoint_sets.json` and `docs/TEST-PACK.md`; strengthened `tests/cosmetic_gear.lua` to verify `BARBA_GEAR=$B3` draws no `$79`/`$7B`/`$7D` sprites.
+
 ## 2026-12-04 — `test/hardening-integration` merged into main (b1253, compat b1254)
 
 - Merged with no conflicts on top of the Arcade-theme / feud work (b1252). Unit tests 153 OK. Mapper 176:
@@ -137,6 +142,8 @@ For the Barba 2.0 blueprint, MMC3 tradeoffs, and phased execution plan, see [ROA
 - **Antigravity Git integration broken (2026-11-27):** In the current version of Antigravity, git operations such as `git push`, branch creation, etc. are broken and hang.
 
 ## Changes since v1.05
+
+- **Subgame tile & CHR watchdog (`tests/subgame_tile_watchdog.lua`) + per-subgame tile/CHR checks:** Added a passive subgame tile/PPU watchdog wired into `tools/watchers.py` for all `tests/subgames/*.lua` runs (checks for mid-frame `$2007` writes during active rendering and non-blank active BG/SPR CHR pattern tables), plus targeted nametable & CHR-pixel assertions in `feud_barba_gameplay.lua`, `dk_barba_gameplay.lua`, `duck_barba_gameplay.lua`, `wheel_barba_gameplay.lua`, and `waldo_crowd_flee.lua`. Verified: `154` unit tests OK, and all 5 subgame scenarios + `subgame_tile_watchdog` **PASS** on both Mapper 176 (`feud-b94`, `dk-b38`, `duck-b47`, `wheel-b74`, `waldo-b76`) and MMC3 compat (`feud-compat-b95`, `dk-compat-b39`, `duck-compat-b48`, `wheel-compat-b75`, `waldo-compat-b75`).
 
 - **Barba's Beef (`feud`) Stage Close-Up floating wall tiles fixed (Build #1252 / `feud-b94` / `feud-compat-b95`):** `W_PAL_FIX_A307_WRAP` (`tools/feud_wram.py`) now clears `$05BD/$05BE/$05BF` (BG block queue) and `$47` (mid-block row cursor) on every `$A307` screen load so a 2-frame Face-Off Center Host block (`blk 96`/`97`) cannot drain onto Stage Close-Up rows 14–15 above Seat 2. Added unit test (`tests/unit/test_feud_art.py`) and Stage Close-Up brown-wall nametable purity check (`$2180..$21FF == $00` in `tests/subgames/feud_barba_gameplay.lua`). Verified: `112` unit tests OK, `feud_barba_gameplay.lua` PASS on both Mapper 176 and MMC3 compat, and `feud_standalone.lua` PASS on Mapper 176.
 
