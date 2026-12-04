@@ -1,5 +1,55 @@
 # Barba Edition status
 
+## 2026-12-04 - Ownership and performance planted-bug proofs
+
+All four existing checks caught their planted regression; no check fixes or game
+changes were needed. Plants were scratch-only and removed; each paired clean
+rerun passed. Evidence is local in `build/proofs/` and
+`build/HARDENING-proofs-REPORT.md` on `test/hardening-proofs`.
+
+- **Combo OAM:** restored `src/combo.inc` from `3a05baa^` (the pre-HUD-fix
+  `$FC` layout). Removed four bytes of dead `inc $04` operations, overwritten at
+  `@draw_counter`, to fit the now-full BANK6. `OWNWATCH=1 town_combo` reported
+  13 ownership failures, including `FAIL OAM address=$02FC slot=$02FC
+  writer=06:B411 other=00:97EB frame=1155 context=town`. Restored source, rebuilt:
+  scenario exit 0 and `RESULT PASS ownership watchdog` (zero failures).
+- **Native RAM:** redirected the sampled-roar-path `sta ROAR_TIMER` in
+  `BarbaUpdate` to ungranted `$07F0` (size-neutral scratch store). Watchdog:
+  `FAIL RAM address=$07F0 writer=00:AB30 owner=Barba other=05:B2FC frame=866
+  context=side value=$00`. Restored source, rebuilt: `town_combo` exit 0 and
+  ownership PASS, zero failures. The planted scenario itself exited 0; passive
+  reports, not emulator exit alone, establish this negative proof.
+- **Headroom before lag:** wrapped `CopyOamShadow6` with a scratch BANK6_PAD
+  `LDX #214 / NOP / DEX / BNE` loop (about 1,500 cycles). Existing baseline
+  comparison failed p99 and max in `busy/p5-two-magos`, `busy/p5-mago-statues`,
+  and `movement/p1-low-ceiling`: six FAIL lines, every room still `lag=0`.
+  Example: `FAIL movement/p1-low-ceiling@F2@3:0:3@normal: max 18616 -> 20116
+  (+1500, allowed 931) lag=0`. Restored source and rebuilt: same three-room
+  compare PASS. The tracked baseline and thresholds were not changed.
+- **Starvation versus flicker:** scratch Lua pinned one native Bot (type `$04`,
+  slot 0, `$1A/$20=1` sprite-enable state) in the Palace 2 crowded-floor room,
+  then hid overlapping DMA-shadow `$6500` sprite Y entries for exactly 180
+  frames. Watchdog: `FAIL room=3:0:20 frame=191 object=enemy0 identity=4
+  invisible=121 box=192,172,32,40`; observed maximum 180. After removing the
+  sprite-off poke and rebuilding, the same fixture PASSed (maximum 0). A
+  180-frame alternating hide/show control also PASSed (maximum 1).
+
+- **Additional clean controls:** all 20 Busy/Movement rooms passed the starvation
+  watcher (largest invisible run 60) and HUD probe. Old Kasuto, a busiest room,
+  reached 13 sprites/line and 194 overflow frames without starvation failure.
+  The headroom compare passed 19 rooms but found an unplanted Rauru max drift:
+  `28171 -> 29582 (+1411, allowed 1409) lag=0`, repeated identically twice.
+  Evidence: `build/proofs/normal-rooms.csv`, room `1:0:0`, age 236, and
+  `build/proofs/busy-perf-busy-rauru-peak.png`. No baseline/threshold relaxation.
+- **Unit validation:** 22 ownership/perf/registry tests PASS. Full discovery ran
+  153 tests: 152 PASS, one unrelated dashboard-fixture failure because ignored
+  `web/local_title_review_data.js` is absent in this isolated worktree.
+
+No gates advanced, merges or pushes. Full `run_suite.py` was not rerun: this
+brief requested only the four planted-bug proofs. The separately listed
+`perf_upward` slot-3 starvation and Arcade WRAM-writer findings remain outside
+this proof-only task.
+
 ## 2026-12-04 — `test/hardening-integration` merged into main (b1253, compat b1254)
 
 - Merged with no conflicts on top of the Arcade-theme / feud work (b1252). Unit tests 153 OK. Mapper 176:
