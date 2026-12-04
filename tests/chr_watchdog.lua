@@ -115,10 +115,13 @@ do
     local glyphHits={}
     local function townGlyphCensus()
         if r3Bank~=182 then return end
+        -- ComboOamFirst6 (b1244) moves visible banner letters into free slots from $68 up so the
+        -- banner sorts ahead of the clouds; accept those only while a banner is up (COMBO_TIER $646E).
+        local comboMoved=rd(0x646E)~=0
         for o=0,252,4 do
             local y=rd(0x200+o)
             local t=rd(0x201+o)
-            local g=not glyphSlot[o] and y<0xEF and glyphTile[t]
+            local g=not glyphSlot[o] and not (comboMoved and o>=0x68) and y<0xEF and glyphTile[t]
             if g and t&1==0 and t>=0x80 and not glyphR4[r4Bank] then g=nil end
             if g and not glyphHits[g] then
                 glyphHits[g]=true

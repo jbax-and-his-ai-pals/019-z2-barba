@@ -88,6 +88,20 @@
       "code": 35,
       "min_hp": 1,
       "reason": "Defeated Dark Barba retains slot 0/code $23 with HP=$C2=0 while $050D=$FF and victory phase $63>=4 runs; tests/dark_link.lua explicitly verifies these native death/victory states. A zero-HP tombstone is not an active on-screen enemy; live Dark Barba remains checked."
+    },
+    {
+      "worlds": [
+        0
+      ],
+      "code": 33,
+      "reason": "Dumb Moblin Generator (prg1 routine table $94CF -> $992F) is a sprite-less spawner with HP 0; the Moblins it creates are separate slots and stay checked. Seen in West Hyrule room 0:0:39 (pack tour, 2026-12-03)."
+    },
+    {
+      "worlds": [
+        0
+      ],
+      "code": 6,
+      "reason": "Moa (prg1 routine table $9499 -> bank7 $DACF) is drawn only once Link holds the Cross; before that it is invisible by design. Seen in 0:2:24 (pack tour, 2026-12-03). A Cross-aware rule would be narrower; this exempts Moa in world 0 entirely."
     }
   ],
   "lag_allowances": {
