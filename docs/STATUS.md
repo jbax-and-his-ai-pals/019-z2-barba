@@ -23,13 +23,19 @@
   (`town`, `link_boss` = known map gaps; `arcade_smoke` census below); MMC3 = the pre-fix by-design FAIL list.
   `--boss-meter vanilla` and `--native-audio` builds were already broken before this change (PALACE_ROAR overflow,
   `ROAR_RATE`), unchanged.
-- **Frame diff vs b1246: 61 of 169 checkpoints changed, 21 desynced** (was 0). Isolation: BARREL-only and
-  everything-but-the-hook ROMs diff 0; the hook with its guard disabled still drifts. So the cause is the guard's
-  extra cycles (+16 per tile), which shift in-frame timing while each checkpoint recipe replays from power-on (player
-  and fireball positions, enemy RNG). Room transitions in `palace`/`town` land on the same frames as before. Needs the
-  producer's review before accepting the new baseline.
-- **Open:** `arcade_smoke` CHR census now samples two off-screen sprites (x=255, OAM `$C8/$D0`, CHR 795/775) on the
-  black frame leaving the Arcade (frame 3284); the run is ~6 frames later than before. Not yet triaged.
+- **Frame diff vs b1246: 61 of 169 checkpoints changed, 21 desynced** (was 0). Isolation over items, movement,
+  busy, arcade_hub and endgame: a BARREL-only ROM and an everything-but-the-hook ROM diff 0. The hook with its guard
+  set to store everything (vanilla writes kept) matches the head ROM exactly on all 11 changed checkpoints. So the
+  dropped stores change nothing visible here; the drift comes from the hook's extra cycles (+16 per tile on the fast
+  path, a far call every 16 columns). Barba's RNG advances once per NMI (`NmiRng6`), so shifting game logic against
+  NMI changes RNG-driven objects. The no-desync diffs are an Arcade NPC's animation position and small particles in
+  the Great Palace rooms. The desyncs are positions after the recipe replays from power-on. Room transitions in
+  `palace`/`town` land on the same frames as before. Fast-path vs far-call share not separated. The producer must
+  review before accepting the new baseline.
+- **`arcade_smoke` CHR census FAIL (pre-existing, exposed by timing):** an Arcade sprite parked at x=255 (OAM `$C8`
+  Y `$B0` tile `$C0/$C1` attr 2; `$D0` likewise) is drawn while rendering is on. A 1 px column shows at the right edge.
+  On the exit frame (3284) the CHR bank switches before OAM clears, so the census sees that column in bank 795/775.
+  The no-hook ROM passes only because its run reaches the exit at a different moment. Fix: hide with Y `$F0+`, not X `$FF`.
 
 ## 2026-12-03 — Hardening integration and rerun (b260 = b1246 code, compat b261)
 
