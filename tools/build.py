@@ -362,6 +362,16 @@ def build(source_path: Path, output: Path, title_roar_wav: Path | None = ROOT/'a
     overlay.prg(7, 0xDD18, b'\x20' + labels['FarCall0'].to_bytes(2, 'little')
                 + labels['BarbaBossShadow'].to_bytes(2, 'little') + b'\xea',
                 bytes.fromhex('8e 53 07 20 02 ec'), 'Boss-defeat 48px Barba shadow')
+    # Room tile writer $DEE7: keep the vanilla area buffer ($6000-$633F) out of Barba
+    # WRAM. C = ($0F + (Y >= $D0)) >= $63 marks a store that may reach $6340 (bases are
+    # always screen-aligned); it and the 16-column screen step go to RoomTile3.
+    # The fast path's BNE reuses the vanilla RTS at $DEE6.
+    overlay.prg(7, 0xDEE7,
+                bytes.fromhex('48 c0 d0 a5 0f 69 9d 68 b0 08 91 0e c8 98 29 0f d0 ed 20')
+                + labels['FarCall0'].to_bytes(2, 'little')
+                + labels['RoomTileHop0'].to_bytes(2, 'little') + b'\x60',
+                bytes.fromhex('91 0e c8 98 29 0f d0 11 a5 0e 18 69 d0 85 0e 90 02 e6 0f ad 30 07 29 f0'),
+                'Room tile buffer overflow guard ($DEE7)')
     hook(5, 0x9BB1, 'DarkBarbaTriforcePose', 0x4C, 'a9 0b 85 80 e6 af 4c 11 ef', 6)
     if title_roar_wav:
         hook(5, 0x9BAC, 'DarkBarbaVictory', 0x4C, 'ac 12 05')

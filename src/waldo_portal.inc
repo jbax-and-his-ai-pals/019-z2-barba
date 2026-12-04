@@ -3077,21 +3077,28 @@ BarbaWaldoRestore8:
     sta $03
     ldx #$07
     ldy #$00
-@rest_page:
-    lda ($00),y
+    ; Unnamed loop labels keep the @-scope intact around the named store labels,
+    ; which tools/ownership_map.json uses to exempt this snapshot restore (the
+    ; watchdog's writer PC is the instruction after the store).
+:   lda ($00),y
+RestRamStore8:
     sta ($02),y
+RestRamStoreEnd8:
     iny
-    bne @rest_page
+RestRamAfter8:
+    bne :-
     inc $01
     inc $03
     dex
-    bne @rest_page
+    bne :-
     ldx #$00
-@rest_zp:
-    lda $6000,x
+:   lda $6000,x
+RestZpStore8:
     sta $00,x
+RestZpStoreEnd8:
     inx
-    bne @rest_zp
+RestZpAfter8:
+    bne :-
 
     ldx $7020
     txs

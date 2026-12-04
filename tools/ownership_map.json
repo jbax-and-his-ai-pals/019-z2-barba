@@ -1081,31 +1081,31 @@
       "why": "Guarded native two-column offscreen clip writes only sprite Y hide values; clipping an actor is not claiming its slot (MEMORY-MAP fixed-bank rewrites)"
     },
     {
-      "start": "B49D",
-      "end": "B49E",
       "bank": 8,
       "kind": "ram",
       "address_start": "0000",
       "address_end": "07FF",
-      "why": "Seven-page internal-RAM snapshot restore at src/waldo_portal.inc:3082"
+      "why": "Seven-page internal-RAM snapshot restore at src/waldo_portal.inc:3082",
+      "label": "RestRamStoreEnd8",
+      "end_label": "RestRamAfter8"
     },
     {
-      "start": "B49D",
-      "end": "B49E",
       "bank": 8,
       "kind": "oam",
       "address_start": "0000",
       "address_end": "07FF",
-      "why": "Bulk native shadow-OAM snapshot restore is copy, not ownership; src/waldo_portal.inc:3082"
+      "why": "Bulk native shadow-OAM snapshot restore is copy, not ownership; src/waldo_portal.inc:3082",
+      "label": "RestRamStoreEnd8",
+      "end_label": "RestRamAfter8"
     },
     {
-      "start": "B4AE",
-      "end": "B4AF",
       "bank": 8,
       "kind": "ram",
       "address_start": "0000",
       "address_end": "07FF",
-      "why": "Zero-page snapshot restore, src/waldo_portal.inc:3092"
+      "why": "Zero-page snapshot restore, src/waldo_portal.inc:3092",
+      "label": "RestZpStoreEnd8",
+      "end_label": "RestZpAfter8"
     }
   ],
   "oam": {

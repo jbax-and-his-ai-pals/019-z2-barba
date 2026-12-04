@@ -1,5 +1,36 @@
 # Barba Edition status
 
+## 2026-12-03 — Hardening findings 1 and 2 fixed (b265, compat b266)
+
+- **BARREL splash vs HUD (finding 1):** the lava splash no longer draws its inner droplets on OAM `$02F8/$02FC`
+  (the side-view magic/life meter slots), and `BurstHide8` no longer hides them. The HUD always won those slots,
+  so the splash looks the same: crown `$F0/$F4` plus outer droplets `$D0/$D4`. Ownership watchdog: `barrel_lava`
+  and `perf_barrel_chase` PASS.
+- **Room buffer overflow (finding 2):** the vanilla tile writer `$DEE7` is rewritten in place. A store that may reach
+  `$6340+` goes through `FarCall0` → `RoomTileHop0` (bank 0) → `RoomTile3` (bank 3, `src/room_guard.inc`), which
+  drops it; so does the 16-column screen step. Probes showed two vanilla paths: a fifth-screen column (Arcade room,
+  `$6370/$6380/$6381` = Arcade sign state) and rows past the bottom of the fourth screen (Great Palace room `$36`,
+  `$6340-$6342` smoke state). Bases are always `$6000/$60D0/$61A0/$6270/$6340`, so the inline pre-check
+  (`$0F + (Y >= $D0) >= $63`) is exact. At most 10 slow-path calls per room load. Bank 0 room came from deleting the dead
+  `BarbaMuzzleScreen` thunk and moving `VolleySpeed`/`VolleyUpSpeed` to `BANK0_TAIL`/`BANK0_SPELL`; bank 0 is
+  now full. Ownership watchdog: `dark_wyrmling`, `arcade_signs` PASS; `arcade_smoke` keeps only finding 4.
+  `$DF4A`/`$DF56` (the other vanilla tile stores) were not seen overflowing and stay unguarded. The `$6401` write in
+  `roar_gameplay` is a test artefact (crystal routine called from the title with `($D6)` uninitialized).
+- **Watchdog fix:** `ownership_map.json` exempted the portal RAM-snapshot restore by fixed bank-8 PCs
+  (`$B49D/$B4AE`). Shrinking the splash moved that code, so the map now uses labels (`RestRamStoreEnd8`..)
+  and skips writers a ROM doesn't assemble (no portal bank in the MMC3 build).
+- **Results:** unit tests 152 OK. Targeted 23 scenarios with `OWNWATCH=1`: Mapper 176 20 PASS / 3 FAIL
+  (`town`, `link_boss` = known map gaps; `arcade_smoke` census below); MMC3 = the pre-fix by-design FAIL list.
+  `--boss-meter vanilla` and `--native-audio` builds were already broken before this change (PALACE_ROAR overflow,
+  `ROAR_RATE`), unchanged.
+- **Frame diff vs b1246: 61 of 169 checkpoints changed, 21 desynced** (was 0). Isolation: BARREL-only and
+  everything-but-the-hook ROMs diff 0; the hook with its guard disabled still drifts. So the cause is the guard's
+  extra cycles (+16 per tile), which shift in-frame timing while each checkpoint recipe replays from power-on (player
+  and fireball positions, enemy RNG). Room transitions in `palace`/`town` land on the same frames as before. Needs the
+  producer's review before accepting the new baseline.
+- **Open:** `arcade_smoke` CHR census now samples two off-screen sprites (x=255, OAM `$C8/$D0`, CHR 795/775) on the
+  black frame leaving the Arcade (frame 3284); the run is ~6 frames later than before. Not yet triaged.
+
 ## 2026-12-03 — Hardening integration and rerun (b260 = b1246 code, compat b261)
 
 - `test/hardening-integration` merges `own`, `framediff`, `coverage` and `perf` onto main `1fa6456`; the perf

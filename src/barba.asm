@@ -335,6 +335,7 @@ RoarPitch:
 .include "scales.inc"
 .include "splat.inc"
 .include "farcall.inc"
+.include "room_guard.inc"
 .include "ra_telemetry.inc"
 .include "scanline_irq.inc"
 .include "cave_light.inc"

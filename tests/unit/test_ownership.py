@@ -17,7 +17,9 @@ class OwnershipTests(unittest.TestCase):
         self.labels = {'CopyNormalOamShadow6': 0xAC00, 'HeadColumnFirst6': 0xAD00,
                        'CopyBossOamShadow6': 0xB000, 'BossRebRemap6': 0xB100,
                        'TownBurning': 0xBAE0, 'TownAsh': 0xBB40,
-                       'DarkBarbaTriforcePose': 0xBF70, 'HiddenJarHit': 0xBF90}
+                       'DarkBarbaTriforcePose': 0xBF70, 'HiddenJarHit': 0xBF90,
+                       'RestRamStoreEnd8': 0xB438, 'RestRamAfter8': 0xB439,
+                       'RestZpStoreEnd8': 0xB449, 'RestZpAfter8': 0xB44A}
 
     def test_meter_slots_never_granted_in_side_contexts(self):
         policy = ownership.compile_map(self.data, self.labels)

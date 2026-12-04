@@ -58,6 +58,8 @@ def compile_map(data: dict, labels: dict) -> dict:
                     oam[context][addr] = True
     ignored = []
     for item in data['ignored_writers'] + data['vanilla_writers']:
+        if any(key in item and item[key] not in labels for key in ('label', 'end_label')):
+            continue  # writer not assembled in this ROM (e.g. no portal bank in the MMC3 build)
         lo = labels[item['label']] if 'label' in item else int(item['start'], 16)
         hi = labels[item['end_label']] if 'end_label' in item else int(item['end'], 16)
         ignored.append(dict(lo=lo, hi=hi, bank=item['bank'], kind=item.get('kind', 'ram'),
