@@ -19,7 +19,7 @@ local function active()return frame>=START and frame<STOP end
 local stats={}
 for _,p in ipairs(phases)do
     stats[p]={frames=0,lag=0,maxNmi=0,sumNmi=0,nmis=0,maxProj=0,sumProj=0,maxExtra=0,sumExtra=0,
-        maxColl=0,maxBlocks=0,sumBlocks=0,maxLine=0,overFrames=0,overLines=0,overBudget=0}
+        maxColl=0,maxBlocks=0,sumBlocks=0,maxLine=0,overFrames=0,overLines=0,overBudget=0,overrun=0}
 end
 local cur={nmis=0,nmi=0,proj=0,extra=0,coll=0,native=0,blocks=0}
 local function cycles()return emu.getState()['cpu.cycleCount']end
@@ -49,6 +49,7 @@ emu.addMemoryCallback(function()
  for i=0,5 do
   w(0xB6+i,1);w(0xA1+i,0x04);w(0xA8+i,0);w(0xAF+i,0);w(0xC2+i,127);w(0x40E+i,0)
   w(0x4E+i,144+i*16);w(0x3C+i,0);w(0x2A+i,176);w(0x71+i,0)
+  w(0x1A+i,1) -- on-page, as vanilla spawn sets it ($D693); page 0 is never drawn or hit
  end
 end,emu.callbackType.exec,0xD4FE)
 -- Set air/attack inputs after native movement, before the real scheduler.
@@ -139,6 +140,8 @@ emu.addEventCallback(function()
         local mx,over=scanlines()
         p.frames=p.frames+1
         if cur.nmis==0 then p.lag=p.lag+1 end
+        -- An NMI that spills past the budget (or into the next frame) is a lag frame even though an NMI started.
+        if cur.nmis==0 or cur.nmi>29700 then p.overrun=p.overrun+1 end
         p.nmis=p.nmis+cur.nmis
         p.maxNmi=math.max(p.maxNmi,cur.nmi);p.sumNmi=p.sumNmi+cur.nmi
         if cur.nmi>27000 then p.overBudget=p.overBudget+1 end
@@ -160,9 +163,13 @@ emu.addEventCallback(function()
                 name,p.frames,p.lag,p.sumNmi//n,p.maxNmi,p.overBudget,p.sumProj//n,p.maxProj,
                 p.sumExtra//n,p.maxExtra,p.maxColl,p.sumBlocks//n,p.maxBlocks,p.maxLine,p.overFrames,p.overLines))
         end
-        local ok=stats.upward.lag==0 and stats.upward.maxNmi<29700 and sixEnemyFrames>=1198
+        -- Six on-screen Bots + volleys is an extreme stress case. Producer bar (2026-12-04): lag is acceptable,
+        -- so nmiMax is information; fail only if overrun frames grow (baseline 3/900 at b1255, one every 384 frames).
+        local MAX_OVERRUN=4
+        local ok=stats.upward.overrun<=MAX_OVERRUN and sixEnemyFrames>=1198
             and (not L.BarbaSetThrusts or upwardShots>=25)
         report:write('upwardShots='..upwardShots..' sixEnemyFrames='..sixEnemyFrames..'\n')
+        report:write('overrunFrames idle='..stats.idle.overrun..' upward='..stats.upward.overrun..' (limit '..MAX_OVERRUN..')\n')
         report:write('RESULT '..(ok and 'PASS' or 'FAIL')..'\n')
         report:close();csv:close();stopScenario(ok and 0 or 1)
     end
