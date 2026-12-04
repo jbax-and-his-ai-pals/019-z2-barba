@@ -1,5 +1,13 @@
 # Barba Edition status
 
+## 2026-12-03 — Build-to-build frame diff (test hardening)
+
+- Added deterministic 161-checkpoint / 1,288-frame-pair screenshot comparisons, changed-only HTML sheets, per-frame position/room desync cutoff, optional player mask, and exact-pair reviewed-change records. `FRAMEDIFF=0` disables it; `run_suite.py --framediff-base <rom>` is opt-in and informational. See [Build-to-build frame diff](TEST-PACK.md#build-to-build-frame-diff).
+- Same-ROM proof: zero changes/desyncs, 522.321 s including pack creation. Rebuilt `3a05baa` play/build baseline: 20 checkpoints / 160 pairs clean. A synthetic CHR bank-8 `$8A/$8C` overwrite changed only eight Candle pickup captures among all 1,288 pairs. Focused native blue-jar/Candle probes confirm every changed pixel stays inside the target OAM sprite rectangle.
+- Validation: 119 Python tests pass; full Mapper 176 suite is 120 PASS / 6 FAIL (five existing parameterized driver/setup failures, plus known `p2-decoy-hat` one-lag-frame finding). No new CHR watchdog/census failures. Five-scenario timing: disabled 20.593 s, enabled with Core comparison 50.258 s (+144.1%); opt-in, no default-suite capture overhead.
+- Local proof sheets: `build/framediff-self/`, `build/framediff-planted/`, `build/framediff-jar/`; full details: `build/HARDENING-framediff-REPORT.md`. No source/gameplay changes or gate advances.
+
+
 The v1.05 tag marks the earlier MMC1 release. The development build uses
 NES 2.0 Mapper 176 (FK23C), 512 KiB PRG, 512 KiB CHR, and 32 KiB banked WRAM.
 It combines Barba Edition with the experimental *Where's Barba?* crossover

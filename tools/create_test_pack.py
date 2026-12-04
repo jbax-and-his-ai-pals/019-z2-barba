@@ -61,7 +61,7 @@ ENCOUNTER_OW_COORDS = {
 }
 
 
-def checkpoint_writes(scene: dict) -> tuple[dict,dict]:
+def checkpoint_writes(scene: dict, rom_path: Path | None=None) -> tuple[dict,dict]:
     p=RECIPES['profiles'][scene['profile']]
     expected={0x777+i:level for i,level in enumerate(p['levels'])}
     expected.update({0x783:p['magic'],0x784:p['hearts'],0x793:scene.get('keys',0),
@@ -79,7 +79,7 @@ def checkpoint_writes(scene: dict) -> tuple[dict,dict]:
     expected.update({0x78D+i:int(i<p['placed']) for i in range(6)})
     expected.update({a:int(p['flags'].get(str(a),0)) for a in range(0x798,0x79E)})
     # Native XP tables: level 8 is terminal, never read a ninth entry.
-    rom=(ROOT/'build/barba.nes').read_bytes()[16:]
+    rom=(rom_path or ROOT/'build/barba.nes').read_bytes()[16:]
     target=min([rom[0x1658+s*8+l]*256+rom[0x1670+s*8+l]
                 for s,l in enumerate(p['levels']) if l<8] or [65535])
     expected.update({0x770:target//256,0x771:target%256,0x775:0,0x776:0})
@@ -117,11 +117,11 @@ def lua_value(value) -> str:
     return json.dumps(value)
 
 
-def scene_prefix(set_name: str) -> str:
+def scene_prefix(set_name: str, rom_path: Path | None=None) -> str:
     if set_name in ('core','edges'):return ''
     scenes=[]
     for scene in RECIPES['sets'][set_name]:
-        writes,expected=checkpoint_writes(scene)
+        writes,expected=checkpoint_writes(scene,rom_path)
         scenes.append({**scene,'writes':writes,'expected':expected})
     return 'PACK_SCENES='+lua_value(scenes)+'\nPACK_IDS='+lua_value([s['id'] for s in scenes])+'\n'
 
@@ -161,7 +161,7 @@ def create(force: bool=False, set_name: str='core', rom_path: Path | None=None) 
     shutil.copyfile(rom,pack_rom)
     # The generated runner is local and ignored; the reusable scenario contains no game data.
     scenario=ROOT/'build/generate-test-states.lua'
-    prefix='PACK_DIR='+json.dumps(folder.as_posix())+'\n'+scene_prefix(set_name)
+    prefix='PACK_DIR='+json.dumps(folder.as_posix())+'\n'+scene_prefix(set_name,rom)
     if set_name=='edges':
         core=create(set_name='core',rom_path=rom_path)
         prefix+='SOURCE_STATE='+json.dumps((Path(core['folder'])/'combat.mss').as_posix())+'\n'

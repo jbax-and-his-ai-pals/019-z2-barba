@@ -633,3 +633,61 @@ frames and (new sets) controller response; they do not prove artistic correctnes
 **Visual sign-off is blocked in this run:** the image tool refused the worktree paths,
 and no computer-control node was connected. PNGs require producer inspection; no
 claim is made that the screenshots were viewed. Local details: build/CHECKPOINTS-REPORT.md.
+
+
+## Build-to-build frame diff
+
+Opt-in and informational: never changes the suite grade or advances gates.
+Missing packs are generated and validated automatically.
+
+~~~text
+python tools/frame_diff.py --base play/barba-b260.nes --head build/barba.nes
+python tools/frame_diff.py --base build/base.nes --sets core items --out build/framediff-quick
+python tools/run_suite.py --framediff-base build/base.nes --framediff-sets core,items
+~~~
+
+Default: all 22 sets, 161 checkpoints. Quick mode: Core + Items (20 checkpoints).
+Each ROM runs separately: 420 frames/checkpoint with a fixed, zero-randomness
+input recipe (walk right, idle, turn left, fire taps every 24 frames, jump every 90).
+Eight captures: 30, 60, 120, 180, 240, 300, 360, 420. Nothing masked by default.
+Raw RGB, PNG and per-frame RAM traces are retained (about 500 MB for a full pair).
+No Pillow dependency; comparison and highlight PNG generation use the stdlib.
+
+**Save states:** never assume cross-ROM MSS compatibility. Each ROM gets packs
+keyed by its own SHA-256 and recipe hash, validated by reloading on that ROM.
+Identical ROMs share validated states but are still emulated twice. Different ROMs
+regenerate independently; no cross-ROM mapper state is loaded. The pack generator
+reads each ROM's own XP tables. Historical ROMs incompatible with current recipes
+produce a tool error, not a clean comparison. Captures retry once on failure.
+
+**Reading:** open build/framediff/index.html locally: only unreviewed changed
+captures appear, grouped by checkpoint, base | head | magenta diff highlight.
+summary.json counts checkpoints, compared frames, changed captures and desynced
+checkpoints and records the first differing *captured* frame. Every emulated frame
+compares world/region/room and player position ($0707/$0706/$0561, $4D/$3B/$29,
+$73/$74 and screen X $CC). At the first mismatch report "desync at frame N" and
+exclude that capture and all later samples. A desync before a changed sample may
+have no first differing captured frame. Both runs finish playing the checkpoint;
+only comparison stops. The sheet flags leads, not their cause.
+
+Optional --mask-player excludes a 48x72 RAM-screen-X/Y box on each side, intended
+for side-view player-art edits (not overworld art); it never hides position desyncs.
+
+**Expected changes:** after reviewing the sheet, explicitly record the decision:
+
+~~~text
+python tools/frame_diff.py --accept build/framediff/summary.json --why "Reviewed player animation update"
+~~~
+
+Local accepted.json stores the reason and exact content signatures, scoped to
+ordered base/head SHA-256, tool/capture hashes, recipes and mask. Rerun into the same
+output folder to hide accepted frames, retaining raw/reviewed counts in JSON.
+A changed ROM or new frame content is not silenced. The suite never accepts changes.
+Preserve accepted.json elsewhere if desired; never commit screenshots/game pixels.
+
+report.txt uses INFO / FAIL pixel / RESULT PASS or RESULT REVIEW. FAIL is an
+unreviewed visual lead, never a suite failure. It stays inside the output subfolder,
+not among root reports graded by run_suite. The capture Lua is excluded from suite
+scenario discovery. FRAMEDIFF=0 disables even an explicitly requested post-suite run.
+Normal suites incur no capture overhead. Two gameplay runs per checkpoint cost much
+more than a passive watchdog, so this check stays opt-in; use --sets for iteration.
