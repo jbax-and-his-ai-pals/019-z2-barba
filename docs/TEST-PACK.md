@@ -1,5 +1,70 @@
 # Instant playtesting checkpoints
 
+## Passive watcher registry and ownership pilot (2026-12-03)
+
+`tools/watchers.py` is the registry for passive Lua checks. Each entry declares its
+helper, report suffix, disable environment variable, skip predicate and Lua-global
+builder. The runner writes `build/<scenario>-watchers.json` listing reports actually
+enabled for that invocation. The suite grades every registered report and rejects
+a missing/stale report or anything other than exactly one RESULT line. Helpers
+are excluded from scenario discovery automatically. Add a registry entry and a Lua
+helper to add a new passive check; no runner/suite special case is necessary.
+Existing CHR globals, skips and report names are unchanged; `CHRWATCH=0` still
+disables both CHR watchdog and census (not ownership).
+
+The OAM/RAM ownership pilot is **opt-in**: set `OWNWATCH=1` when invoking
+`python tools/run_suite.py` or `python tools/emulator_test.py tests/town_combo.lua`.
+Unset it, or set `OWNWATCH=0`, to disable it. Watching every CPU store is more
+expensive than the ~15% default-on budget; the measured five-scenario comparison
+is in `build/HARDENING-own-REPORT.md`. The five-scenario pilot cost 17.75 s off
+versus 30.16 s on (+69.9%); this is why it is not a default-on check.
+`--timeout 90` on the suite is an explicit allowance for instrumented/contended
+runs; ordinary timeouts are unchanged and timeout exits are retried once. It is never sampled: enabled means every
+watched write, including the final partial reporting interval.
+
+`tests/own_watchdog.lua` classifies store writers by comparing the same preceding
+three PRG bytes as the CHR census, against the user's unmodified `roms/z2.nes`.
+The fixed bank's PRG $3C000 maps back to original bank 7. Opcode callbacks supply
+the post-store PC without serializing the complete emulator state for each write.
+Reports retain physical 16-KiB bank:post-store-PC identifiers (not logical bank
+variables). OAM checks operate on four-byte slots in $0200 and $6500, not just tile
+bytes, and fail when opposite owners write the same ungranted slot in one frame.
+RAM checks cover $0000-$07FF and $6000-$7FFF, excluding stack and declared shared
+zero-page scratch. A Barba store outside its allocations/native-state grants,
+or a vanilla store into a Barba allocation, fails. Native initialization, OAM
+clear, shadow-copy and clipping exceptions are scoped by writer PC/bank in policy.
+
+Read `build/<scenario>-own.txt`: FAIL includes address/slot, current writer,
+other writer (or declared allocation for RAM), frame and context. First failures
+save `<scenario>-own-N.png` evidence. INFO OAM lines enumerate every observed
+(context, slot, owner); RESULT summarizes this check alone. All six contexts have
+separate grants: title, overworld, side, town, Arcade, boss. Town/Arcade use world
+$0707, area $0561 and indoor/outdoor flag $056B; active Souls boss phase
+distinguishes boss composition.
+Scenario-driven Lua pokes are setup, not executed game stores. Executed RAM
+helpers are classified as Barba. Guest PRG banks 16+ and WRAM banks 1 (snapshot),
+2/3 (guests) are explicitly outside the live-Z2 policy; skipped writes are counted.
+Native NPC flame overlays and the Triforce pose use writer-scoped OAM delegates,
+not broad permission to overwrite other sprites.
+
+### Reviewing an ownership-map gap or exception
+
+`tools/ownership_map.json` is the machine-readable policy/source of truth.
+Every allocation, native-state grant and writer exception carries a reason and
+source reference. Do not auto-accept a FAIL. Locate its bank/PC in the build labels
+and source (or immutable disassembly); distinguish an intentional game-state
+update/reset/copy from a true ownership collision. Add only the exact justified
+address/range (and a reason), or a bank/PC-scoped routine exception. Never grant
+$02F8/$02FC in side view: those remain the HUD's magic/life fill slots. Report real
+collisions for the producer instead of changing game code or widening the map.
+
+`python tools/ownership.py --dir build/suite-176` summarizes observed OAM slots.
+`--update` refreshes the informational `observed` section only; it cannot create
+permissions. Review grants separately, then rerun affected scenarios and the full
+suite with `OWNWATCH=1`. ROM-free tests cover registry switches/skips, generic
+loading, missing-report grading, policy invariants and serialization.
+
+
 ## Experimental Waldo portal
 
 Build the combined ROM with `python tools/build.py` using the US dump at
