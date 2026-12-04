@@ -1,5 +1,7 @@
 # Barba Edition status
 
+- **2026-12-03 — Performance test hardening:** added tracked busy/movement NMI distributions and headroom comparisons, a switchable passive 120-frame starvation watchdog, and an opt-in room-local RAM stress injector. Commands, initial baseline, intentional invisible-actor data and limitations are in [PERF-LOG.md](PERF-LOG.md#2026-12-03-persistent-headroom-and-starvation-regression-checks). No gameplay source changes or gate advances. Validation findings are retained in `build/HARDENING-perf-REPORT.md`; stress capacity is not a claim of normal-play reachability.
+
 The v1.05 tag marks the earlier MMC1 release. The development build uses
 NES 2.0 Mapper 176 (FK23C), 512 KiB PRG, 512 KiB CHR, and 32 KiB banked WRAM.
 It combines Barba Edition with the experimental *Where's Barba?* crossover

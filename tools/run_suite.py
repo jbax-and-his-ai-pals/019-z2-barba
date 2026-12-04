@@ -16,6 +16,7 @@ from __future__ import annotations
 import argparse
 import json
 import shutil
+import subprocess
 import sys
 import time
 from pathlib import Path
@@ -24,7 +25,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools'))
 import emulator_test  # noqa: E402
 
-HELPERS = {'newgame', 'checkpoint_features', 'boss_fight', 'chr_watchdog', 'chr_census', 'pack_tour'}
+HELPERS = {'newgame', 'checkpoint_features', 'boss_fight', 'chr_watchdog', 'chr_census', 'pack_tour', 'perf_watchdog', 'busy_inject', 'perf_stress'}
 NOT_REPORTS = ('-error.txt', '-mesen.log')
 
 
@@ -84,14 +85,18 @@ def main() -> int:
     results = []
     t0 = time.time()
     for i, path in enumerate(scenarios, 1):
-        if args.skip_packs and uses_pack(path):
+        if args.skip_packs and (uses_pack(path) or path.stem == 'busy_rooms'):
             results.append({'name': path.stem, 'status': 'SKIP', 'detail': 'needs test pack'})
             print(f'[{i}/{len(scenarios)}] {path.stem}: SKIP (needs test pack)', flush=True)
             continue
         since = time.time()  # no grace window: it would pick up the previous scenario's report
         start = time.time()
         try:
-            code = emulator_test.run(path, args.rom)
+            if path.stem == 'busy_rooms':
+                code = subprocess.run([sys.executable, str(ROOT/'tools/busy_rooms.py'),
+                                       '--sets', 'busy,movement', '--perf', '--rom', str(args.rom)], cwd=ROOT).returncode
+            else:
+                code = emulator_test.run(path, args.rom)
         except Exception as exc:  # timeout or launcher failure
             code = -1
             (ROOT / 'build' / f'{path.stem}-error.txt').write_text(f'runner: {exc!r}')

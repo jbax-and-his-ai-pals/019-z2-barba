@@ -48,6 +48,24 @@ def chr_watchdog_enabled(scenario: Path, labels: dict) -> bool:
     return not any(part in scenario.stem for part in CHR_WATCHDOG_SKIP)
 
 
+def perf_exception_lua(exceptions: list[dict]) -> str:
+    """Serialize narrow intentional visibility rules; no game data or ROM needed."""
+    rules = []
+    for entry in exceptions:
+        if not entry.get('reason', '').strip():
+            raise ValueError('performance exceptions require a written reason')
+        rule = 'true'
+        if 'visible_timer' in entry or 'min_hp' in entry:
+            timer = entry.get('visible_timer', {'min': 0, 'max': 255})
+            if not 0 <= timer['min'] <= timer['max'] <= 255:
+                raise ValueError('invalid visible timer interval')
+            rule = '{timerMin=%d,timerMax=%d,region=%d,minHp=%d}' % (
+                timer['min'], timer['max'], entry.get('region', -1), entry.get('min_hp', 0))
+        rules += ['['+json.dumps(f'{world}:{entry["code"]}')+']='+rule
+                  for world in entry['worlds']]
+    return 'PERF_EXCEPTIONS = {' + ','.join(rules) + '}\n'
+
+
 def run(scenario: Path, rom: Path, timeout: int | None = None) -> int:
     if timeout is None:
         timeout = SCENARIO_TIMEOUTS.get(scenario.stem, 30)
@@ -85,6 +103,12 @@ def run(scenario: Path, rom: Path, timeout: int | None = None) -> int:
         labels_file = rom.resolve().parent/'build-report.json'
         labels = json.loads(labels_file.read_text())['labels'] if labels_file.exists() else {}
         prefix += 'LABELS = {' + ','.join(f'{name}={value}' for name, value in labels.items()) + '}\n'
+        if scenario.stem == 'perf_arcade_spells':
+            allowances = json.loads((ROOT/'tools/perf_exceptions.json').read_text())['lag_allowances']
+            prefix += 'PERF_LAG_ALLOWANCES = {' + ','.join(
+                '['+json.dumps(key)+']={lag=%d,late=%d,reason=%s}' % (
+                    value['lag'], value['late'], json.dumps(value['reason']))
+                for key, value in allowances.items()) + '}\n'
         guard = '''
 local function failScenario(message)
     local file=assert(io.open(ERROR_PATH,'w'))
@@ -120,6 +144,13 @@ local function runScenario()
             if census:
                 watch += census + "dofile(TEST_DIR..'/chr_census.lua')\n"
             (output / (scenario.stem + '-chrcensus.txt')).unlink(missing_ok=True)
+        if os.environ.get('PERF_WATCH', '1') != '0' and labels and not any(
+                part in scenario.stem for part in ('subgame', 'portal', 'waldo')):
+            exceptions = json.loads((ROOT/'tools/perf_exceptions.json').read_text())['intentional']
+            watch += ('PERF_NAME = ' + json.dumps(scenario.stem) + '\n'
+                      + perf_exception_lua(exceptions)
+                      + "dofile(TEST_DIR..'/perf_watchdog.lua')\n")
+            (output / (scenario.stem + '-perfwatch.txt')).unlink(missing_ok=True)
         runner.write_text(prefix + guard + watch + scenario.read_text() + '\nend\nguarded(runScenario)()\n')
         result = subprocess.run([str(emulator), '--testRunner', str(runner), str(rom.resolve()),
                                  f'--timeout={timeout}'], capture_output=True, timeout=timeout+10)
