@@ -101,7 +101,8 @@ if PACK_SCENES then
         scenes[#scenes+1]={id=spec.id,name=spec.name,frames=spec.frames or 150,setup=function()
             for address,value in pairs(spec.writes) do w(address,value) end
             if spec.id=='hub-fresh' or spec.id=='hub-all-clear' then w(0x561,1) end
-        end,capture=function()return r(0x736)==(spec.mode or 11) and ((spec.mode==5 or spec.no_b5) and r(0x726)==0 or (spec.mode~=5 and not spec.no_b5 and r(0xB5)==1)) and (not (spec.id=='hub-fresh' or spec.id=='hub-all-clear') or r(0x561)==0x1C) end}
+            if spec.enter_from then w(0x561,spec.enter_from.room);w(0x75C,spec.enter_from.page) end
+        end,capture=function()return r(0x736)==(spec.mode or 11) and ((spec.mode==5 or spec.no_b5) and r(0x726)==0 or (spec.mode~=5 and not spec.no_b5 and r(0xB5)==1)) and (not (spec.id=='hub-fresh' or spec.id=='hub-all-clear') or r(0x561)==0x1C) and (not spec.enter_from or r(0x561)==spec.room) end}
     end
 end
 local function finish()
@@ -155,7 +156,7 @@ emu.addEventCallback(function()
             end
             if id=='raft' then buttons.right=age>=90 and age<110 end
             if id=='town' then buttons.right=(r(0x736)==11 and r(0xCC)<116) end
-            if id=='hub-fresh' or id=='hub-all-clear' then buttons.up=(age>=90 and age<95) end
+            if id=='hub-fresh' or id=='hub-all-clear' or (PACK_SCENES and PACK_SCENES[index] and PACK_SCENES[index].enter_from) then buttons.up=(age>=90 and age<95) end
         end
     end
     emu.setInput(buttons,0)
@@ -167,7 +168,11 @@ emu.addEventCallback(function()
     else
         age=age+1
         if scenes[index] then
-            if PACK_SCENES and PACK_SCENES[index].position and age==80 then
+            if PACK_SCENES and PACK_SCENES[index].enter_from and age==80 then
+                local p=PACK_SCENES[index].enter_from
+                w(0x3B,math.floor(p.x/256));w(0x4D,p.x%256);w(0x29,p.y)
+                w(0x57D,0);w(0x479,0)
+            elseif PACK_SCENES and PACK_SCENES[index].position and age==80 then
                 local p=PACK_SCENES[index].position
                 w(0x3B,math.floor(p.x/256));w(0x4D,p.x%256);w(0x29,p.y)
                 w(0x57D,0);w(0x479,0)

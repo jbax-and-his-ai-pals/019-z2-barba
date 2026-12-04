@@ -1265,6 +1265,57 @@ ShoutDst6:
     .byte $44, $3C, $C4, $38, $4C
 
 .segment "BANK6"
+; Town combo banner over the clouds: the NES draws the lower OAM index on top (and
+; keeps it under the 8-sprites-per-line limit), and clouds fill free shadow slots
+; from $FC down. Move the banner's high slots ($94, $AC, $D8-$F4) into the lowest
+; free slots from $68 up, so every cloud (and later trail/smoke) lands above them.
+; Greedy in ascending slot order: keeps the letters' relative order (GODLIKE! flame
+; priority alternation) and leaves the banner on the lowest slots of the pool.
+ComboOamFirst6:
+    ldy #$68                    ; Y = free-slot cursor
+    ldx #$00
+@banner:
+    stx $00
+    lda ComboHighSlots6,x
+    beq @done
+    tax
+    stx $01
+    lda $6500,x
+    cmp #$F0
+    bcs @next                   ; this letter is not drawn
+@find:
+    cpy $01
+    bcs @next                   ; nothing free below it
+    lda $6500,y
+    cmp #$F0
+    bcs @move
+    iny
+    iny
+    iny
+    iny
+    bne @find
+@move:
+    lda #$04
+    sta $02
+@copy:
+    lda $6500,x
+    sta $6500,y
+    inx
+    iny                         ; leaves Y on the next slot
+    dec $02
+    bne @copy
+    ldx $01
+    lda #$F8
+    sta $6500,x                 ; hide the old slot
+@next:
+    ldx $00
+    inx
+    bne @banner
+@done:
+    rts
+ComboHighSlots6:
+    .byte $94, $AC, $D8, $DC, $E0, $E4, $E8, $EC, $F0, $F4, $00
+
 ; Draw behind-background parallax clouds on outdoor town and palace rooms
 ; BEFORE Barba's trail, storing the updated slot cursor in CLOUD_OAM_START
 ; so behind-BG clouds sit at the highest OAM indices (behind the foreground tail).
@@ -1303,6 +1354,10 @@ DrawPalaceClouds6:
 @exit:
     rts
 @active:
+    lda $646E                   ; COMBO_TIER (0 outside towns)
+    beq :+
+    jsr ComboOamFirst6          ; banner ahead of every cloud in OAM order
+:
     ; Scratch ($00-$07 are free at the end of the NMI):
     ;   $00 OAM Y, $01 screen X of the current tile, $02 attribute,
     ;   $03-$05 left/middle/right tiles, $06 nonzero while the tile is off

@@ -189,7 +189,7 @@ Unused F-keys do not point at another set's states. Script equivalent:
 
 Use `core`, `items`, `palaces`, `endgame`, `bosses`, `world`, `gem`, `busy`,
 `movement`, `spells`, `fireballs`, `lock`, `ngplus`, `overworld`, `town_npcs`, `gear`,
-`arcade_hub`, `false_walls`, or `edges` as the set name. `python tools/create_test_pack.py --force`
+`arcade_hub`, `arcade_rooms`, `false_walls`, or `edges` as the set name. `python tools/create_test_pack.py --force`
 generates and validates all standard sets from an existing ROM, then
 leaves Core selected. Add `--set spells` to regenerate just one set.
 
@@ -399,6 +399,7 @@ itself (no door to walk through) with that boss's pre-boss loadout. Reload the k
 - **Towns & NPCs (`play/cmd/zelda 2 - towns & npcs.cmd`, `town_npcs`):** F1 Rauru entrance sign burn/rotation, F2 Rauru far-west street/door redraw, F3 Rauru Sage basement (`"WAIT."` + 5-box sequence), F4 North Castle Sleeping Zelda (`"OOPS..."`), F5 Rauru healing lady (`$17`) house-opener + heal.
 - **Progression & Gear (`play/cmd/zelda 2 - progression & gear.cmd`, `gear`):** F1 2 XP from `BREATH` level-up, F2 Waldo Hat auto-equip + `Select` Gear Bar toggle, F3 Hockey Mask + deeper DMC roar, F4 Mega Helmet + `BLADE` palette + Necktie + Championship Belt.
 - **Arcade Hub (`play/cmd/zelda 2 - arcade hub.cmd`, `arcade_hub`):** F1 Barba's Arcade fresh file (only *Where's Barba?* lit), F2 Barba's Arcade all 5 booths discovered & cleared (`" CLEAR!"` marquees). Press Start in either for the player card; Select flips to the Arcade spells view and back.
+- **Arcade Unlock Rooms (`play/cmd/zelda 2 - arcade rooms.cmd`, `arcade_rooms`):** F1–F4 inside each village Mini-Arcade room (Ruto *Barba Kong*, Saria *Barba's Beef*, Mido *Barba's Hunt*, Nabooru *Wheel of Barba*); F5–F8 standing outside each open village street door before discovery.
 - **MMC3 Compat Launchers (`play/compat/cmd/`):** Includes `Test Barba Z2.cmd` alongside `Play/Test <Subgame>.cmd` for all 5 active MMC3 compatibility builds.
 
 Rooms match the boss scenarios in tests/ (horsehead.lua ... dark_link.lua). Dark Link's

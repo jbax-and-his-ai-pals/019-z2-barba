@@ -161,21 +161,20 @@ def find(rom: bytes, start: int, pattern: bytes, limit: int = 0x80) -> int:
 def patch_preset(name: str, sym: Symbols, rom_path: Path) -> list[list[int]]:
     """In-memory what-if patches located by labels and byte patterns (no files change)."""
     prg = rom_path.read_bytes()[16:]
-    trail = sym.prg('DrawEncounterTrailSprites2')
-    hop = sym.prg('DrawDownstabTailHop6')
     presets = {
-        'base': [],
-        'notrail': [[trail, 0x60]],                                      # no side-view tail sprites
-        'trail2': [[find(prg, trail, bytes([0xC0, 0x04, 0xD0])) + 1, 0x02]],  # torso pieces only
-        'noclouds': [[sym.prg('DrawPalaceClouds6'), 0x60]],            # no sprite clouds
-        'smokeon': [[find(prg, hop, bytes([0xC9, 0x51, 0xD0])) + 2, 0xEA, 0xEA]],  # pre-#330 smoke hop
-        'nogov': [[sym.prg('BarbaLoadOk'), 0x38, 0x60]],               # fire governor always allows
+        'base': lambda: [],
+        'notrail': lambda: [[sym.prg('DrawEncounterTrailSprites2'), 0x60]],  # no side-view tail sprites
+        'trail2': lambda: [[find(prg, sym.prg('DrawEncounterTrailSprites2'), bytes([0xC0, 0x04, 0xD0])) + 1, 0x02]],  # torso pieces only
+        'noclouds': lambda: [[sym.prg('DrawPalaceClouds6'), 0x60]],      # no sprite clouds
+        'smokeon': lambda: [[find(prg, sym.prg('DrawDownstabTailHop6'), bytes([0xC9, 0x51, 0xD0])) + 2, 0xEA, 0xEA]],  # pre-#330 smoke hop
+        'nogov': lambda: [[sym.prg('BarbaLoadOk'), 0x38, 0x60]],         # fire governor always allows
+        'nosmoke': lambda: [[sym.prg('DrawTownSmoke2'), 0xA9, 0x00, 0xEA]],  # no chimney smoke (area check fails, exits via @ret)
     }
     out = []
     for part in name.split('+'):
         if part not in presets:
             raise SystemExit(f'unknown patch {part}; choose from {", ".join(presets)}')
-        out += presets[part]
+        out += presets[part]()  # built lazily: a preset whose label/pattern is gone only fails when chosen
     return out
 
 
@@ -398,7 +397,7 @@ def main() -> int:
     r.add_argument('--pattern', default='fight', choices=('fight', 'stand', 'meteor', 'idle', 'ow'))
     r.add_argument('--cadence', type=int, default=6, help='frames between B presses (6 = densest volleys)')
     r.add_argument('--profile', action='store_true')
-    r.add_argument('--patch', help='what-if preset(s), joined with +: notrail, trail2, noclouds, smokeon, nogov')
+    r.add_argument('--patch', help='what-if preset(s), joined with +: notrail, trail2, noclouds, smokeon, nogov, nosmoke')
     m = sub.add_parser('matrix')
     m.add_argument('--groups', help='comma list of ' + ','.join(GROUPS))
     o = sub.add_parser('overlay')

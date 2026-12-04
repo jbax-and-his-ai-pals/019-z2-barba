@@ -142,11 +142,12 @@ Release gates from the [12-01 audit](AUDIT-2026-12-01.md), in order (agreed 2026
 - [ ] Producer playtests the current working tree (Arcade marquee split and rug, dark caves, Wyrmling), then approves committing it.
 - [x] Triage the six unexplained failures (`extra_fire`, `gem_checkpoint`, `heal_door`, `waldo_gameover_return`, `waldo_cave_facing`, `waldo_crowd_flee`): all test or harness faults, fixed 2026-12-02.
 - [x] Fix or sign off the remaining pre-existing failure: `perf_arcade_spells` p2 (1 lag frame). **Signed off by the producer 2026-12-02: ships as is.** (The `movement` `p1-low-ceiling` checkpoint was fixed 2026-12-02 by clearing its enemy slots.)
-- [ ] Producer decides the three-barrel chase lag (58 of 455 frames): ship as is, or cut further. *(Deferred by the producer 2026-12-02.)*
+- [x] Producer decides the three-barrel chase lag (58 of 455 frames): ship as is, or cut further. **Ship as is (producer, 2026-12-03).**
 - [x] Confirm IRQs are disarmed on the `NmiEndRestore6` bank-5 path (audit code note). *(Probe 2026-12-02: 0 IRQ enables or IRQs over 7 path frames.)*
 - [x] Add an in-portal Start+Select return test for DK, Duck and Wheel (only Feud and Waldo have one). *(In `subgame_rewards_e2e`, 2026-12-02.)*
-- [ ] Triage the `town_smoke` regression (chimney puffs stopped cycling since 2026-11-28; see [the pre-release audit](AUDIT-2026-12-02-RELEASE.md)).
-- [ ] Producer decides: ship the public MMC3 Zelda II patch without the Vanquished and Dark Barba defeat banners, or make room for them.
+- [x] Triage the `town_smoke` regression (chimney puffs stopped cycling since 2026-11-28; see [the pre-release audit](AUDIT-2026-12-02-RELEASE.md)). *(Test drift, fixed in #1232; passes 7/7 on #1244 with the World pack ROM, 2026-12-03. Producer: remove smoke if it is not release-ready in the busy-town lag sweep.)*
+- [x] Producer decides: ship the public MMC3 Zelda II patch without the Vanquished and Dark Barba defeat banners, or make room for them. **Ship without; document it in the release notes (producer, 2026-12-03).**
+- [ ] **Release bar (producer, 2026-12-03):** 0 tile issues, minimal lag (a tiny amount in the busiest areas is OK), minimal flicker, smooth when busiest. Gate: the `test/hardening-*` checks are reviewed, merged and report zero findings on both ROMs, alongside the sprite census, HUD watchdog and lag sweeps (see [TESTING.md](TESTING.md)). Then the producer's final playtest.
 - [ ] `python tools/build.py --release 2.0.0`, rebuild the compat ROMs, then run the full suite on the Mapper 176 and MMC3 ROMs.
 - [ ] Regenerate `tools/release_manifest.json` with `tools/package_bps.py --stage-release --write-manifest --version v2.0.0` after the release build, and confirm public patches hold no third-party ROM literals. *(Draft refreshed 2026-12-02: current names, literal audit passed; still `version: null`, unpublished.)*
 - [ ] Freeze all 2.0 ROM hashes (standalone MMC3 ROMs + combined `barba.nes`) and RAM/WRAM maps.

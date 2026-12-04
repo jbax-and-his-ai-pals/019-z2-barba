@@ -27,6 +27,9 @@ do
     local sprMem=emu.memType.nesSpriteRam
 
     local writer={}       -- $0200 slot -> true when vanilla code wrote its tile byte last
+    -- Scenarios that poke $0200 with emu.write (no CPU write, so no writer update) mark the slot as
+    -- not vanilla-owned; the next CPU write to its tile byte sets the owner again.
+    CENSUS_MARK_FOREIGN=function(slot) writer[slot]=false end
     local shown={}        -- content key of the OAM DMA'd last -> writer class
     local codeClass={}    -- prg offset -> true (vanilla) / false (Barba)
     local pairs_={}       -- 'bank:pair' -> {ok=bool, where=string}

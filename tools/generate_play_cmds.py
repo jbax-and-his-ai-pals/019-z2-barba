@@ -28,6 +28,7 @@ Z2_TEST_CMDS: tuple[tuple[str, str | None], ...] = (
     ('zelda 2 - core.cmd', None),
     ('zelda 2 - all spells.cmd', 'spells'),
     ('zelda 2 - arcade hub.cmd', 'arcade_hub'),
+    ('zelda 2 - arcade rooms.cmd', 'arcade_rooms'),
     ('zelda 2 - barrel spell.cmd', 'barrel'),
     ('zelda 2 - bosses.cmd', 'bosses'),
     ('zelda 2 - busy areas.cmd', 'busy'),

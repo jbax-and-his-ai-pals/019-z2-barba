@@ -2909,6 +2909,168 @@
         },
         "instructions": "Unlit East Hyrule cave (room 24)."
       }
+    ],
+    "arcade_rooms": [
+      {
+        "id": "mini-ruto-dk",
+        "name": "Ruto Mini-Arcade (Barba Kong)",
+        "profile": "ruto",
+        "world": 1,
+        "region": 0,
+        "number": 1,
+        "room": 25,
+        "page": 0,
+        "town": true,
+        "no_b5": true,
+        "frames": 160,
+        "enter_from": {
+          "room": 4,
+          "page": 1,
+          "x": 368,
+          "y": 176
+        },
+        "instructions": "Inside Ruto's Mini-Arcade (room $19). Walk to the booth and press Up to play Barba Kong, or exit left/right back to Ruto street."
+      },
+      {
+        "id": "mini-saria-feud",
+        "name": "Saria Mini-Arcade (Barba's Beef)",
+        "profile": "saria",
+        "world": 1,
+        "region": 0,
+        "number": 2,
+        "room": 27,
+        "page": 0,
+        "town": true,
+        "no_b5": true,
+        "frames": 160,
+        "enter_from": {
+          "room": 8,
+          "page": 2,
+          "x": 704,
+          "y": 176
+        },
+        "instructions": "Inside Saria's Mini-Arcade (room $1B). Walk to the booth and press Up to play Barba's Beef, or exit left/right back to Saria street."
+      },
+      {
+        "id": "mini-mido-duck",
+        "name": "Mido Mini-Arcade (Barba's Hunt)",
+        "profile": "mido",
+        "world": 1,
+        "region": 0,
+        "number": 3,
+        "room": 54,
+        "page": 0,
+        "town": true,
+        "no_b5": true,
+        "frames": 160,
+        "enter_from": {
+          "room": 9,
+          "page": 2,
+          "x": 592,
+          "y": 176
+        },
+        "instructions": "Inside Mido's Mini-Arcade (room $36). Walk to the booth and press Up to play Barba's Hunt, or exit left/right back to Mido street."
+      },
+      {
+        "id": "mini-nabooru-wheel",
+        "name": "Nabooru Mini-Arcade (Wheel of Barba)",
+        "profile": "nabooru",
+        "world": 2,
+        "region": 2,
+        "number": 4,
+        "room": 59,
+        "page": 0,
+        "town": true,
+        "no_b5": true,
+        "frames": 160,
+        "enter_from": {
+          "room": 13,
+          "page": 1,
+          "x": 336,
+          "y": 176
+        },
+        "instructions": "Inside Nabooru's Mini-Arcade (room $3B). Walk to the booth and press Up to play Wheel of Barba, or exit left/right back to Nabooru street."
+      },
+      {
+        "id": "door-ruto-dk",
+        "name": "Ruto Street - Barba Kong Door",
+        "profile": "ruto",
+        "world": 1,
+        "region": 0,
+        "number": 1,
+        "room": 4,
+        "page": 1,
+        "position": {
+          "x": 368,
+          "y": 176
+        },
+        "town": true,
+        "entry": {
+          "26630": 0,
+          "26631": 0
+        },
+        "instructions": "Outside Ruto's Mini-Arcade door (undiscovered). Press Up to enter and unlock Barba Kong in Barba's Arcade."
+      },
+      {
+        "id": "door-saria-feud",
+        "name": "Saria Street - Barba's Beef Door",
+        "profile": "saria",
+        "world": 1,
+        "region": 0,
+        "number": 2,
+        "room": 8,
+        "page": 2,
+        "position": {
+          "x": 704,
+          "y": 176
+        },
+        "town": true,
+        "entry": {
+          "26630": 0,
+          "26631": 0
+        },
+        "instructions": "Outside Saria's Mini-Arcade door (undiscovered). Press Up to enter and unlock Barba's Beef in Barba's Arcade."
+      },
+      {
+        "id": "door-mido-duck",
+        "name": "Mido Street - Barba's Hunt Door",
+        "profile": "mido",
+        "world": 1,
+        "region": 0,
+        "number": 3,
+        "room": 9,
+        "page": 2,
+        "position": {
+          "x": 592,
+          "y": 176
+        },
+        "town": true,
+        "entry": {
+          "26630": 0,
+          "26631": 0
+        },
+        "instructions": "Outside Mido's Mini-Arcade door (undiscovered). Press Up to enter and unlock Barba's Hunt in Barba's Arcade."
+      },
+      {
+        "id": "door-nabooru-wheel",
+        "name": "Nabooru Street - Wheel of Barba Door",
+        "profile": "nabooru",
+        "world": 2,
+        "region": 2,
+        "number": 4,
+        "room": 13,
+        "page": 1,
+        "position": {
+          "x": 336,
+          "y": 176
+        },
+        "town": true,
+        "entry": {
+          "26630": 0,
+          "26631": 0
+        },
+        "instructions": "Outside Nabooru's Mini-Arcade door (undiscovered). Press Up to enter and unlock Wheel of Barba in Barba's Arcade."
+      }
     ]
   }
 }

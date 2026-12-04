@@ -60,27 +60,54 @@ local function check(ok,msg)
     if not ok then errors=errors+1 end
 end
 
+local tOverClouds=false
 local t0Ok,t1Ok,t2Ok,t4Ok,t5Ok,t5FlamesOk,t5NoCloudsOk,t5GodlikeOk,t5XpZeroOk,t3dOk,pauseHideOk,blinkOffOk,decayOk=false,false,false,false,false,false,false,true,false,false,false,false,false
 local t4Pal1,t4Pal2=false,false
 local t1Crowded,t3Crowded,t5Crowded=false,false,false
 local wantPause=false
 
+local function isCloud(t) return t==0x8D or t==0x8F or t==0x91 end
+-- G-O-D-L-I-K ($02D8-$02EC) must be among the first 8 sprites on every Row 1 scanline
+-- (E! at $02F0/$02F4 trades priority with the flames). The NMI moves the banner to the
+-- lowest free shadow slots, so find the letters in $6500 by content (tile bit 0 flipped).
 local function godlikeUnclipped()
-    local y=r(0x65DC)
+    local y=r(0x2DC)
     if y>=0xF0 then return false end
     for o=0x68,0xFC,4 do
-        local cy,ct=r(0x6500+o),r(0x6501+o)
-        if cy<0x38 and (ct==0x8D or ct==0x8F or ct==0x91) then return false end
+        if r(0x6500+o)<0x38 and isCloud(r(0x6501+o)) then return false end
     end
+    local want={}
+    for o=0xD8,0xEC,4 do want[(r(0x201+o)~1)*256+r(0x203+o)]=true end
     for line=y+1,y+16 do
-        local sprites=0
-        for s=0x6500,0x65EC,4 do -- E! ($F0/$F4) trade priority with the flames
+        local sprites,found=0,0
+        for s=0x6500,0x65FC,4 do
             local sy=r(s)
-            if sy<line and line<=sy+16 then sprites=sprites+1 end
+            if sy<line and line<=sy+16 then
+                sprites=sprites+1
+                if sprites<=8 and sy==y and want[r(s+1)*256+r(s+3)] then found=found+1 end
+            end
         end
-        if sprites>8 then return false end
+        if found~=6 then return false end
     end
     return true
+end
+
+-- Banner over clouds: every drawn banner sprite precedes every cloud in OAM order.
+local function bannerBeforeClouds()
+    local banner={}
+    for _,o in ipairs({0xD8,0xDC,0xE0,0xE4,0xE8,0xEC,0xF0,0xF4,0x94,0xAC}) do
+        local y=r(0x200+o)
+        if y<0xF0 then banner[y*65536+(r(0x201+o)~1)*256+r(0x203+o)]=true end
+    end
+    local lastBanner,firstCloud,n=-1,999,0
+    for o=0,0xFC,4 do
+        local y,tile=r(0x6500+o),r(0x6501+o)
+        if y<0xF0 then
+            if banner[y*65536+tile*256+r(0x6503+o)] then lastBanner=o;n=n+1 end
+            if isCloud(tile) and o<firstCloud then firstCloud=o end
+        end
+    end
+    return n>0 and firstCloud<999 and lastBanner<firstCloud
 end
 
 local function xpZeroVanilla()
@@ -105,6 +132,7 @@ emu.addMemoryCallback(function()
     for i=0,7 do
         local a=0x268+i*4
         w(a,y);w(a+1,0x04);w(a+2,0);w(a+3,8+i*8)
+        if CENSUS_MARK_FOREIGN then CENSUS_MARK_FOREIGN(0x1A+i) end -- test-seeded, not original code
     end
 end,emu.callbackType.exec,0xC18B) -- gameplay NMI jumps to NmiRng6 to copy the OAM shadow
 
@@ -179,6 +207,7 @@ emu.addEventCallback(function()
         end
         t5NoCloudsOk=(clouds>=4)
         t5GodlikeOk=t5GodlikeOk and godlikeUnclipped()
+        tOverClouds=bannerBeforeClouds()
         t5XpZeroOk=xpZeroVanilla()
     end
     if age==46 then
@@ -216,6 +245,7 @@ emu.addEventCallback(function()
         check(t4Ok and t4Pal1 and t4Pal2,'Tier 4 MONSTER KILL! + X150 draws 16 sprites and strobes pal 1/2')
         check(t5Ok and t5FlamesOk and t5NoCloudsOk,'Tier 5 GODLIKE! + X210 draws 8 letters + 2 flames + counter while keeping clouds')
         check(t5GodlikeOk,'GODLIKE! yields upper cloud so G-O-D-L-I-K stay unclipped on every scanline')
+        check(tOverClouds,'Combo banner sprites precede every cloud in OAM order (banner draws over clouds)')
         check(t5XpZeroOk,'Bank 6 XP score 0 ($9C) stays vanilla in town PPU memory')
         check(t3dOk,'3-digit combo counter X255 saturates at 255 and draws 14 sprites with exact digits')
         check(t5Crowded,'GODLIKE! keeps X255 on every crowded scanline')

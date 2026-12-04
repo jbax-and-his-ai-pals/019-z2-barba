@@ -318,7 +318,13 @@ time, producer 2026-11-16) and each later read moves to the next (producer-picke
 - **OAM & lifecycle.** The banner uses `$D8..$F4, $34, $64, $AC, $94`. Never `$F8`/`$FC`:
   the vanilla HUD draws the magic and life meter fill sprites there. Until Build #1237 the
   banner borrowed `$FC`, and the life bar's partial segment vanished while it showed.
-  The counter uses dedicated early offsets `$00/$28/$2C/$30` so it survives
+  Those are the native `$0200` slots. In outdoor cloud rooms, `ComboOamFirst6`
+  (`src/scanline_irq.inc`, run from `DrawPalaceClouds6` before the clouds are placed)
+  moves the banner's high shadow slots (`$94`, `$AC`, `$D8-$F4`) into the lowest free
+  `$6500` slots from `$68` up, keeping their order. Clouds and trail fill free slots from
+  `$FC` down, so they always land after the banner and the letters draw over the clouds
+  (Build #1244; before, a cloud below `$D8` cut into `KILL!`). `tests/town_combo.lua`
+  checks that every banner sprite precedes every cloud. The counter uses dedicated early offsets `$00/$28/$2C/$30` so it survives
   crowded scanlines. The `KILL!` row sits at `+$10` and the counter at
   `+$20` for tiers 1–4. On `GODLIKE!` the counter sits at `+$10` and the
   two flanking `$84` flames at `+$03` alternate OAM priority with `E!` (`$F0/$F4`).

@@ -608,7 +608,7 @@ RemapBossSpr1:
     lda #$DD            ; Carock ($91,x = $48) + odd tile remap
 @odd_path:
     sta $00
-    ldx #$28            ; enemy projectiles can land in $28..$48 as well as $E0..$F4
+    ldx #$20            ; boss parts can sit at $20 (census 176:0E/177:1C), projectiles $28..$48 and $E0..$F4
 @odd_loop:
     lda $6500,x
     cmp #$F0

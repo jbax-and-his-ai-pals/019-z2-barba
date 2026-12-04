@@ -82,7 +82,6 @@
   "20:12": "lock_target w0 a2 r04 v0B",
   "20:1C": "lock_target w0 a2 r04 v0B",
   "20:22": "lock_target w0 a2 r04 v0B",
-  "24:04": "town_combo w1 a1 r06 v0B",
   "27:00": "arcade_marquee_text w1 a28 r06 v0B",
   "27:02": "arcade_marquee_text w1 a28 r06 v0B",
   "27:04": "arcade_marquee_text w1 a28 r06 v0B",
@@ -487,8 +486,6 @@
   "172:1A": "pack_tour w1 a7 r06 v0B",
   "172:1C": "pack_tour w1 a7 r06 v0B",
   "172:1E": "pack_tour w1 a7 r06 v0B",
-  "176:0E": "helmethead w3 a34 r08 v0B",
-  "177:1C": "carock w4 a28 r14 v0B",
   "182:20": "lock_target w2 a21 r06 v0B",
   "182:22": "sage_basement w1 a36 r06 v0B",
   "182:24": "sage_basement w1 a36 r06 v0B",
@@ -691,8 +688,12 @@
   "229:08": "lock_target w2 a21 r06 v0B",
   "229:1C": "lock_target w2 a21 r06 v0B",
   "229:26": "town_no_drop w1 a3 r06 v0B",
+  "229:30": "pack_tour w2 a13 r06 v0B",
   "229:36": "lock_target w2 a21 r06 v0B",
   "229:38": "lock_target w2 a21 r06 v0B",
+  "229:3A": "pack_tour w2 a13 r06 v0B",
+  "229:3C": "pack_tour w2 a13 r06 v0B",
+  "229:3E": "pack_tour w2 a13 r06 v0B",
   "231:08": "pack_tour w0 a1 r02 v05",
   "231:0A": "pack_tour w0 a1 r02 v05",
   "231:0C": "pack_tour w0 a41 r04 v05",
@@ -1073,54 +1074,41 @@
   "227:38": {
    "why": "Native projectile renderer ($D562, tiles $78/$7A) draws Barba's fireball; DOUBLE corner sparks replace the unused sword-beam sparkle",
    "sha256": "1006cd6ca2858445ec1daa1060cb009a61ad8c31f712afe1d8a27db2423e3134"
-  }
- },
- "review": {
-  "24:04": {
-   "why": "Town (Rauru, combo banner up): original code drew a sprite with Barba dragon tile $04/$05 of CHR 06 at x8 y67; nothing visible in the screenshot, source of the sprite unknown [patch: CHR 06: dragon tile 04]",
-   "sha256": "e5e567d1f72557005c3e4d484e88d609d5b580eeb1249b1ce76ee7d7bfb6990f"
-  },
-  "176:0E": {
-   "why": "Helmethead room: original code draws a blank pair here (x4 y181, tile $CF), the Souls boss R5 bank 176 shows Barba art instead; likely a stray dot at the left edge",
-   "sha256": "051e71f777f1d028c95600ad5c4561275b8d79fa4f9d1d7dae25324648ade171"
-  },
-  "177:1C": {
-   "why": "Carock room: original code draws a blank pair here (x96 y192, tile $DD), Souls boss R5 bank 177 adds 3 colour-1 pixels at Carock's feet",
-   "sha256": "7e00b19eed58190c74dc0519767e8ecc437d9920322c2b30d195542ece6ad3eb"
   },
   "775:34": {
-   "why": "Barba's Arcade (Rauru): original NPC code draws blank pairs here, Arcade CHR shows Barba art; confirm these are the intended Arcade sprites",
+   "why": "Barba's Arcade patron NPCs: Arcade-only CHR art drawn by the native NPC routine (original pairs are blank); confirmed intended by the producer 2026-12-03",
    "sha256": "800e416270c3db050d4ac9ef4c5ef80483a6a767a86697b26c318117c4f19bed"
   },
   "775:36": {
-   "why": "Barba's Arcade (Rauru): original NPC code draws blank pairs here, Arcade CHR shows Barba art; confirm these are the intended Arcade sprites",
+   "why": "Barba's Arcade patron NPCs: Arcade-only CHR art drawn by the native NPC routine (original pairs are blank); confirmed intended by the producer 2026-12-03",
    "sha256": "ab8f4f439ff423035bfb43fca1fa7288a3df8349d589ec35db94a55a37d19592"
   },
   "775:38": {
-   "why": "Barba's Arcade (Rauru): original NPC code draws blank pairs here, Arcade CHR shows Barba art; confirm these are the intended Arcade sprites",
+   "why": "Barba's Arcade patron NPCs: Arcade-only CHR art drawn by the native NPC routine (original pairs are blank); confirmed intended by the producer 2026-12-03",
    "sha256": "d985e2dce6d3901bb0c96b18ac6f42842f5e6eb194439b2ccd46ce6d047b0a10"
   },
   "775:3A": {
-   "why": "Barba's Arcade (Rauru): original NPC code draws blank pairs here, Arcade CHR shows Barba art; confirm these are the intended Arcade sprites",
+   "why": "Barba's Arcade patron NPCs: Arcade-only CHR art drawn by the native NPC routine (original pairs are blank); confirmed intended by the producer 2026-12-03",
    "sha256": "f90271678496d04f6d3cbe52acc18b99b6d89cda359834f4cf2dfad54f418115"
   },
   "1819:18": {
-   "why": "Barba's Arcade (Rauru): original NPC code draws blank pairs here, Arcade CHR shows Barba art; confirm these are the intended Arcade sprites",
+   "why": "Barba's Arcade patron NPCs: Arcade-only CHR art drawn by the native NPC routine (original pairs are blank); confirmed intended by the producer 2026-12-03",
    "sha256": "87bf0894e0218824d5e5c1acc98719fa414e4c8e89c91f1a3b6381855c91681b"
   },
   "1819:1A": {
-   "why": "Barba's Arcade (Rauru): original NPC code draws blank pairs here, Arcade CHR shows Barba art; confirm these are the intended Arcade sprites",
+   "why": "Barba's Arcade patron NPCs: Arcade-only CHR art drawn by the native NPC routine (original pairs are blank); confirmed intended by the producer 2026-12-03",
    "sha256": "7e309df502a7955c80d5baa10f10eb520da86512bcac9b1676723f61cec54ca9"
   },
   "1819:20": {
-   "why": "Barba's Arcade (Rauru): original NPC code draws blank pairs here, Arcade CHR shows Barba art; confirm these are the intended Arcade sprites",
+   "why": "Barba's Arcade patron NPCs: Arcade-only CHR art drawn by the native NPC routine (original pairs are blank); confirmed intended by the producer 2026-12-03",
    "sha256": "2ddc52d7cf12e1ec3f0516faffef23f1acc598dcf14fd664b0f4a202c287f762"
   },
   "1819:22": {
-   "why": "Barba's Arcade (Rauru): original NPC code draws blank pairs here, Arcade CHR shows Barba art; confirm these are the intended Arcade sprites",
+   "why": "Barba's Arcade patron NPCs: Arcade-only CHR art drawn by the native NPC routine (original pairs are blank); confirmed intended by the producer 2026-12-03",
    "sha256": "95a36ca8e461c39ad5bea572060f74af08786041a07a72f553432337f02b38f2"
   }
  },
+ "review": {},
  "sources": {
   "107": 10,
   "108": 10,
