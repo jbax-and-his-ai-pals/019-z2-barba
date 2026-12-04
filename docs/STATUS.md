@@ -7,6 +7,11 @@
 - Validation: 119 Python tests pass; full Mapper 176 suite is 120 PASS / 6 FAIL (five existing parameterized driver/setup failures, plus known `p2-decoy-hat` one-lag-frame finding). No new CHR watchdog/census failures. Five-scenario timing: disabled 20.593 s, enabled with Core comparison 50.258 s (+144.1%); opt-in, no default-suite capture overhead.
 - Local proof sheets: `build/framediff-self/`, `build/framediff-planted/`, `build/framediff-jar/`; full details: `build/HARDENING-framediff-REPORT.md`. No source/gameplay changes or gate advances.
 
+## 2026-12-03 — Coverage collector (validation incomplete)
+
+- Added opt-in `COVERAGE=1` native Mesen CDL export and bank-aware vanilla drawing/AI coverage reports; see [Coverage](TEST-PACK.md#coverage). No gameplay/source changes.
+- Proven on original USA PRG0: isolated Horsehead vs title coverage, planted empty-CDL FAIL + PNG, five on/off probes. This is not a current Mapper 176 suite result.
+- Blocked: default build lacks `assets/roar.wav`; current-build full suite/tour and new coverage checkpoint load validation remain undone. Unit discovery also fails an existing missing `web/local_title_review_data.js` fixture. No gates advanced.
 
 The v1.05 tag marks the earlier MMC1 release. The development build uses
 NES 2.0 Mapper 176 (FK23C), 512 KiB PRG, 512 KiB CHR, and 32 KiB banked WRAM.

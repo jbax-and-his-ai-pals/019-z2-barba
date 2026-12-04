@@ -691,3 +691,55 @@ not among root reports graded by run_suite. The capture Lua is excluded from sui
 scenario discovery. FRAMEDIFF=0 disables even an explicitly requested post-suite run.
 Normal suites incur no capture overhead. Two gameplay runs per checkpoint cost much
 more than a passive watchdog, so this check stays opt-in; use --sets for iteration.
+
+## Coverage
+
+Opt in with `COVERAGE=1` (PowerShell: `$env:COVERAGE="1"`); disable with
+`COVERAGE=0` or unset it. It is independent of `CHRWATCH` and off by default.
+Run `python tools/run_suite.py` and `python tools/pack_tour.py` with the variable set,
+then `python tools/coverage_report.py`. Build and generate current packs first.
+The collector is excluded for subgame, portal and Waldo drivers, whose PRG layout
+is not Zelda II. Pack generation is not itself coverage; the tour is.
+
+Mesen's headless Lua `emu.getCdlData(emu.memType.nesPrgRom)` exports native CDL;
+no full-range Lua exec callback or sampling is needed. The array is zero-based;
+bit 0 marks executed code, including operand bytes. Each run clears **only its
+local build/mesen/Debugger/*.cdl** first so a previous scenario cannot make an
+unvisited boss appear reached. Run scenarios serially.
+
+Files under `build/coverage/`:
+- `<scenario>.cdl`: raw native flags per physical PRG byte (no ROM bytes).
+- `<scenario>.meta.json`: ROM/vanilla fingerprints and PRG size. Never mix builds
+  in one directory: archive or clear that directory before collecting a new ROM.
+- `<scenario>-coverage.txt`: INFO counts/completeness, ENEMY room contexts, RESULT.
+  `run_suite.py` grades these reports. Empty/unavailable CDL produces FAIL and
+  `<scenario>-failure.png`. A missing final flush is rejected by the merger.
+- `report.md` / `coverage.json`: merged named vanilla code spans, direct drawing
+  writers first among unreached spans; per-world/region/palace unseen IDs; top ten
+  checkpoint candidates. CLI supports `--rom`, `--runs`, `--output`.
+
+Only whole unchanged instructions, compared to the user's original ROM, enter
+routine coverage. Bank 7 maps to physical bank 15 on expanded builds; original
+bank-7 alternate code also counts only where it remains unchanged. Routine spans
+come from `docs/z2-bank-index.md`, instruction boundaries/store operands and enemy
+pointer-table IDs from the read-only disassembly. Stores to OAM $0200-$02FF,
+PPUDATA $2007 and nametable buffers $0300-$03FF are tagged, including absolute
+operands expressed through aliases such as L0302. Enemy draw/AI spans are tagged
+by annotated routine names; pointer-table targets and descriptions are included.
+
+Limits: named spans are not a control-flow graph. "Reached" means any unchanged
+instruction ran, not all branches ran; reached/total instruction counts expose
+partial spans. Indirect RAM-buffer writes and transitive helper calls are not
+statically resolved. Frame-end polling of six native $B6/$A1 slots can miss
+sub-frame spawns; IDs include objects/generators. Room context is observed RAM,
+not a reverse mapping of every routine to a room. Unknown room ownership is
+explicitly marked; checkpoint candidates require execution confirmation before
+claiming a gap closed. No exceptions suppress gaps; annotate a deliberate gap
+in project documentation with label, bank/address and reason rather than making
+it count as reached.
+
+2026-12-03 validation: native-CDL plumbing, boss/title isolation, planted empty
+logger and five-scenario timings were checked on **vanilla USA PRG0 only**.
+Current Mapper 176 build, full suite and checkpoint tour are blocked by missing
+`assets/roar.wav` in this worktree. No new `coverage` checkpoint set was added
+without the required current-build load proof. See `build/HARDENING-coverage-REPORT.md`.

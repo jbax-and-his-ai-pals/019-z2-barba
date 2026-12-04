@@ -26,7 +26,7 @@ sys.path.insert(0, str(ROOT / 'tools'))
 import emulator_test  # noqa: E402
 from watchers import WATCHERS  # noqa: E402
 
-HELPERS = ({'newgame', 'checkpoint_features', 'boss_fight', 'pack_tour', 'frame_diff'}
+HELPERS = ({'newgame', 'checkpoint_features', 'boss_fight', 'pack_tour', 'frame_diff', 'coverage'}
            | {Path(w.lua).stem for w in WATCHERS})
 NOT_REPORTS = ('-error.txt', '-mesen.log')
 
@@ -37,7 +37,7 @@ def uses_pack(path: Path) -> bool:
 
 def report_files(since: float) -> list[Path]:
     out = []
-    for p in (ROOT / 'build').glob('*.txt'):
+    for p in list((ROOT / 'build').glob('*.txt')) + list((ROOT / 'build/coverage').glob('*-coverage.txt')):
         if p.name.endswith(NOT_REPORTS):
             continue
         if p.stat().st_mtime >= since:

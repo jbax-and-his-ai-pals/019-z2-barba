@@ -20,6 +20,13 @@ SCENARIO_TIMEOUTS = {
 from watchers import glyph_lua, hud_chr_lua, chr_watchdog_enabled, CHR_WATCHDOG_SKIP
 
 
+def coverage_enabled(scenario: Path) -> bool:
+    """Only Zelda II scenarios; independent of CHRWATCH. Default off."""
+    return (os.environ.get('COVERAGE') == '1'
+            and scenario.resolve().parent == ROOT / 'tests'
+            and not any(p in scenario.stem for p in ('subgame', 'portal', 'waldo', 'coverage')))
+
+
 def run(scenario: Path, rom: Path, timeout: int | None = None) -> int:
     if timeout is None:
         timeout = SCENARIO_TIMEOUTS.get(scenario.stem, 30)
@@ -78,6 +85,17 @@ local function runScenario()
         import watchers
         watch, suffixes = watchers.prepare(scenario, labels, rom, output)
         (output / (scenario.stem + '-watchers.json')).write_text(json.dumps(suffixes))
+        if coverage_enabled(scenario):
+            from coverage_report import collector_globals
+            coverage_dir = output / 'coverage'
+            coverage_dir.mkdir(exist_ok=True)
+            # Native Mesen CDL auto-loads by ROM basename. Never inherit another run.
+            for old in (emulator_dir / 'Debugger').glob('*.cdl'):
+                old.unlink()
+            for suffix in ('.cdl', '-coverage.txt', '.meta.json'):
+                (coverage_dir / (scenario.stem + suffix)).unlink(missing_ok=True)
+            watch += collector_globals(rom, scenario.stem)
+            watch += "dofile(TEST_DIR..'/coverage.lua')\n"
         runner.write_text(prefix + guard + watch + scenario.read_text() + '\nend\nguarded(runScenario)()\n')
         result = subprocess.run([str(emulator), '--testRunner', str(runner), str(rom.resolve()),
                                  f'--timeout={timeout}'], capture_output=True, timeout=timeout+10)
