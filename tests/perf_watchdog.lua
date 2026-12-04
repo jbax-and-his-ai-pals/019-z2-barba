@@ -78,7 +78,8 @@ do
     local timer=r(0xAF+k);excluded=timer<rule.timerMin or timer>rule.timerMax or r(0xC2+k)<rule.minHp
    end
    local ex=r(0x3C+k)*256+r(0x4E+k)-scroll
-   sample('enemy'..k,tostring(r(0xA1+k)),r(0xB6+k)==1 and not excluded and ex>=0 and ex<256 and r(0x2A+k)>=32 and r(0x2A+k)<240,
+   -- $1A+k is the vertical screen page (1 = on-screen); page 0 sets $C9|=$F0 in $F27D, skipping draw ($F23F) and collision ($DE54).
+   sample('enemy'..k,tostring(r(0xA1+k)),r(0xB6+k)==1 and r(0x1A+k)==1 and not excluded and ex>=0 and ex<256 and r(0x2A+k)>=32 and r(0x2A+k)<240,
     ex-8,r(0x2A+k)-8,32,40,oam)
   end
   for k=0,1 do

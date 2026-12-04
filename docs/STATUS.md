@@ -1,5 +1,22 @@
 # Barba Edition status
 
+## 2026-12-04 — `perf_upward` slot-3 starvation was a watcher false positive
+
+- **Verdict:** not a game bug. `tests/perf_upward.lua` pokes six Bots into Palace 1 room `3:0:5` but never sets the
+  vertical screen page `$1A+i`. Slots 0/2/3/4 kept `$1A=0`, so vanilla `$F27D` sets `$C9|=$F0`, which skips their
+  OAM draw (`$F23F`) and all player/weapon collision (`$DE54`): they are off-page, unseen and harmless. Vanilla spawn
+  always sets `$1A,x=1` (`$D693`), so normal play cannot produce this.
+- **Fix:** `tests/perf_watchdog.lua` counts an enemy as live only when `$1A+k == 1`. Planted proof still catches real
+  starvation: hiding drawn Bot `enemy1`'s shadow-OAM sprites for 180 frames → `FAIL ... invisible=121`,
+  `starvationMax=180`. With all six Bots poked on-page (scratch probe), the native OAM rotation draws all six
+  (`starvationMax=2`, PASS).
+- **Checks:** `perf_upward` PASS (perf watcher, census, CHR watch; `nmiMax=27,359`, lag 0), plus `perf_volley`,
+  `perf_meteor`, `combat`, `burst`, `extra_fire`, `tall_geometry`, `boss_meter`, `scanline_irq`, `farcall`,
+  `palace`; unit tests OK apart from the known worktree-only dashboard fixture. No `src/` change.
+  Investigation by Antigravity (`build/ANTIGRAVITY-PERF-UPWARD-REPORT.md` in its worktree); `perf_upward` rerun by
+  the conductor.
+- **Caveat:** `perf_upward` stresses only 2 truly on-screen Bots; the other 4 run AI but are never drawn or hit.
+
 ## 2026-12-04 — Archived cosmetic gear OAM drawing & stale `gear` checkpoints removed
 
 - Removed `DrawExtraGear4` (`waldo_portal.inc` / `boss_meter.inc`) and the `BARBA_GEAR` Bank 4 hop (`scanline_irq.inc`) so legacy/poked `BARBA_GEAR` bits no longer draw archived Mega Helmet (`$79`) or Championship Belt (`$7D`) OAM tiles over Barba's head/neck.
