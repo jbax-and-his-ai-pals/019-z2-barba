@@ -7,8 +7,10 @@
 - Mapper 176 suite: 121 PASS / 4 FAIL (3 known drivers + `perf_upward`), 14.5 min, 0 CHR watchdog/census FAIL.
   MMC3: 86 PASS / 21 FAIL / 18 SKIP = the known by-design list + `perf_upward`. Frame diff vs b1246: 169
   checkpoints, 1,352 frames, 0 changed, 0 desynced. Tour: 169/169 load, census PASS.
-- Triage fixes: the CHR watchdog now accepts banner glyphs that `ComboOamFirst6` moves to slots `$68+` while
-  `COMBO_TIER` is set (tour false positive); Moa (world 0 code `$06`, invisible without the Cross) and the Dumb
+- Triage fixes: the CHR watchdog's town-glyph check now runs only in town worlds (`$0707` 1/2), because its
+  R3 tracker goes stale across a pack-tour savestate load (`lock-rauru` → `lock-valley` flagged valley art), and it
+  accepts banner glyphs that `ComboOamFirst6` moves to slots `$68+` while `COMBO_TIER` is set (or was, last frame).
+  Tour rerun: census, CHR watchdog and perf watchdog all PASS. Moa (world 0 code `$06`, invisible without the Cross) and the Dumb
   Moblin Generator (`$21`) added to `tools/perf_exceptions.json`.
 - **Open findings (need a decision or fix):**
   1. BARREL burst/lava splash (`BurstHide8`, `TickLavaSplash8`, `src/arcade_spells.inc`) writes OAM `$02F8/$02FC`,
