@@ -1,5 +1,33 @@
 # Barba Edition status
 
+## 2026-12-03 — Hardening integration and rerun (b260 = b1246 code, compat b261)
+
+- `test/hardening-integration` merges `own`, `framediff`, `coverage` and `perf` onto main `1fa6456`; the perf
+  watchdog joins the `tools/watchers.py` registry. Unit tests 152 OK; all 21 packs generate.
+- Mapper 176 suite: 121 PASS / 4 FAIL (3 known drivers + `perf_upward`), 14.5 min, 0 CHR watchdog/census FAIL.
+  MMC3: 86 PASS / 21 FAIL / 18 SKIP = the known by-design list + `perf_upward`. Frame diff vs b1246: 169
+  checkpoints, 1,352 frames, 0 changed, 0 desynced. Tour: 169/169 load, census PASS.
+- Triage fixes: the CHR watchdog now accepts banner glyphs that `ComboOamFirst6` moves to slots `$68+` while
+  `COMBO_TIER` is set (tour false positive); Moa (world 0 code `$06`, invisible without the Cross) and the Dumb
+  Moblin Generator (`$21`) added to `tools/perf_exceptions.json`.
+- **Open findings (need a decision or fix):**
+  1. BARREL burst/lava splash (`BurstHide8`, `TickLavaSplash8`, `src/arcade_spells.inc`) writes OAM `$02F8/$02FC`,
+     the side-view HUD magic/life meter slots. The HUD wins today, so the splash's inner droplets never show; the
+     reverse order would blank the meter (the old combo-banner `$FC` bug class). Ownership watchdog: `barrel_lava`,
+     `perf_barrel_chase`.
+  2. Vanilla room-tile writers overflow the `$6000-$633F` area buffer into Barba WRAM: bank 7 `$DEE7`
+     (`Set_tile_and_move_right`) writes `$6340-$6342` (smoke state; boss rooms) and `$6370/$6380/$6381`
+     (`ARCADE_SIGN_COL_HI/ROOM/WORLD`; Arcade rooms); bank 4 `$9B78` writes `$6401` (extra projectile record) in
+     `roar_gameplay`.
+  3. `perf_upward` (6 Bots + volley, Palace 3): enemy slot 3 never drawn for 1,200 frames (limit 120). Not an OAM
+     ownership collision; cause unknown.
+  4. `arcade_smoke`: CPU executes stores from WRAM `$6F66`/`$7887` (zero page `$18-$1F`), probably the guest game or
+     portal loader; unconfirmed.
+- **Ownership-map gaps (deliberate writes, need map entries with reasons):** `ow_burn.inc` edits the RLE
+  overworld data at `$7C00-$7FFF`; `$04A0,x` (sign burn, palace roar enemy state); `$0599/$059F` (`TownDoorStore`);
+  patched vanilla stores `$96` (Gooma hitbox, bank 4 `$B729`) and `$D9` (bank 4 `$B2A3`); `$0404` (bank 4
+  `$BFEF`). With these granted, the ownership watchdog's remaining FAILs are findings 1, 2 and 4.
+
 ## 2026-12-03 — Build-to-build frame diff (test hardening)
 
 - Added deterministic 161-checkpoint / 1,288-frame-pair screenshot comparisons, changed-only HTML sheets, per-frame position/room desync cutoff, optional player mask, and exact-pair reviewed-change records. `FRAMEDIFF=0` disables it; `run_suite.py --framediff-base <rom>` is opt-in and informational. See [Build-to-build frame diff](TEST-PACK.md#build-to-build-frame-diff).

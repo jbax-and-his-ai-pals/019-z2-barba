@@ -19,7 +19,12 @@ Timings are wall clock on the producer's machine (Mesen 2.1.1, headless). "Measu
 | Vanilla sprite census | runs inside every Z2 scenario | A sprite drawn by unchanged Zelda II code showing art that differs from the original source bank (the "fix one tile, stomp another" class) | included above (watchdog + census added ~40% to suite time) |
 | Test packs | `python tools/create_test_pack.py --set <set> --force` (or `--force` for core) | Checkpoints that no longer generate or reload; many scenarios need them | ~8 s per set (measured, `world`), a few minutes for all 21 sets |
 | Harness-driven checks | `tools/busy_rooms.py`, `tools/perf_stress.py run`, `darunia_exit`/`town_smoke` with `--rom` on the World pack ROM | Lag and HUD jitter in crowded rooms; town-only regressions | ~10–15 min (est.) |
-| Checkpoint tour | `python tools/pack_tour.py` | Census/watchdog over all 161 checkpoints (7 s each), i.e. rooms no scenario reaches | **~5 min** (measured) |
+| Checkpoint tour | `python tools/pack_tour.py` | Census/watchdog/perf watchdog over all 169 checkpoints (7 s each), i.e. rooms no scenario reaches | **~5 min** (measured) |
+| Perf watchdog | runs inside every Z2 scenario (`PERF_WATCH=0` disables); exceptions in `tools/perf_exceptions.json` | Any enemy/projectile active on screen with no sprite for >120 frames (multi-second starvation; ordinary flicker passes) | included above |
+| Headroom baseline | `busy_rooms` step of `run_suite.py` (`busy_rooms.py --perf`, baseline `tools/perf_baseline.json`, `--worst-case`, `--update-baseline --why`) | NMI p99/max creeping up (>5% or 500 cycles) or new lag per busy/movement room, before lag shows | inside the suite |
+| Ownership watchdog | opt-in: `OWNWATCH=1 python tools/run_suite.py --timeout 150` (map `tools/ownership_map.json`, refresh `tools/ownership.py --update`) | Barba and vanilla code writing the same OAM slot in one frame; Barba writing vanilla RAM (or vanilla writing Barba RAM) the map doesn't grant | **~26 min** (measured, b260) |
+| Frame diff | `run_suite.py --framediff-base <old.nes>` (or `tools/frame_diff.py`) | Any pixel change or desync over every checkpoint between two builds; reviewed changes recorded | **~8 min** (measured, 169 checkpoints) |
+| Coverage | opt-in: `COVERAGE=1` on the suite/tour, then `tools/coverage_report.py` | Vanilla drawing/AI routines no scenario or checkpoint reaches (where to add checkpoints) | adds a few % |
 | Census upkeep | `python tools/chr_census.py --update` / `--accept KEY --why "..."` / `--review` | Records newly seen vanilla pairs; deliberate art needs a written reason | seconds |
 | MMC3 suite | `python tools/run_suite.py --rom build/z2-mmc3/barba.nes --label mmc3 --skip-packs` | Bugs only in the public no-portal Zelda II patch | **~8 min** (measured) |
 | Subgames + sweeps | `tests/subgames/*.lua` on both mappers, scanline audit of standalone ROMs, deep graphics sweep over checkpoints | Subgame breakage, mid-frame `$2006/$2007` writes | ~15–30 min (est.) |
@@ -29,7 +34,8 @@ Timings are wall clock on the producer's machine (Mesen 2.1.1, headless). "Measu
 ### Known permanent "failures" in a plain suite run
 
 `run_suite.py` reports these as FAIL on the combined ROM because they are driven by other tools or ROMs, not
-because the game is broken: `busy_rooms`, `perf_stress`, `state_pack`, `darunia_exit`, `town_smoke`. Verify them
+because the game is broken: `state_pack`, `darunia_exit`, `town_smoke` (`busy_rooms` now runs via its driver
+inside the suite; `perf_stress` is a helper). Verify them
 with their own drivers (table above). Any other FAIL is real until explained.
 
 Pack-dependent scenarios (e.g. `game_over_audio` needs `edges`) fail with a missing `.mss` error when the packs
@@ -42,13 +48,12 @@ for the current ROM digest were never generated. Generate every set first:
   are unguarded until a checkpoint shows them.
 - Background (nametable) tiles are not census-checked, except the HUD.
 
-### In progress (2026-12-03): test hardening
+### Test hardening status (2026-12-03, branch `test/hardening-integration`)
 
-Codex workstreams on `test/hardening-<id>` branches add more passive checks in the same style (proven on a
-planted bug, clean on the current build, switchable by env var): OAM/RAM ownership watchdog (`own`),
-build-to-build screenshot diff (`framediff`), unreached vanilla drawing code mapped to new checkpoints
-(`coverage`), lag headroom baseline and worst-case injection (`perf`), then background-tile census (`bgcensus`),
-PPU timing (`ppu`), random-input play (`monkey`) and extras. When merged, update this table.
+Merged: watcher registry (`tools/watchers.py`: one entry + one Lua file per passive check), ownership watchdog
+(opt-in), perf watchdog + headroom baseline, frame diff, coverage. Still to build: background-tile census, PPU
+timing, random-input play, extras. Release gate: every check reports zero findings on both ROMs. Open findings and
+ownership-map gaps are listed in `docs/STATUS.md` (2026-12-03 hardening rerun).
 
 ## What to run at each milestone
 
