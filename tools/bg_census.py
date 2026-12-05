@@ -51,7 +51,16 @@ def check_rom(rom, db=None, vanilla=None):
     prg, chr_data = chr_census.split_rom(rom)
     vp, vc = chr_census.split_rom(vanilla)
     errors = []
+    # Approved Barba PRG tables (intentional 'P:' keys, frame sets) are hashed at their
+    # combined-ROM offsets. The standalone MMC3 build assembles the same code without the
+    # portal hooks, so those tables sit at different offsets there; vanilla palette bytes
+    # (non-intentional 'P:' keys) do not move and stay checked on both layouts.
+    combined = len(prg) > 262144
+    def barba_prg(key):
+        return not combined and key.startswith('P:') and key in db['intentional']
     for key in set(db['tiles']) | set(db['intentional']):
+        if barba_prg(key):
+            continue
         data = chunk(key, prg, chr_data)
         if not data:
             errors.append(f'{key}: missing recorded data')
@@ -73,6 +82,8 @@ def check_rom(rom, db=None, vanilla=None):
         if data != expected:
             errors.append(f'{key}: vanilla background/palette data changed (seen {db["tiles"].get(key, "accepted")})')
     for reason, group in db.get('frame_sets', {}).items():
+        if not combined and any(k.startswith('P:') for k in group['keys']):
+            continue
         digest = hashlib.sha256(b''.join(chunk(k, prg, chr_data) for k in group['keys'])).hexdigest()
         if digest != group['sha256']:
             errors.append(f'frame set changed: {reason}')
