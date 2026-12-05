@@ -19,29 +19,29 @@ CAP_DIR = ROOT / "build" / "fe-captures"
 OUT_DIR = ROOT / "web" / "previews"
 
 SCENES = [
-    ("title", 256, 208, 120, 15),
-    ("ending", 256, 208, 156, 14),
-    ("grass_walk", 256, 176, 144, 20),
-    ("grass_attack", 256, 176, 84, 20),
-    ("upstab", 256, 176, 64, 20),
-    ("downstab", 256, 176, 80, 20),
-    ("cave_light", 256, 176, 96, 20),
-    ("burned_sign", 256, 176, 168, 20),
-    ("ngplus_melt", 256, 176, 84, 15),
-    ("ow_scenery", 256, 176, 64, 15),
-    ("palace_clouds", 256, 176, 72, 15),
-    ("spell_scales", 256, 176, 48, 20),
-    ("spell_wyrmling", 256, 176, 48, 20),
-    ("spell_meteor", 256, 176, 104, 20),
-    ("spell_inferno", 256, 176, 108, 20),
-    ("saria_town", 256, 176, 64, 20),
-    ("town_chaos", 256, 176, 64, 20),
+    ("title", 256, 224, 120, 15),
+    ("ending", 256, 224, 156, 14),
+    ("grass_walk", 256, 224, 144, 20),
+    ("grass_attack", 256, 224, 84, 20),
+    ("upstab", 256, 224, 64, 20),
+    ("downstab", 256, 224, 80, 20),
+    ("cave_light", 256, 224, 96, 20),
+    ("burned_sign", 256, 224, 168, 20),
+    ("ngplus_melt", 256, 224, 84, 15),
+    ("ow_scenery", 256, 224, 64, 15),
+    ("palace_clouds", 256, 224, 72, 15),
+    ("spell_scales", 256, 224, 48, 20),
+    ("spell_wyrmling", 256, 224, 48, 20),
+    ("spell_meteor", 256, 224, 104, 20),
+    ("spell_inferno", 256, 224, 108, 20),
+    ("saria_town", 256, 224, 64, 20),
+    ("town_chaos", 256, 224, 64, 20),
     ("crossover_portals", 256, 224, 120, 20),
-    ("ironknuckle_rebound", 256, 176, 96, 20),
-    ("palace_roar", 256, 176, 180, 20),
-    ("boss_meter", 256, 208, 80, 20),
-    ("boss_vanquished", 256, 208, 120, 20),
-    ("game_over", 256, 176, 64, 15),
+    ("ironknuckle_rebound", 256, 224, 96, 20),
+    ("palace_roar", 256, 224, 180, 20),
+    ("boss_meter", 256, 224, 80, 20),
+    ("boss_vanquished", 256, 224, 120, 20),
+    ("game_over", 256, 224, 64, 15),
 ]
 
 LUA_TEMPLATE = r"""
@@ -693,7 +693,7 @@ emu.addEventCallback(function()
             titleScrollStarted = true
         end
         if titleScrollStarted and frame % 5 == 0 and captured < 120 then
-            dumpCrop('title', 0, 24, 256, 208)
+            dumpCrop('title', 0, 8, 256, 224)
             captured = captured + 1
             if captured >= 120 then
                 logReport(string.format('title frames=%d endMode=%d endFC=%02X', captured, r(0x736), r(0xFC)))
@@ -746,14 +746,14 @@ emu.addEventCallback(function()
                     end
                 end
                 if dt >= 2 and dt % 2 == 0 and captured < 84 then
-                    dumpCrop('grass_walk', 0, 32, 256, 176)
+                    dumpCrop('grass_walk', 0, 8, 256, 224)
                     captured = captured + 1
                     grassOwFrames = grassOwFrames + 1
                 end
             end
         elseif grassSub == 'trans' then
             if r(0x736) ~= 11 and dt % 2 == 0 and captured < 92 then
-                dumpCrop('grass_walk', 0, 32, 256, 176)
+                dumpCrop('grass_walk', 0, 8, 256, 224)
                 captured = captured + 1
             end
             if r(0x736) == 11 and r(0x726) == 0 then
@@ -762,7 +762,7 @@ emu.addEventCallback(function()
             end
         elseif grassSub == 'side' then
             if dt % 2 == 0 and captured < 144 then
-                dumpCrop('grass_walk', 0, 32, 256, 176)
+                dumpCrop('grass_walk', 0, 8, 256, 224)
                 captured = captured + 1
                 grassSideFrames = grassSideFrames + 1
             end
@@ -778,7 +778,7 @@ emu.addEventCallback(function()
         if stepCenterWalk(192) then
             local adt = frame - actionStartFrame
             if adt % 3 == 0 and captured < 84 then
-                dumpCrop('grass_attack', 0, 32, 256, 176)
+                dumpCrop('grass_attack', 0, 8, 256, 224)
                 captured = captured + 1
                 if captured >= 84 then
                     logReport(string.format('grass_attack frames=%d px=%d screenX=%d', captured, pxWorld(), screenX()))
@@ -794,7 +794,7 @@ emu.addEventCallback(function()
         if stepCenterWalk(192) then
             local adt = frame - actionStartFrame
             if adt >= 2 and adt % 2 == 0 and captured < 64 then
-                dumpCrop('upstab', 0, 32, 256, 176)
+                dumpCrop('upstab', 0, 8, 256, 224)
                 captured = captured + 1
                 if captured >= 64 then
                     logReport(string.format('upstab frames=%d px=%d screenX=%d', captured, pxWorld(), screenX()))
@@ -817,7 +817,7 @@ emu.addEventCallback(function()
             if r(0xB6 + 2) == 1 then w(0x4E + 2, 196); w(0x71 + 2, 0) end
         end
         if dt >= 4 and dt % 2 == 0 and captured < 80 then
-            dumpCrop('downstab', 0, 32, 256, 176)
+            dumpCrop('downstab', 0, 8, 256, 224)
             captured = captured + 1
             if captured >= 80 then
                 logReport(string.format('downstab frames=%d endPx=%d screenX=%d bot1=%d bot2=%d',
@@ -842,7 +842,7 @@ emu.addEventCallback(function()
             w(0x70, 0)
         end
         if dt >= 4 and dt % 2 == 0 and captured < 96 then
-            dumpCrop('cave_light', 0, 32, 256, 176)
+            dumpCrop('cave_light', 0, 8, 256, 224)
             captured = captured + 1
             if captured >= 96 then
                 logReport(string.format('cave_light frames=%d 07AF=%02X 0785=%d px=%d py=%d screenX=%d',
@@ -906,7 +906,7 @@ emu.addEventCallback(function()
             if r(0x74C) ~= 0 then signSawDlg2 = true end
         end
         if dt % 3 == 0 and captured < 168 then
-            dumpCrop('burned_sign', 0, 32, 256, 176)
+            dumpCrop('burned_sign', 0, 8, 256, 224)
             captured = captured + 1
             if captured >= 168 then
                 logReport(string.format('burned_sign frames=%d room=%02X slot=%s dlg1=%s scorch=%s dlg2=%s',
@@ -931,7 +931,7 @@ emu.addEventCallback(function()
         w(0x86, 0); w(0x87, 0); w(0x88, 0); w(0x89, 0)
         if meltTargetX and r(0x74) > meltTargetX then ngSawMelt = true end
         if dt % 2 == 0 and captured < 84 then
-            dumpCrop('ngplus_melt', 0, 32, 256, 176)
+            dumpCrop('ngplus_melt', 0, 8, 256, 224)
             captured = captured + 1
             if captured >= 84 then
                 logReport(string.format('ngplus_melt frames=%d ow=(%d,%d) moved=%s',
@@ -952,7 +952,7 @@ emu.addEventCallback(function()
         local dt = frame - phaseStart
         w(0x86, 0); w(0x87, 0); w(0x88, 0); w(0x89, 0)
         if dt % 3 == 0 and captured < 64 then
-            dumpCrop('ow_scenery', 0, 32, 256, 176)
+            dumpCrop('ow_scenery', 0, 8, 256, 224)
             captured = captured + 1
             if captured >= 64 then
                 logReport(string.format('ow_scenery frames=%d ow=(%d,%d)', captured, r(0x73), r(0x74)))
@@ -964,7 +964,7 @@ emu.addEventCallback(function()
     elseif phase == 'palace_clouds' then
         local dt = frame - phaseStart
         if dt % 6 == 0 and captured < 72 then
-            dumpCrop('palace_clouds', 0, 32, 256, 176)
+            dumpCrop('palace_clouds', 0, 8, 256, 224)
             captured = captured + 1
             if captured >= 72 then
                 logReport(string.format('palace_clouds frames=%d px=%d room=%02X', captured, pxWorld(), r(0x561)))
@@ -977,7 +977,7 @@ emu.addEventCallback(function()
         if stepCenterWalk(192) then
             local adt = frame - actionStartFrame
             if adt % 3 == 0 and captured < 48 then
-                dumpCrop('spell_scales', 0, 32, 256, 176)
+                dumpCrop('spell_scales', 0, 8, 256, 224)
                 captured = captured + 1
                 if captured >= 48 then
                     logReport(string.format('spell_scales frames=%d px=%d screenX=%d', captured, pxWorld(), screenX()))
@@ -991,7 +991,7 @@ emu.addEventCallback(function()
         if stepCenterWalk(192) then
             local adt = frame - actionStartFrame
             if adt % 3 == 0 and captured < 48 then
-                dumpCrop('spell_wyrmling', 0, 32, 256, 176)
+                dumpCrop('spell_wyrmling', 0, 8, 256, 224)
                 captured = captured + 1
                 if captured >= 48 then
                     logReport(string.format('spell_wyrmling frames=%d px=%d screenX=%d', captured, pxWorld(), screenX()))
@@ -1011,7 +1011,7 @@ emu.addEventCallback(function()
                 meteorDive = true
             end
             if adt >= 4 and adt % 2 == 0 and captured < 104 then
-                dumpCrop('spell_meteor', 0, 32, 256, 176)
+                dumpCrop('spell_meteor', 0, 8, 256, 224)
                 captured = captured + 1
                 if captured >= 104 then
                     logReport(string.format('spell_meteor frames=%d px=%d screenX=%d', captured, pxWorld(), screenX()))
@@ -1064,7 +1064,7 @@ emu.addEventCallback(function()
                 tbSawCast = true
             end
             if fdt % 2 == 0 and captured < 108 then
-                dumpCrop('spell_inferno', 0, 32, 256, 176)
+                dumpCrop('spell_inferno', 0, 8, 256, 224)
                 captured = captured + 1
                 if captured >= 108 then
                     logReport(string.format('spell_inferno frames=%d px=%d screenX=%d cast=%s',
@@ -1084,7 +1084,7 @@ emu.addEventCallback(function()
         if r(0x736) ~= 5 then
             phase = 'saria_town_wait'; phaseStart = frame
         elseif (frame - phaseStart) % 3 == 0 and captured < 16 then
-            dumpCrop('saria_town', 0, 64, 256, 176)
+            dumpCrop('saria_town', 0, 8, 256, 224)
             captured = captured + 1
         end
     elseif phase == 'saria_town_wait' then
@@ -1095,7 +1095,7 @@ emu.addEventCallback(function()
         end
     elseif phase == 'saria_town' then
         if r(0x736) == 11 and (frame - phaseStart) % 3 == 0 and captured < 64 then
-            dumpCrop('saria_town', 0, 64, 256, 176)
+            dumpCrop('saria_town', 0, 8, 256, 224)
             captured = captured + 1
             if captured >= 64 then
                 logReport(string.format('saria_town frames=%d', captured))
@@ -1103,7 +1103,7 @@ emu.addEventCallback(function()
             end
         elseif frame - phaseStart > 400 then
             while captured < 64 do
-                dumpCrop('saria_town', 0, 64, 256, 176)
+                dumpCrop('saria_town', 0, 8, 256, 224)
                 captured = captured + 1
             end
             nextScene()
@@ -1114,7 +1114,7 @@ emu.addEventCallback(function()
         end
     elseif phase == 'town_chaos' then
         if (frame - phaseStart) % 3 == 0 and captured < 64 then
-            dumpCrop('town_chaos', 0, 32, 256, 176)
+            dumpCrop('town_chaos', 0, 8, 256, 224)
             captured = captured + 1
             if captured >= 64 then
                 logReport(string.format('town_chaos frames=%d', captured))
@@ -1169,7 +1169,7 @@ emu.addEventCallback(function()
             end
         end
         if wantCap and captured < 120 then
-            dumpCrop('crossover_portals', 0, 0, 256, 224)
+            dumpCrop('crossover_portals', 0, 8, 256, 224)
             captured = captured + 1
             if captured >= 120 then
                 logReport(string.format('crossover_portals frames=%d room=%02X endPage=%d endX=%d',
@@ -1217,7 +1217,7 @@ emu.addEventCallback(function()
             end
             ikTargetAlive = r(0xB6 + 2)
             if adt >= 2 and adt % 2 == 0 and captured < 96 then
-                dumpCrop('ironknuckle_rebound', 0, 32, 256, 176)
+                dumpCrop('ironknuckle_rebound', 0, 8, 256, 224)
                 captured = captured + 1
                 if captured >= 96 then
                     logReport(string.format('ironknuckle_rebound frames=%d px=%d screenX=%d reboundSeen=%s targetKind=%02X targetY=%d targetAlive=%d ikAlive=%d ikHp=%d',
@@ -1252,7 +1252,7 @@ emu.addEventCallback(function()
             end
         end
         if dt % 3 == 0 and captured < 180 then
-            dumpCrop('palace_roar', 0, 32, 256, 176)
+            dumpCrop('palace_roar', 0, 8, 256, 224)
             captured = captured + 1
             if captured >= 180 then
                 logReport(string.format('palace_roar frames=%d crystals=%d sawRoar=%s posShake=%s negShake=%s roarDt=%s..%s endMode=%d',
@@ -1281,7 +1281,7 @@ emu.addEventCallback(function()
             bossFightDt = dt
         end
         if bossFightDt and dt >= bossFightDt and (dt - bossFightDt) % 2 == 0 and captured < 80 then
-            dumpCrop('boss_meter', 0, 32, 256, 208, (TAG == 'vanilla') and 224 or nil)
+            dumpCrop('boss_meter', 0, 8, 256, 224, (TAG == 'vanilla') and 224 or nil)
             captured = captured + 1
             if captured >= 80 then
                 logReport(string.format('boss_meter frames=%d px=%d lock=%d slot=%s hp=%s->%s',
@@ -1320,7 +1320,7 @@ emu.addEventCallback(function()
             end
         end
         if bvCapStart and dt >= bvCapStart and (dt - bvCapStart) % 3 == 0 and captured < 120 then
-            dumpCrop('boss_vanquished', 0, 32, 256, 208, (TAG == 'vanilla') and 224 or nil)
+            dumpCrop('boss_vanquished', 0, 8, 256, 224, (TAG == 'vanilla') and 224 or nil)
             captured = captured + 1
             if captured >= 120 then
                 logReport(string.format('boss_vanquished frames=%d px=%d killSet=%s',
@@ -1351,7 +1351,7 @@ emu.addEventCallback(function()
         elseif frame >= goCapStart then
             w(0x0501, 0x80)
             if (frame - goCapStart) % 2 == 0 and captured < 64 then
-                dumpCrop('game_over', 0, 32, 256, 176)
+                dumpCrop('game_over', 0, 8, 256, 224)
                 captured = captured + 1
                 if captured >= 64 then
                     logReport(string.format('game_over frames=%d sawCA72=%s mode=%d', captured, tostring(sawGameOver), r(0x736)))
@@ -1388,7 +1388,7 @@ emu.addEventCallback(function()
                 wantCap = (endingTick % 2 == 0)
             end
             if wantCap and captured < 156 then
-                dumpCrop('ending', 0, 24, 256, 208)
+                dumpCrop('ending', 0, 8, 256, 224)
                 captured = captured + 1
                 if captured >= 156 then
                     logReport(string.format('ending frames=%d endStep=%d maxStep=%d sawFire=%s',
@@ -1400,7 +1400,7 @@ emu.addEventCallback(function()
         end
         if captured < 156 and frame - phaseStart > 3500 then
             while captured < 156 do
-                dumpCrop('ending', 0, 24, 256, 208)
+                dumpCrop('ending', 0, 8, 256, 224)
                 captured = captured + 1
             end
             logReport(string.format('ending frames=%d endStep=%d maxStep=%d sawFire=%s (fallback)',

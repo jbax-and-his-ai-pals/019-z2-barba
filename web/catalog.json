@@ -37,11 +37,11 @@
       "preview": {
         "off": "previews/cap_vanilla_grass_attack.png",
         "off_w": 256,
-        "off_h": 176,
+        "off_h": 224,
         "off_label": "Link (Sword Slash)",
         "on": "previews/cap_barba_grass_attack.png",
         "on_w": 256,
-        "on_h": 176,
+        "on_h": 224,
         "on_label": "Barba (Firebreath Volley)",
         "frames": 84,
         "fps": 20
@@ -64,11 +64,11 @@
       "preview": {
         "off": "previews/cap_vanilla_spell_scales.png",
         "off_w": 256,
-        "off_h": 176,
+        "off_h": 224,
         "off_label": "Vanilla Shield",
         "on": "previews/cap_barba_spell_scales.png",
         "on_w": 256,
-        "on_h": 176,
+        "on_h": 224,
         "on_label": "SCALES",
         "frames": 48,
         "fps": 20
@@ -91,11 +91,11 @@
       "preview": {
         "off": "previews/cap_vanilla_spell_wyrmling.png",
         "off_w": 256,
-        "off_h": 176,
+        "off_h": 224,
         "off_label": "Vanilla Fairy",
         "on": "previews/cap_barba_spell_wyrmling.png",
         "on_w": 256,
-        "on_h": 176,
+        "on_h": 224,
         "on_label": "WYRMLING",
         "frames": 48,
         "fps": 20
@@ -118,11 +118,11 @@
       "preview": {
         "off": "previews/cap_vanilla_spell_meteor.png",
         "off_w": 256,
-        "off_h": 176,
+        "off_h": 224,
         "off_label": "Vanilla Fire",
         "on": "previews/cap_barba_spell_meteor.png",
         "on_w": 256,
-        "on_h": 176,
+        "on_h": 224,
         "on_label": "METEOR",
         "frames": 104,
         "fps": 20
@@ -145,11 +145,11 @@
       "preview": {
         "off": "previews/cap_vanilla_spell_inferno.png",
         "off_w": 256,
-        "off_h": 176,
+        "off_h": 224,
         "off_label": "Vanilla Thunder",
         "on": "previews/cap_barba_spell_inferno.png",
         "on_w": 256,
-        "on_h": 176,
+        "on_h": 224,
         "on_label": "INFERNO",
         "frames": 108,
         "fps": 20
@@ -172,11 +172,11 @@
       "preview": {
         "off": "previews/cap_vanilla_upstab.png",
         "off_w": 256,
-        "off_h": 176,
+        "off_h": 224,
         "off_label": "Vanilla Up-Thrust",
         "on": "previews/cap_barba_upstab.png",
         "on_w": 256,
-        "on_h": 176,
+        "on_h": 224,
         "on_label": "Upward Breath & Head-Butt",
         "frames": 64,
         "fps": 20
@@ -199,11 +199,11 @@
       "preview": {
         "off": "previews/cap_vanilla_downstab.png",
         "off_w": 256,
-        "off_h": 176,
+        "off_h": 224,
         "off_label": "Vanilla Down-Thrust",
         "on": "previews/cap_barba_downstab.png",
         "on_w": 256,
-        "on_h": 176,
+        "on_h": 224,
         "on_label": "Dive Stomp & Tail",
         "frames": 80,
         "fps": 20
@@ -226,11 +226,11 @@
       "preview": {
         "off": "previews/cap_vanilla_ironknuckle_rebound.png",
         "off_w": 256,
-        "off_h": 176,
+        "off_h": 224,
         "off_label": "Vanilla Ironknuckle",
         "on": "previews/cap_barba_ironknuckle_rebound.png",
         "on_w": 256,
-        "on_h": 176,
+        "on_h": 224,
         "on_label": "Shield Rebound",
         "frames": 96,
         "fps": 20
@@ -283,11 +283,11 @@
       "preview": {
         "off": "previews/cap_vanilla_palace_roar.png",
         "off_w": 256,
-        "off_h": 176,
+        "off_h": 224,
         "off_label": "Vanilla Crystal",
         "on": "previews/cap_barba_palace_roar.png",
         "on_w": 256,
-        "on_h": 176,
+        "on_h": 224,
         "on_label": "Crystal Pulse & Shake",
         "frames": 180,
         "fps": 20
@@ -310,11 +310,11 @@
       "preview": {
         "off": "previews/cap_vanilla_title.png",
         "off_w": 256,
-        "off_h": 208,
+        "off_h": 224,
         "off_label": "Vanilla Title Screen",
         "on": "previews/cap_barba_title.png",
         "on_w": 256,
-        "on_h": 208,
+        "on_h": 224,
         "on_label": "Legend of Barba Title",
         "frames": 120,
         "fps": 15
@@ -337,11 +337,11 @@
       "preview": {
         "off": "previews/cap_vanilla_ending.png",
         "off_w": 256,
-        "off_h": 208,
+        "off_h": 224,
         "off_label": "Vanilla Ending",
         "on": "previews/cap_barba_ending.png",
         "on_w": 256,
-        "on_h": 208,
+        "on_h": 224,
         "on_label": "Barba Ending",
         "frames": 156,
         "fps": 14
@@ -364,11 +364,11 @@
       "preview": {
         "off": "previews/cap_vanilla_grass_walk.png",
         "off_w": 256,
-        "off_h": 176,
+        "off_h": 224,
         "off_label": "Vanilla Overworld Link",
         "on": "previews/cap_barba_grass_walk.png",
         "on_w": 256,
-        "on_h": 176,
+        "on_h": 224,
         "on_label": "Overworld Barba & Trail",
         "frames": 144,
         "fps": 20
@@ -406,11 +406,11 @@
       "preview": {
         "off": "previews/cap_vanilla_cave_light.png",
         "off_w": 256,
-        "off_h": 176,
+        "off_h": 224,
         "off_label": "Vanilla Dark Cave",
         "on": "previews/cap_barba_cave_light.png",
         "on_w": 256,
-        "on_h": 176,
+        "on_h": 224,
         "on_label": "Firelight Envelope & Halo",
         "frames": 96,
         "fps": 20
@@ -448,11 +448,11 @@
       "preview": {
         "off": "previews/cap_vanilla_town_chaos.png",
         "off_w": 256,
-        "off_h": 176,
+        "off_h": 224,
         "off_label": "Peaceful Towns (Vanilla)",
         "on": "previews/cap_barba_town_chaos.png",
         "on_w": 256,
-        "on_h": 176,
+        "on_h": 224,
         "on_label": "Town Chaos (Flee & Burn)",
         "frames": 64,
         "fps": 20
@@ -489,11 +489,11 @@
       "preview": {
         "off": "previews/cap_vanilla_burned_sign.png",
         "off_w": 256,
-        "off_h": 176,
+        "off_h": 224,
         "off_label": "Vanilla Intact Sign",
         "on": "previews/cap_barba_burned_sign.png",
         "on_w": 256,
-        "on_h": 176,
+        "on_h": 224,
         "on_label": "Scorched Sign Mark",
         "frames": 168,
         "fps": 20
@@ -516,11 +516,11 @@
       "preview": {
         "off": "previews/cap_vanilla_ngplus_melt.png",
         "off_w": 256,
-        "off_h": 176,
+        "off_h": 224,
         "off_label": "Vanilla Impassable Mountain",
         "on": "previews/cap_barba_ngplus_melt.png",
         "on_w": 256,
-        "on_h": 176,
+        "on_h": 224,
         "on_label": "NG+ Mountain Melt",
         "frames": 84,
         "fps": 15
@@ -540,11 +540,11 @@
       "preview": {
         "off": "previews/cap_vanilla_ow_scenery.png",
         "off_w": 256,
-        "off_h": 176,
+        "off_h": 224,
         "off_label": "Vanilla Static Overworld",
         "on": "previews/cap_barba_ow_scenery.png",
         "on_w": 256,
-        "on_h": 176,
+        "on_h": 224,
         "on_label": "Animated Overworld Foliage & Sparkles",
         "frames": 64,
         "fps": 15
@@ -564,11 +564,11 @@
       "preview": {
         "off": "previews/cap_vanilla_palace_clouds.png",
         "off_w": 256,
-        "off_h": 176,
+        "off_h": 224,
         "off_label": "Vanilla Static Clouds",
         "on": "previews/cap_barba_palace_clouds.png",
         "on_w": 256,
-        "on_h": 176,
+        "on_h": 224,
         "on_label": "Drifting IRQ Clouds",
         "frames": 72,
         "fps": 15
@@ -602,11 +602,11 @@
       "preview": {
         "off": "previews/cap_vanilla_saria_town.png",
         "off_w": 256,
-        "off_h": 176,
+        "off_h": 224,
         "off_label": "Vanilla Blue Water",
         "on": "previews/cap_barba_saria_town.png",
         "on_w": 256,
-        "on_h": 176,
+        "on_h": 224,
         "on_label": "Saria Foul Water",
         "frames": 64,
         "fps": 20
@@ -630,11 +630,11 @@
       "preview": {
         "off": "previews/cap_vanilla_boss_meter.png",
         "off_w": 256,
-        "off_h": 208,
+        "off_h": 224,
         "off_label": "Vanilla (8-Pip Left)",
         "on": "previews/cap_barba_boss_meter.png",
         "on_w": 256,
-        "on_h": 208,
+        "on_h": 224,
         "on_label": "Dark Souls Bottom Bar",
         "frames": 80,
         "fps": 20
@@ -654,11 +654,11 @@
       "preview": {
         "off": "previews/cap_vanilla_boss_vanquished.png",
         "off_w": 256,
-        "off_h": 208,
+        "off_h": 224,
         "off_label": "Vanilla (Immediate Key Drop)",
         "on": "previews/cap_barba_boss_vanquished.png",
         "on_w": 256,
-        "on_h": 208,
+        "on_h": 224,
         "on_label": "Boss Defeated Banner",
         "frames": 120,
         "fps": 20
@@ -743,11 +743,11 @@
       "preview": {
         "off": "previews/cap_vanilla_game_over.png",
         "off_w": 256,
-        "off_h": 176,
+        "off_h": 224,
         "off_label": "Vanilla Ganon",
         "on": "previews/cap_barba_game_over.png",
         "on_w": 256,
-        "on_h": 176,
+        "on_h": 224,
         "on_label": "Barba Link",
         "frames": 64,
         "fps": 15

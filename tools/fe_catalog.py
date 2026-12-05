@@ -40,7 +40,7 @@ FLAGS: list[dict[str, Any]] = [
         "barba": True,
         "requires": [],
         "description": "Hard switch between Vanilla Link and Full Barba (24x48 dragon with diagonal firebreath volleys, dragon spells, and Barba-specific mechanics).",
-        "preview": {"off": "previews/cap_vanilla_grass_attack.png", "off_w": 256, "off_h": 176, "off_label": "Link (Sword Slash)", "on": "previews/cap_barba_grass_attack.png", "on_w": 256, "on_h": 176, "on_label": "Barba (Firebreath Volley)", "frames": 84, "fps": 20},
+        "preview": {"off": "previews/cap_vanilla_grass_attack.png", "off_w": 256, "off_h": 224, "off_label": "Link (Sword Slash)", "on": "previews/cap_barba_grass_attack.png", "on_w": 256, "on_h": 224, "on_label": "Barba (Firebreath Volley)", "frames": 84, "fps": 20},
     },
     {
         "id": "spell_scales",
@@ -54,7 +54,7 @@ FLAGS: list[dict[str, Any]] = [
         "barba": True,
         "requires": ["barba_protagonist"],
         "description": "Replaces Shield with SCALES: navy outline + sky-blue body, cast roar/decor flash, and shielded-hit clang.",
-        "preview": {"off": "previews/cap_vanilla_spell_scales.png", "off_w": 256, "off_h": 176, "off_label": "Vanilla Shield", "on": "previews/cap_barba_spell_scales.png", "on_w": 256, "on_h": 176, "on_label": "SCALES", "frames": 48, "fps": 20},
+        "preview": {"off": "previews/cap_vanilla_spell_scales.png", "off_w": 256, "off_h": 224, "off_label": "Vanilla Shield", "on": "previews/cap_barba_spell_scales.png", "on_w": 256, "on_h": 224, "on_label": "SCALES", "frames": 48, "fps": 20},
     },
     {
         "id": "spell_wyrmling",
@@ -68,7 +68,7 @@ FLAGS: list[dict[str, Any]] = [
         "barba": True,
         "requires": ["barba_protagonist"],
         "description": "Replaces Fairy with an 8x16 flying Wyrmling form.",
-        "preview": {"off": "previews/cap_vanilla_spell_wyrmling.png", "off_w": 256, "off_h": 176, "off_label": "Vanilla Fairy", "on": "previews/cap_barba_spell_wyrmling.png", "on_w": 256, "on_h": 176, "on_label": "WYRMLING", "frames": 48, "fps": 20},
+        "preview": {"off": "previews/cap_vanilla_spell_wyrmling.png", "off_w": 256, "off_h": 224, "off_label": "Vanilla Fairy", "on": "previews/cap_barba_spell_wyrmling.png", "on_w": 256, "on_h": 224, "on_label": "WYRMLING", "frames": 48, "fps": 20},
     },
     {
         "id": "spell_meteor",
@@ -82,7 +82,7 @@ FLAGS: list[dict[str, Any]] = [
         "barba": True,
         "requires": ["barba_protagonist"],
         "description": "Replaces Fire with an airborne Down+B dive slam that sends floor shockwaves crawling left and right.",
-        "preview": {"off": "previews/cap_vanilla_spell_meteor.png", "off_w": 256, "off_h": 176, "off_label": "Vanilla Fire", "on": "previews/cap_barba_spell_meteor.png", "on_w": 256, "on_h": 176, "on_label": "METEOR", "frames": 104, "fps": 20},
+        "preview": {"off": "previews/cap_vanilla_spell_meteor.png", "off_w": 256, "off_h": 224, "off_label": "Vanilla Fire", "on": "previews/cap_barba_spell_meteor.png", "on_w": 256, "on_h": 224, "on_label": "METEOR", "frames": 104, "fps": 20},
     },
     {
         "id": "spell_inferno",
@@ -96,7 +96,7 @@ FLAGS: list[dict[str, Any]] = [
         "barba": True,
         "requires": ["barba_protagonist"],
         "description": "Replaces Thunder with a 4-wave 4-way firestorm (previewed at Thunderbird).",
-        "preview": {"off": "previews/cap_vanilla_spell_inferno.png", "off_w": 256, "off_h": 176, "off_label": "Vanilla Thunder", "on": "previews/cap_barba_spell_inferno.png", "on_w": 256, "on_h": 176, "on_label": "INFERNO", "frames": 108, "fps": 20},
+        "preview": {"off": "previews/cap_vanilla_spell_inferno.png", "off_w": 256, "off_h": 224, "off_label": "Vanilla Thunder", "on": "previews/cap_barba_spell_inferno.png", "on_w": 256, "on_h": 224, "on_label": "INFERNO", "frames": 108, "fps": 20},
     },
     {
         "id": "upstab_breath",
@@ -110,7 +110,7 @@ FLAGS: list[dict[str, Any]] = [
         "barba": True,
         "requires": ["barba_protagonist"],
         "description": "Technique-gated Up-Thrust (Up+B in air) fires upward diagonal firebreath volleys alongside a rising head-butt pose.",
-        "preview": {"off": "previews/cap_vanilla_upstab.png", "off_w": 256, "off_h": 176, "off_label": "Vanilla Up-Thrust", "on": "previews/cap_barba_upstab.png", "on_w": 256, "on_h": 176, "on_label": "Upward Breath & Head-Butt", "frames": 64, "fps": 20},
+        "preview": {"off": "previews/cap_vanilla_upstab.png", "off_w": 256, "off_h": 224, "off_label": "Vanilla Up-Thrust", "on": "previews/cap_barba_upstab.png", "on_w": 256, "on_h": 224, "on_label": "Upward Breath & Head-Butt", "frames": 64, "fps": 20},
     },
     {
         "id": "downstab_stomp",
@@ -124,7 +124,7 @@ FLAGS: list[dict[str, Any]] = [
         "barba": True,
         "requires": ["barba_protagonist"],
         "description": "Technique-gated Down-Thrust (Down in air) stomps easy enemies (HP 1..16, excluding shielded foes and bosses) on descent, with a downstab tail pose and contact item pickup.",
-        "preview": {"off": "previews/cap_vanilla_downstab.png", "off_w": 256, "off_h": 176, "off_label": "Vanilla Down-Thrust", "on": "previews/cap_barba_downstab.png", "on_w": 256, "on_h": 176, "on_label": "Dive Stomp & Tail", "frames": 80, "fps": 20},
+        "preview": {"off": "previews/cap_vanilla_downstab.png", "off_w": 256, "off_h": 224, "off_label": "Vanilla Down-Thrust", "on": "previews/cap_barba_downstab.png", "on_w": 256, "on_h": 224, "on_label": "Dive Stomp & Tail", "frames": 80, "fps": 20},
     },
     {
         "id": "ironknuckle_rebound",
@@ -138,7 +138,7 @@ FLAGS: list[dict[str, Any]] = [
         "barba": True,
         "requires": ["barba_protagonist"],
         "description": "Palace Ironknuckles bank downward firebreath off their shields toward other enemies.",
-        "preview": {"off": "previews/cap_vanilla_ironknuckle_rebound.png", "off_w": 256, "off_h": 176, "off_label": "Vanilla Ironknuckle", "on": "previews/cap_barba_ironknuckle_rebound.png", "on_w": 256, "on_h": 176, "on_label": "Shield Rebound", "frames": 96, "fps": 20},
+        "preview": {"off": "previews/cap_vanilla_ironknuckle_rebound.png", "off_w": 256, "off_h": 224, "off_label": "Vanilla Ironknuckle", "on": "previews/cap_barba_ironknuckle_rebound.png", "on_w": 256, "on_h": 224, "on_label": "Shield Rebound", "frames": 96, "fps": 20},
     },
     {
         "id": "glove_bricks",
@@ -178,7 +178,7 @@ FLAGS: list[dict[str, Any]] = [
         "barba": True,
         "requires": ["barba_protagonist"],
         "description": "Crystal floor pulse, Palace 6 drop roar, and Lava Link entrance camera/HUD shake.",
-        "preview": {"off": "previews/cap_vanilla_palace_roar.png", "off_w": 256, "off_h": 176, "off_label": "Vanilla Crystal", "on": "previews/cap_barba_palace_roar.png", "on_w": 256, "on_h": 176, "on_label": "Crystal Pulse & Shake", "frames": 180, "fps": 20},
+        "preview": {"off": "previews/cap_vanilla_palace_roar.png", "off_w": 256, "off_h": 224, "off_label": "Vanilla Crystal", "on": "previews/cap_barba_palace_roar.png", "on_w": 256, "on_h": 224, "on_label": "Crystal Pulse & Shake", "frames": 180, "fps": 20},
     },
     {
         "id": "title_screen",
@@ -192,7 +192,7 @@ FLAGS: list[dict[str, Any]] = [
         "barba": True,
         "requires": ["barba_protagonist"],
         "description": "Replaces the title screen with Barba on the cliff, lava shimmer, floating 'BARBA I: THE ADVENTURE OF BARBA' title graphic, and 2nd-roar screen shake.",
-        "preview": {"off": "previews/cap_vanilla_title.png", "off_w": 256, "off_h": 208, "off_label": "Vanilla Title Screen", "on": "previews/cap_barba_title.png", "on_w": 256, "on_h": 208, "on_label": "Legend of Barba Title", "frames": 120, "fps": 15},
+        "preview": {"off": "previews/cap_vanilla_title.png", "off_w": 256, "off_h": 224, "off_label": "Vanilla Title Screen", "on": "previews/cap_barba_title.png", "on_w": 256, "on_h": 224, "on_label": "Legend of Barba Title", "frames": 120, "fps": 15},
     },
     {
         "id": "ending_sequence",
@@ -206,7 +206,7 @@ FLAGS: list[dict[str, Any]] = [
         "barba": True,
         "requires": ["barba_protagonist"],
         "description": "Replaces Link with 24x48 Barba in the Triforce ending, custom wake-up dialogue, behind-curtain fireball, and credits.",
-        "preview": {"off": "previews/cap_vanilla_ending.png", "off_w": 256, "off_h": 208, "off_label": "Vanilla Ending", "on": "previews/cap_barba_ending.png", "on_w": 256, "on_h": 208, "on_label": "Barba Ending", "frames": 156, "fps": 14},
+        "preview": {"off": "previews/cap_vanilla_ending.png", "off_w": 256, "off_h": 224, "off_label": "Vanilla Ending", "on": "previews/cap_barba_ending.png", "on_w": 256, "on_h": 224, "on_label": "Barba Ending", "frames": 156, "fps": 14},
     },
     {
         "id": "overworld_barba_trail",
@@ -220,7 +220,7 @@ FLAGS: list[dict[str, Any]] = [
         "barba": True,
         "requires": ["barba_protagonist"],
         "description": "Replaces Link's overworld sprite with Barba, adds a multi-segment trailing body in encounters, and swaps the wandering overworld Fairy for a Wyrmling.",
-        "preview": {"off": "previews/cap_vanilla_grass_walk.png", "off_w": 256, "off_h": 176, "off_label": "Vanilla Overworld Link", "on": "previews/cap_barba_grass_walk.png", "on_w": 256, "on_h": 176, "on_label": "Overworld Barba & Trail", "frames": 144, "fps": 20},
+        "preview": {"off": "previews/cap_vanilla_grass_walk.png", "off_w": 256, "off_h": 224, "off_label": "Vanilla Overworld Link", "on": "previews/cap_barba_grass_walk.png", "on_w": 256, "on_h": 224, "on_label": "Overworld Barba & Trail", "frames": 144, "fps": 20},
     },
     {
         "id": "hud_and_death_polish",
@@ -247,7 +247,7 @@ FLAGS: list[dict[str, Any]] = [
         "barba": True,
         "requires": ["barba_protagonist"],
         "description": "10-step fireball-driven ember/warm/golden-orange lighting in dark grottos without the Candle, $2001 emphasis below scanline 31, and a behind-BG glow halo around live fireballs.",
-        "preview": {"off": "previews/cap_vanilla_cave_light.png", "off_w": 256, "off_h": 176, "off_label": "Vanilla Dark Cave", "on": "previews/cap_barba_cave_light.png", "on_w": 256, "on_h": 176, "on_label": "Firelight Envelope & Halo", "frames": 96, "fps": 20},
+        "preview": {"off": "previews/cap_vanilla_cave_light.png", "off_w": 256, "off_h": 224, "off_label": "Vanilla Dark Cave", "on": "previews/cap_barba_cave_light.png", "on_w": 256, "on_h": 224, "on_label": "Firelight Envelope & Halo", "frames": 96, "fps": 20},
     },
     # Barba-Only Options & Tunables
     {
@@ -275,7 +275,7 @@ FLAGS: list[dict[str, Any]] = [
         "barba": True,
         "requires": ["barba_protagonist"],
         "description": "Barba-only town panic: villagers flee and burn with multi-row shouts and MULTI KILL / GODLIKE combo counters.",
-        "preview": {"off": "previews/cap_vanilla_town_chaos.png", "off_w": 256, "off_h": 176, "off_label": "Peaceful Towns (Vanilla)", "on": "previews/cap_barba_town_chaos.png", "on_w": 256, "on_h": 176, "on_label": "Town Chaos (Flee & Burn)", "frames": 64, "fps": 20},
+        "preview": {"off": "previews/cap_vanilla_town_chaos.png", "off_w": 256, "off_h": 224, "off_label": "Peaceful Towns (Vanilla)", "on": "previews/cap_barba_town_chaos.png", "on_w": 256, "on_h": 224, "on_label": "Town Chaos (Flee & Burn)", "frames": 64, "fps": 20},
     },
     {
         "id": "error_ash_pile",
@@ -301,7 +301,7 @@ FLAGS: list[dict[str, Any]] = [
         "barba": True,
         "requires": ["barba_protagonist"],
         "description": "Firebreath chars town and overworld signs with a scorched mark and rotating burned-sign messages.",
-        "preview": {"off": "previews/cap_vanilla_burned_sign.png", "off_w": 256, "off_h": 176, "off_label": "Vanilla Intact Sign", "on": "previews/cap_barba_burned_sign.png", "on_w": 256, "on_h": 176, "on_label": "Scorched Sign Mark", "frames": 168, "fps": 20},
+        "preview": {"off": "previews/cap_vanilla_burned_sign.png", "off_w": 256, "off_h": 224, "off_label": "Vanilla Intact Sign", "on": "previews/cap_barba_burned_sign.png", "on_w": 256, "on_h": 224, "on_label": "Scorched Sign Mark", "frames": 168, "fps": 20},
     },
     {
         "id": "ngplus_mountain_melt",
@@ -315,7 +315,7 @@ FLAGS: list[dict[str, Any]] = [
         "barba": True,
         "requires": ["barba_protagonist"],
         "description": "On New Game+, pressing B on the overworld melts Mountain tiles into walkable Desert with live PPU attribute updates.",
-        "preview": {"off": "previews/cap_vanilla_ngplus_melt.png", "off_w": 256, "off_h": 176, "off_label": "Vanilla Impassable Mountain", "on": "previews/cap_barba_ngplus_melt.png", "on_w": 256, "on_h": 176, "on_label": "NG+ Mountain Melt", "frames": 84, "fps": 15},
+        "preview": {"off": "previews/cap_vanilla_ngplus_melt.png", "off_w": 256, "off_h": 224, "off_label": "Vanilla Impassable Mountain", "on": "previews/cap_barba_ngplus_melt.png", "on_w": 256, "on_h": 224, "on_label": "NG+ Mountain Melt", "frames": 84, "fps": 15},
     },
     # World, Presentation & Crossover (Decoupled)
     {
@@ -329,7 +329,7 @@ FLAGS: list[dict[str, Any]] = [
         "barba": True,
         "requires": [],
         "description": "Animates overworld forest trees, swaying grass, and sparkling desert/water tiles (previewed standing on a West Hyrule road overlooking desert, forest, and grass).",
-        "preview": {"off": "previews/cap_vanilla_ow_scenery.png", "off_w": 256, "off_h": 176, "off_label": "Vanilla Static Overworld", "on": "previews/cap_barba_ow_scenery.png", "on_w": 256, "on_h": 176, "on_label": "Animated Overworld Foliage & Sparkles", "frames": 64, "fps": 15},
+        "preview": {"off": "previews/cap_vanilla_ow_scenery.png", "off_w": 256, "off_h": 224, "off_label": "Vanilla Static Overworld", "on": "previews/cap_barba_ow_scenery.png", "on_w": 256, "on_h": 224, "on_label": "Animated Overworld Foliage & Sparkles", "frames": 64, "fps": 15},
     },
     {
         "id": "scanline_scenery",
@@ -342,7 +342,7 @@ FLAGS: list[dict[str, Any]] = [
         "barba": True,
         "requires": [],
         "description": "Replaces static background clouds with smooth behind-BG drifting parallax clouds, animated scenery, and a rock-steady MMC3 scanline HUD split.",
-        "preview": {"off": "previews/cap_vanilla_palace_clouds.png", "off_w": 256, "off_h": 176, "off_label": "Vanilla Static Clouds", "on": "previews/cap_barba_palace_clouds.png", "on_w": 256, "on_h": 176, "on_label": "Drifting IRQ Clouds", "frames": 72, "fps": 15},
+        "preview": {"off": "previews/cap_vanilla_palace_clouds.png", "off_w": 256, "off_h": 224, "off_label": "Vanilla Static Clouds", "on": "previews/cap_barba_palace_clouds.png", "on_w": 256, "on_h": 224, "on_label": "Drifting IRQ Clouds", "frames": 72, "fps": 15},
     },
     {
         "id": "enemy_polish",
@@ -367,7 +367,7 @@ FLAGS: list[dict[str, Any]] = [
         "barba": True,
         "requires": ["scanline_scenery"],
         "description": "Replaces vanilla Saria's blue river and village water with animated green foul water and bridge guard warning.",
-        "preview": {"off": "previews/cap_vanilla_saria_town.png", "off_w": 256, "off_h": 176, "off_label": "Vanilla Blue Water", "on": "previews/cap_barba_saria_town.png", "on_w": 256, "on_h": 176, "on_label": "Saria Foul Water", "frames": 64, "fps": 20},
+        "preview": {"off": "previews/cap_vanilla_saria_town.png", "off_w": 256, "off_h": 224, "off_label": "Vanilla Blue Water", "on": "previews/cap_barba_saria_town.png", "on_w": 256, "on_h": 224, "on_label": "Saria Foul Water", "frames": 64, "fps": 20},
     },
     {
         "id": "boss_meters",
@@ -381,7 +381,7 @@ FLAGS: list[dict[str, Any]] = [
         "barba": "souls",
         "requires": [],
         "description": "vanilla: Improved 8-pip left OAM meter (Gooma weapon priority, Lava Link A12 fix). souls: Full-width Dark Souls bottom bar with boss name above and white hit-flash drain.",
-        "preview": {"off": "previews/cap_vanilla_boss_meter.png", "off_w": 256, "off_h": 208, "off_label": "Vanilla (8-Pip Left)", "on": "previews/cap_barba_boss_meter.png", "on_w": 256, "on_h": 208, "on_label": "Dark Souls Bottom Bar", "frames": 80, "fps": 20},
+        "preview": {"off": "previews/cap_vanilla_boss_meter.png", "off_w": 256, "off_h": 224, "off_label": "Vanilla (8-Pip Left)", "on": "previews/cap_barba_boss_meter.png", "on_w": 256, "on_h": 224, "on_label": "Dark Souls Bottom Bar", "frames": 80, "fps": 20},
     },
     {
         "id": "boss_vanquished",
@@ -394,7 +394,7 @@ FLAGS: list[dict[str, Any]] = [
         "barba": True,
         "requires": [],
         "description": "Displays a centered 1-line Zelda II villager message box (<BOSS> VANQUISHED / FELLED / SLAIN / etc., or LINK EVICTED in Palace 6) with blue borders, zero-judder curtain expand/collapse, low-HP beep mute, and key-drop/XP hold until completion.",
-        "preview": {"off": "previews/cap_vanilla_boss_vanquished.png", "off_w": 256, "off_h": 208, "off_label": "Vanilla (Immediate Key Drop)", "on": "previews/cap_barba_boss_vanquished.png", "on_w": 256, "on_h": 208, "on_label": "Boss Defeated Banner", "frames": 120, "fps": 20},
+        "preview": {"off": "previews/cap_vanilla_boss_vanquished.png", "off_w": 256, "off_h": 224, "off_label": "Vanilla (Immediate Key Drop)", "on": "previews/cap_barba_boss_vanquished.png", "on_w": 256, "on_h": 224, "on_label": "Boss Defeated Banner", "frames": 120, "fps": 20},
     },
     {
         "id": "crossover_portals",
@@ -446,7 +446,7 @@ FLAGS: list[dict[str, Any]] = [
         "barba": True,
         "requires": [],
         "description": "Replaces Ganon's Game Over silhouette with the custom front-facing Link bust.",
-        "preview": {"off": "previews/cap_vanilla_game_over.png", "off_w": 256, "off_h": 176, "off_label": "Vanilla Ganon", "on": "previews/cap_barba_game_over.png", "on_w": 256, "on_h": 176, "on_label": "Barba Link", "frames": 64, "fps": 15},
+        "preview": {"off": "previews/cap_vanilla_game_over.png", "off_w": 256, "off_h": 224, "off_label": "Vanilla Ganon", "on": "previews/cap_barba_game_over.png", "on_w": 256, "on_h": 224, "on_label": "Barba Link", "frames": 64, "fps": 15},
     },
     {
         "id": "game_over_laughs",

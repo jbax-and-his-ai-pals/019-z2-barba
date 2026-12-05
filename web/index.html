@@ -1465,7 +1465,7 @@
 
     function playlistEl(playlist, displayW = 360, initialIdx = 0, onClipChange = null) {
       const targetW = displayW;
-      const targetH = Math.round(176 * (targetW / 256));
+      const targetH = Math.round(224 * (targetW / 256));
       const cv = document.createElement('canvas');
       cv.className = 'nes-canvas';
       cv.width = targetW;
