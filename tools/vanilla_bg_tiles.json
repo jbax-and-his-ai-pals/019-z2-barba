@@ -3060,6 +3060,10 @@
       "sha256": "74c3fd1de74fba095329bb68b6f70a86f4eb7c0eb1c3091bca2f6f376d35eb1d",
       "why": "Authored comma/apostrophe dialogue glyph in previously blank town BG slot, tools/assets.py TEXT_GLYPHS; inherited by town wind and Arcade clones"
     },
+    "30:1C": {
+      "sha256": "4f8c41de8f5a165d4e2c0a31710654155ada52853cf5a26321f9d0c8d498062e",
+      "why": "Producer-approved 2026-12-04: tools/assets.py shout/combo sprite recipe repaints CHR07 tile $9C (8x16 pair $9C/$9D). Vanilla fetches it as background only during the Game Over transition (NT $2250, line 144) while the palette is fully black (evidence: game_over_audio/death_continue/pack_tour -bgcensus-1.png), so it is never visible."
+    },
     "31:09": {
       "sha256": "45dcb8e0c3e403dff157dc472c2979e8537e1c2ff71a271825523daf12eaae48",
       "why": "Existing tools/assets.py compile_breath_icon: level-up BREATH fireball replaces sword C9"

@@ -8,13 +8,13 @@
 - Collection, planted-bug evidence, timing and remaining findings are documented
   in this worktree's `build/HARDENING-bgcensus-REPORT.md`. See `docs/TEST-PACK.md`
   for commands and explicit savestate/RAM-provenance coverage limits.
-- **Unresolved, not accepted:** vanilla Game Over transition fetches town BG
-  `30:1C` (CHR 07 tile `$9C`, repainted by the shout glyph recipe). Seen at
-  `game_over_audio` frame 582 and `death_continue` frame 2708, PPU `$09C0`,
-  nametable `$2250`, scanline 144. The PNGs are entirely black, so a visible
-  glitch is **not demonstrated**. The census deliberately retains the raw
-  mismatch, and its populated build guard blocks rebuilding pending a producer
-  decision or a scoped game fix; no exception or source change was made.
+- **Accepted exception (producer, 2026-12-04):** vanilla Game Over transition
+  fetches town BG `30:1C` (CHR 07 tile `$9C`, repainted by the shout/combo
+  sprite recipe in `tools/assets.py`). Seen at `game_over_audio` frame 582 and
+  `death_continue` frame 2708, PPU `$09C0`, nametable `$2250`, scanline 144,
+  while the screen is entirely black. Recorded in `intentional` in
+  `tools/vanilla_bg_tiles.json` with that reason; the build guard and
+  `death_continue` under `BGCENSUS=1` now pass.
 
 
 ## 2026-12-04 — Archived cosmetic gear OAM drawing & stale `gear` checkpoints removed
