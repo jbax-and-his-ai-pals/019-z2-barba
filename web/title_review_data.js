@@ -5,8 +5,8 @@ window.TITLE_REVIEW_DATA = {
       "id": "z2",
       "name": "Zelda II: Barba Edition",
       "original": "Zelda II: The Adventure of Link (Nintendo)",
-      "build_number": 825,
-      "status_label": "Build #825",
+      "build_number": 1265,
+      "status_label": "Build #1265",
       "summary": "Title screen with Barba on the cliff above the lava lake, THE ADVENTURE OF BARBA banner, and top-right build number.",
       "screens": [
         {
@@ -18,7 +18,7 @@ window.TITLE_REVIEW_DATA = {
             "caption": "Vanilla THE ADVENTURE OF LINK title screen"
           },
           "ours": {
-            "label": "Build #825",
+            "label": "Build #1265",
             "img": "previews/titles/z2_modded_title.png",
             "caption": "THE ADVENTURE OF BARBA title screen with build number"
           }
@@ -29,8 +29,8 @@ window.TITLE_REVIEW_DATA = {
       "id": "waldo",
       "name": "Where's Barba?",
       "original": "Where's Waldo? (THQ / Bethesda)",
-      "build_number": 74,
-      "status_label": "Build #74",
+      "build_number": 75,
+      "status_label": "Build #75",
       "summary": "Postcard title screen with THERE'S BARBA! banner, peeking Barba stamp, and bottom-right build number.",
       "screens": [
         {
@@ -42,7 +42,7 @@ window.TITLE_REVIEW_DATA = {
             "caption": "Vanilla WHERE'S WALDO? postcard title screen"
           },
           "ours": {
-            "label": "Build #74",
+            "label": "Build #75",
             "img": "previews/titles/waldo_modded_title.png",
             "caption": "THERE'S BARBA! postcard title screen with build number"
           }
@@ -53,8 +53,8 @@ window.TITLE_REVIEW_DATA = {
       "id": "feud",
       "name": "Barba's Beef",
       "original": "Family Feud (GameTek)",
-      "build_number": 79,
-      "status_label": "Build #79",
+      "build_number": 95,
+      "status_label": "Build #95",
       "summary": "Screen 0 credits splash with BARBA'S BEEF\u2122 and top-right build number, followed by Screen 1 oval marquee.",
       "screens": [
         {
@@ -66,7 +66,7 @@ window.TITLE_REVIEW_DATA = {
             "caption": "Vanilla FAMILY FEUD credits splash"
           },
           "ours": {
-            "label": "Build #79",
+            "label": "Build #95",
             "img": "previews/titles/feud_modded_s0.png",
             "caption": "BARBA'S BEEF\u2122 credits splash with build number"
           }
@@ -80,7 +80,7 @@ window.TITLE_REVIEW_DATA = {
             "caption": "Vanilla FAMILY FEUD marquee"
           },
           "ours": {
-            "label": "Build #79",
+            "label": "Build #95",
             "img": "previews/titles/feud_modded_s1.png",
             "caption": "BARBA'S BEEF marquee"
           }
@@ -91,8 +91,8 @@ window.TITLE_REVIEW_DATA = {
       "id": "dk",
       "name": "Barba Kong",
       "original": "Donkey Kong (Nintendo)",
-      "build_number": 27,
-      "status_label": "Build #27",
+      "build_number": 39,
+      "status_label": "Build #39",
       "summary": "BARBA KONG title screen with fireball selector cursor and top-right build number.",
       "screens": [
         {
@@ -104,7 +104,7 @@ window.TITLE_REVIEW_DATA = {
             "caption": "Vanilla DONKEY KONG title screen"
           },
           "ours": {
-            "label": "Build #27",
+            "label": "Build #39",
             "img": "previews/titles/dk_modded_title.png",
             "caption": "BARBA KONG title screen with build number"
           }
@@ -115,8 +115,8 @@ window.TITLE_REVIEW_DATA = {
       "id": "duck",
       "name": "Villager Hunt (Barba's Hunt)",
       "original": "Duck Hunt (Nintendo)",
-      "build_number": 37,
-      "status_label": "Build #37",
+      "build_number": 48,
+      "status_label": "Build #48",
       "summary": "BARBA'S HUNT marquee, Octoroks/Moas menu text, and top-right build number.",
       "screens": [
         {
@@ -128,7 +128,7 @@ window.TITLE_REVIEW_DATA = {
             "caption": "Vanilla DUCK HUNT title screen"
           },
           "ours": {
-            "label": "Build #37",
+            "label": "Build #48",
             "img": "previews/titles/duck_modded_title.png",
             "caption": "BARBA'S HUNT title screen with build number"
           }
@@ -139,8 +139,8 @@ window.TITLE_REVIEW_DATA = {
       "id": "wheel",
       "name": "Wheel of Barba",
       "original": "Wheel of Fortune (GameTek)",
-      "build_number": 28,
-      "status_label": "Build #28",
+      "build_number": 75,
+      "status_label": "Build #75",
       "summary": "Screen 1 WHEEL of BARBA credits with bottom-right build number, plus Screen 2 curved BARBA wheel and marquee.",
       "screens": [
         {
@@ -152,7 +152,7 @@ window.TITLE_REVIEW_DATA = {
             "caption": "Vanilla WHEEL OF FORTUNE credits screen"
           },
           "ours": {
-            "label": "Build #28",
+            "label": "Build #75",
             "img": "previews/titles/wheel_modded_s1.png",
             "caption": "WHEEL of BARBA credits screen with build number"
           }
@@ -166,7 +166,7 @@ window.TITLE_REVIEW_DATA = {
             "caption": "Vanilla WHEEL OF FORTUNE big wheel"
           },
           "ours": {
-            "label": "Build #28",
+            "label": "Build #75",
             "img": "previews/titles/wheel_modded_s2.png",
             "caption": "Curved BARBA big wheel and marquee ticker"
           }

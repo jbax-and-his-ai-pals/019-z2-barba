@@ -406,8 +406,8 @@ FLAGS: list[dict[str, Any]] = [
         "vanilla": False,
         "barba": True,
         "requires": [],
-        "description": "Enables the Rauru/Ruto portal doors into Barba's Arcade.",
-        "preview": {"off": "previews/cap_vanilla_crossover_portals.png", "off_w": 256, "off_h": 176, "off_label": "Vanilla Town Door", "on": "previews/cap_barba_crossover_portals.png", "on_w": 256, "on_h": 176, "on_label": "Barba's Arcade", "frames": 120, "fps": 20},
+        "description": "Enables the Rauru/Ruto portal doors into Barba's Arcade, featuring the scrolling marquee, themed subgame booths, colored rugs, and town Mini-Arcade unlock rooms.",
+        "preview": {"off": "previews/cap_vanilla_crossover_portals.png", "off_w": 256, "off_h": 224, "off_label": "Vanilla Town Door", "on": "previews/cap_barba_crossover_portals.png", "on_w": 256, "on_h": 224, "on_label": "Barba's Arcade", "frames": 120, "fps": 20},
     },
     {
         "id": "arcade_spells_and_gear",

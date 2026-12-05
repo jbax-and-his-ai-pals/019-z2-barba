@@ -36,7 +36,7 @@ SCENES = [
     ("spell_inferno", 256, 176, 108, 20),
     ("saria_town", 256, 176, 64, 20),
     ("town_chaos", 256, 176, 64, 20),
-    ("crossover_portals", 256, 176, 120, 20),
+    ("crossover_portals", 256, 224, 120, 20),
     ("ironknuckle_rebound", 256, 176, 96, 20),
     ("palace_roar", 256, 176, 180, 20),
     ("boss_meter", 256, 208, 80, 20),
@@ -1169,7 +1169,7 @@ emu.addEventCallback(function()
             end
         end
         if wantCap and captured < 120 then
-            dumpCrop('crossover_portals', 0, 32, 256, 176)
+            dumpCrop('crossover_portals', 0, 0, 256, 224)
             captured = captured + 1
             if captured >= 120 then
                 logReport(string.format('crossover_portals frames=%d room=%02X endPage=%d endX=%d',
