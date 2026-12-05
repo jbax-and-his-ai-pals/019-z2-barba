@@ -1,27 +1,44 @@
 {
   "repo": "jbax-and-his-ai-pals/019-z2-barba",
-  "tag": "dev",
-  "version": null,
-  "build_number": null,
-  "published": false,
+  "tag": "2.0",
+  "version": "2.0",
+  "build_number": 1265,
+  "published": true,
   "collections": [
     {
       "id": "all",
-      "title": "Complete BPS Collection",
-      "description": "Zelda II: Barba Edition + all standalone subgames (Flagship + MMC3 Compat).",
-      "filename": "barba-bps.zip",
-      "size_bytes": 984681,
-      "file_count": 11,
+      "title": "Complete Collection",
+      "description": "Zelda II: Barba Edition + all 5 standalone subgames (Mapper 176 + MMC3 Compat).",
+      "filename": "barba-complete.zip",
+      "size_bytes": 1690745,
+      "file_count": 12,
       "files": [
+        "barba-b1265.bps",
         "dk-b38.bps",
         "duck-b47.bps",
-        "feud-b92.bps",
+        "feud-b94.bps",
         "waldo-b76.bps",
         "wheel-b74.bps",
-        "barba-z2-compat-b1233.bps",
+        "barba-z2-compat-b1261.bps",
         "dk-compat-b39.bps",
         "duck-compat-b48.bps",
-        "feud-compat-b93.bps",
+        "feud-compat-b95.bps",
+        "waldo-compat-b75.bps",
+        "wheel-compat-b75.bps"
+      ]
+    },
+    {
+      "id": "compat-all",
+      "title": "Complete Compat Collection",
+      "description": "Barba I + all 5 subgames as Mapper 4 / MMC3 compat patches for EverDrives and older emulators.",
+      "filename": "barba-compat-complete.zip",
+      "size_bytes": 471127,
+      "file_count": 6,
+      "files": [
+        "barba-z2-compat-b1261.bps",
+        "dk-compat-b39.bps",
+        "duck-compat-b48.bps",
+        "feud-compat-b95.bps",
         "waldo-compat-b75.bps",
         "wheel-compat-b75.bps"
       ]
@@ -30,35 +47,44 @@
       "id": "subgames",
       "title": "Standalone Subgames",
       "description": "All 5 standalone Barba subgame .bps patches (Mapper 176).",
-      "filename": "barba-subgames-bps.zip",
-      "size_bytes": 505481,
+      "filename": "subgames.zip",
+      "size_bytes": 497886,
       "file_count": 5,
       "files": [
         "dk-b38.bps",
         "duck-b47.bps",
-        "feud-b92.bps",
+        "feud-b94.bps",
         "waldo-b76.bps",
         "wheel-b74.bps"
       ]
     },
     {
-      "id": "compat",
+      "id": "subgames-compat",
       "title": "Standalone Subgames (Compat)",
-      "description": "Universal Mapper 4 / MMC3 compatibility .bps patches for standalone subgames.",
-      "filename": "barba-compat-bps.zip",
-      "size_bytes": 479222,
-      "file_count": 6,
+      "description": "All 5 standalone subgame patches as Mapper 4 / MMC3 compat.",
+      "filename": "subgames-compat.zip",
+      "size_bytes": 377075,
+      "file_count": 5,
       "files": [
-        "barba-z2-compat-b1233.bps",
         "dk-compat-b39.bps",
         "duck-compat-b48.bps",
-        "feud-compat-b93.bps",
+        "feud-compat-b95.bps",
         "waldo-compat-b75.bps",
         "wheel-compat-b75.bps"
       ]
     }
   ],
   "patches": [
+    {
+      "id": "barba",
+      "game": "barba",
+      "tier": "main",
+      "title": "Barba I - The Adventure of Barba",
+      "filename": "barba-b1265.bps",
+      "mapper": "NES 2.0 Mapper 176",
+      "base_rom": "Zelda II: The Adventure of Link (USA PRG0)",
+      "size_bytes": 6185580
+    },
     {
       "id": "dk",
       "game": "dk",
@@ -84,8 +110,8 @@
       "game": "feud",
       "tier": "subgames",
       "title": "Barba's Beef",
-      "filename": "feud-b92.bps",
-      "size_bytes": 773100,
+      "filename": "feud-b94.bps",
+      "size_bytes": 773101,
       "mapper": "NES 2.0 Mapper 176",
       "base_rom": "Family Feud (USA)"
     },
@@ -114,8 +140,8 @@
       "game": "barba-z2-mmc3",
       "tier": "compat",
       "title": "Zelda II: Barba Edition (Standalone MMC3)",
-      "filename": "barba-z2-compat-b1233.bps",
-      "size_bytes": 419324,
+      "filename": "barba-z2-compat-b1261.bps",
+      "size_bytes": 419223,
       "mapper": "Mapper 4 (MMC3)",
       "base_rom": "Zelda II: The Adventure of Link (USA PRG0)"
     },
@@ -144,8 +170,8 @@
       "game": "feud",
       "tier": "compat",
       "title": "Barba's Beef (MMC3 Compat)",
-      "filename": "feud-compat-b93.bps",
-      "size_bytes": 507350,
+      "filename": "feud-compat-b95.bps",
+      "size_bytes": 507351,
       "mapper": "Mapper 4 (MMC3)",
       "base_rom": "Family Feud (USA)"
     },

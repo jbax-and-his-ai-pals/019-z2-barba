@@ -31,6 +31,28 @@ change how you play.
 
 Some dialogue contains strong profanity.
 
+## Download 2.0
+
+Get the patches from the [2.0 release](https://github.com/jbax-and-his-ai-pals/019-z2-barba/releases/tag/2.0)
+or the [project page](https://jbax-and-his-ai-pals.github.io/019-z2-barba/), which also lists
+base-ROM checksums for every game. Use the standard patch on Mesen 2.1.1+ and other
+Mapper 176 emulators or hardware. Use the **Compat** patch on EverDrives and older emulators
+(Mapper 4 / MMC3; no in-game subgames or cross-game extras).
+
+| Game | Base ROM | Patch | Compat patch |
+| --- | --- | --- | --- |
+| Barba I: The Adventure of Barba (with all 5 subgames) | Zelda II (USA PRG0) | [barba-b1265.bps](https://github.com/jbax-and-his-ai-pals/019-z2-barba/releases/download/2.0/barba-b1265.bps) | [barba-z2-compat-b1261.bps](https://github.com/jbax-and-his-ai-pals/019-z2-barba/releases/download/2.0/barba-z2-compat-b1261.bps) |
+| There's Barba! | Where's Waldo? (USA) | [waldo-b76.bps](https://github.com/jbax-and-his-ai-pals/019-z2-barba/releases/download/2.0/waldo-b76.bps) | [waldo-compat-b75.bps](https://github.com/jbax-and-his-ai-pals/019-z2-barba/releases/download/2.0/waldo-compat-b75.bps) |
+| Barba's Beef | Family Feud (USA) | [feud-b94.bps](https://github.com/jbax-and-his-ai-pals/019-z2-barba/releases/download/2.0/feud-b94.bps) | [feud-compat-b95.bps](https://github.com/jbax-and-his-ai-pals/019-z2-barba/releases/download/2.0/feud-compat-b95.bps) |
+| Barba Kong | Donkey Kong (USA / Rev A) | [dk-b38.bps](https://github.com/jbax-and-his-ai-pals/019-z2-barba/releases/download/2.0/dk-b38.bps) | [dk-compat-b39.bps](https://github.com/jbax-and-his-ai-pals/019-z2-barba/releases/download/2.0/dk-compat-b39.bps) |
+| Barba's Hunt | Duck Hunt (World) | [duck-b47.bps](https://github.com/jbax-and-his-ai-pals/019-z2-barba/releases/download/2.0/duck-b47.bps) | [duck-compat-b48.bps](https://github.com/jbax-and-his-ai-pals/019-z2-barba/releases/download/2.0/duck-compat-b48.bps) |
+| Wheel of Barba | Wheel of Fortune (USA) | [wheel-b74.bps](https://github.com/jbax-and-his-ai-pals/019-z2-barba/releases/download/2.0/wheel-b74.bps) | [wheel-compat-b75.bps](https://github.com/jbax-and-his-ai-pals/019-z2-barba/releases/download/2.0/wheel-compat-b75.bps) |
+
+Bundles: [barba-complete.zip](https://github.com/jbax-and-his-ai-pals/019-z2-barba/releases/download/2.0/barba-complete.zip) (all 12 patches) ·
+[barba-compat-complete.zip](https://github.com/jbax-and-his-ai-pals/019-z2-barba/releases/download/2.0/barba-compat-complete.zip) (6 compat patches) ·
+[subgames.zip](https://github.com/jbax-and-his-ai-pals/019-z2-barba/releases/download/2.0/subgames.zip) ·
+[subgames-compat.zip](https://github.com/jbax-and-his-ai-pals/019-z2-barba/releases/download/2.0/subgames-compat.zip)
+
 ## Patching and compatibility
 
 Apply the BPS for your version to a clean, headered USA PRG0 Zelda II ROM
