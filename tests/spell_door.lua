@@ -7,6 +7,9 @@ local function w(a,v)emu.write(a,v,m)end
 local frame,errors=0,0
 local openerSlot,openerEmerged,shotFired,talked,magicText,doorOpened,enteredHouse,learnedSpell=nil,false,false,false,false,false,false,false
 local emergeDoorBad=false
+-- After learning, the Wise Man opens the spell menu over his text box; close it and check
+-- the box's top rows (4-5, above the menu) were restored too.
+local menuOpenF,menuClosed,staleBoxTiles=nil,false,nil
 local doorColAddr,doorRoom=nil,nil
 local talkFrame,doorFrame=nil,nil
 local f=assert(io.open(OUTPUT_DIR..'/spell-door.txt','w'))
@@ -76,6 +79,9 @@ emu.addEventCallback(function()
             end
         end
     end
+    if menuOpenF and frame>=menuOpenF+40 and not menuClosed then
+        b={start=(frame>=menuOpenF+60 and frame<menuOpenF+64)}
+    end
     emu.setInput(b,0)
 end,emu.eventType.inputPolled)
 emu.addEventCallback(function()
@@ -118,6 +124,19 @@ emu.addEventCallback(function()
             if doorOpened and r(0x561)~=doorRoom then enteredHouse=true end
         else
             if (r(0x77B)&1)~=0 then learnedSpell=true end
+            if learnedSpell and not menuOpenF and r(0x524)==5 and r(0x74C)==0 then menuOpenF=frame end
+            if menuOpenF and not menuClosed and frame>menuOpenF+64 and r(0x524)==0 then
+                menuClosed=true
+                staleBoxTiles=0
+                for _,base in ipairs({0x2000,0x2400}) do
+                    for row=4,5 do
+                        for c=0,31 do
+                            local t=emu.read(base+row*32+c,emu.memType.nesPpuMemory)
+                            if t>=0xCA and t<=0xCC then staleBoxTiles=staleBoxTiles+1 end
+                        end
+                    end
+                end
+            end
         end
     end
     if frame==3200 then
@@ -134,6 +153,8 @@ emu.addEventCallback(function()
         check(doorOpened,'$14 opener opens doorway in collision RAM')
         check(enteredHouse,'Barba enters the opened spell house on Up')
         check(learnedSpell,'Barba learns the first Shield/Scales spell ($077B bit 0)')
+        check(menuClosed,'spell menu opened after learning and closed on Start')
+        check(staleBoxTiles==0,'no text-box border tiles left in rows 4-5 after the menu closes (stale='..tostring(staleBoxTiles)..')')
         f:write('RESULT '..(errors==0 and 'PASS' or 'FAIL')..'\n');f:close();stopScenario(errors==0 and 0 or 1)
     end
 end,emu.eventType.endFrame)

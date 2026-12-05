@@ -225,7 +225,7 @@ SpellMenuRestore0:
     asl
     asl
     asl
-    adc #$10                ; box starts at tile row 6 (metatile row 1)
+    adc #$00                ; restore index 0..21 = tile rows 4..25 (metatile rows 0..10)
     jsr $A57E
     lda #$00
     sta $00                 ; tile dest offset (0, 2, ..., 24)
@@ -1793,12 +1793,14 @@ SpellMenuAttrSave2:
 ; Emit 1 attribute row (7 bytes) into $0363,y on even $0525 (0,2,...,18).
 ; Inputs: $0E = 0 (draw: mask box quadrants to palette 00), nonzero (restore room attr).
 ;         Y = current $0363 offset (updated on return).
+; SpellEmitAttrMr2 takes the metatile row (1..10) in A instead.
 SpellEmitAttrRow2:
-    sty $0F
     lda $0525
     lsr
     clc
     adc #$01                ; mr = 1..10
+SpellEmitAttrMr2:
+    sty $0F
     lsr                     ; A = ar (0..5), Carry = ar_half (0=top, 1=bot)
     sta $02
     lda #$00
@@ -2416,19 +2418,15 @@ SpellMenuDraw2:
     lda #$01
     sta $0725
     inc $0525
-    lda $0525
-    cmp #SPELL_BOX_TILE_ROWS
-    bcc :+
-    inc $0524
-:
-    jmp $FFC5
+    jmp SpellDrawEnd2
 
-; Restore 1 tile row $0525 (19..0) from SPELL_ROW_BUF0/1 prepared by SpellMenuRestore0.
+; Restore 1 tile row $0525 (21..0 = screen rows 25..4) from SPELL_ROW_BUF0/1
+; prepared by SpellMenuRestore0. Rows 4-5 sit above the box; see SpellRestoreEnd2.
 SpellMenuRestore2:
     jsr BoxOrigin2
     lda $0525
     clc
-    adc #$06
+    adc #$04
     sta $05
     lda $0525
     lsr
@@ -2439,19 +2437,57 @@ SpellMenuRestore2:
     sta $08
     ldy $0362
     jsr EmitNtRow2
-    lda $0525
-    lsr
-    bcs @no_attr
     lda #$01
     sta $0E                 ; restore mode
-    jsr SpellEmitAttrRow2
+    lda $0525
+    lsr                     ; metatile row 0..10
+    bcs @no_attr
+    beq @no_attr            ; rows 4-5: their attribute byte comes back whole with rows 6-7
+    jsr SpellEmitAttrMr2
 @no_attr:
     lda #$FF
     sta $0363,y
     sty $0362
     lda #$01
     sta $0725
+    jmp SpellRestoreEnd2
+
+.segment "BANK1_GEAR2"
+
+; Draw tail: after the last row, the restore starts at row index 21 (screen row 25).
+SpellDrawEnd2:
+    lda $0525
+    cmp #SPELL_BOX_TILE_ROWS
+    bcc SpellRestoreRet2
+    inc $0524
+    lda #(SPELL_BOX_TILE_ROWS + 2)
+    sta $0525
+    bne SpellRestoreRet2
+
+; Restore tail. Screen rows 4-5 are restored only when a Wise Man opened the
+; menu: his 12-row text box starts at row 4, two rows above the menu, and the
+; game opens the menu straight over it ($B776). Otherwise stop after row 6.
+SpellRestoreEnd2:
+    lda $0525
+    cmp #$02
+    bne SpellRestoreRet2
+    lda $0707
+    beq @stop               ; caves/encounters
+    cmp #$03
+    bcs @stop               ; palaces
+    jsr ArcadeRoom2
+    bcs @stop
+    ldx $048B
+    lda $A1,x
+    cmp #$0F                ; Wise Man
+    beq SpellRestoreRet2
+@stop:
+    lda #$00
+    sta $0525               ; SpellMenuRestore0 ends on its next DEC
+SpellRestoreRet2:
     jmp $FFC5
+
+.segment "BANK1_SPELLS"
 
 ; Handle Start, Select (Gear toggle), Up/Down, Left/Right cursor in 2-column Spell Menu.
 SpellMenuInput2:

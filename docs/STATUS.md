@@ -1,5 +1,36 @@
 # Barba Edition status
 
+## 2026-12-04 — Lava Link head overlap fix (Build #1262)
+
+- **Bug (producer report):** Lava Link's top neck piece (`$18/$1A`, `$24/$26`, `$2C/$2E` at OAM `$48`) overlapped Link's
+  16x16 head (`$14/$16`, `$1C/$22`, `$28/$2A`) when centered via `$B286 = $02/$FE`, stamping a green tunic block over his
+  cap and face.
+- **Fix:** blanked the unused back-half head pairs in `compile_lava_link()` (`tools/boss_art.py`), reordered
+  `LavaLinkSrcTile` (`src/boss_meter.inc`) and the R5 bank 174 slot loop (`tools/build.py`) so those 6 pairs sit at
+  indices 10..15, and hid them offscreen (`Y = $F8`) in `RemapLavaLinkOam4`.
+- **Checks:** `python -m unittest discover -s tests` (170 OK), `tests/link_boss.lua` (`RESULT PASS`), and visual
+  inspection of `build/link_boss_beam.png` / `build/link_boss_rising.png`. Core and Bosses test packs regenerated.
+
+## 2026-12-04 — Stale text-box border after learning a spell (Build #1260 / Z2 Compat #1261)
+
+- **Bug (producer report):** after a Wise Man teaches a spell, a teal bar with corner posts stayed near the top of
+  the room once the spell menu closed. It was the top two rows of the Wise Man's text box. The enlarged box
+  (`DLG_BOX_PAIRS = 6`, 12 rows) starts at screen row 4, two rows above the spell menu (rows 6-25). Vanilla opens the
+  menu straight over the box (`$B776`), and the menu restore only rebuilt its own 20 rows. The restored attribute row
+  repainted the leftover tiles in the room palette.
+- **Fix:** the spell menu restore now indexes screen rows 4-25 (`SpellMenuRestore0` metatile base `+$00`;
+  `SpellMenuRestore2` row `+4`; `SpellEmitAttrMr2` entry). `SpellDrawEnd2` starts the restore at row 25.
+  `SpellRestoreEnd2` (`BANK1_GEAR2`) rebuilds rows 4-5 only in a town (`$0707` 1/2), outside the Arcade, when the
+  last talker (`$048B`) is a Wise Man (`$0F`). In every other pause the restore still stops after row 6, so there's
+  no extra frame and nothing above the menu is touched.
+- **Checks:** `tests/spell_door.lua` now closes the post-learn menu and counts `$CA-$CC` box tiles in rows 4-5 of
+  both nametables. It fails on the pre-fix source (`stale=20`) and passes on #1260 and Compat #1261. `spell_menu_2col`
+  (combined and compat), `arcade_pause_vblank` (fresh `arcade_hub` pack), `levelup_pane`, `sage_basement`, `town`,
+  `dialogue_speed`, `arcade_spells_p2/p3`, `cosmetic_gear`, `scanline_irq`, `hud_timing` and `farcall` pass. Unit
+  tests OK.
+- **Playtest:** learn any spell from a Wise Man, then close the spell menu with Start. The wall above the menu area
+  should be plain bricks, with no bar or corner posts.
+
 ## 2026-12-04 — `perf_upward` slot-3 starvation was a watcher false positive
 
 - **Verdict:** not a game bug. `tests/perf_upward.lua` pokes six Bots into Palace 1 room `3:0:5` but never sets the
