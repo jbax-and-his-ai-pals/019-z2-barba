@@ -25,6 +25,7 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--rom', type=Path, default=ROOT / 'build/barba.nes')
     ap.add_argument('--sets', default='', help='comma-separated checkpoint sets (default: every generated set)')
+    ap.add_argument('--timeout', type=int, help='explicit seconds for instrumented/contended tours')
     ap.add_argument('--generate', action='store_true', help='generate every checkpoint set first')
     args = ap.parse_args()
     report = json.loads((args.rom.resolve().parent / 'build-report.json').read_text())
@@ -39,7 +40,7 @@ def main() -> int:
     states = [p for s in sets for p in sorted((pack / s).glob('*.mss'))]
     (ROOT / 'build/pack-tour-list.txt').write_text('\n'.join(p.as_posix() for p in states) + '\n')
     print(f'{len(states)} checkpoints in {len(sets)} sets')
-    code = emulator_test.run(ROOT / 'tests/pack_tour.lua', args.rom, timeout=60 + 3 * len(states))
+    code = emulator_test.run(ROOT / 'tests/pack_tour.lua', args.rom, timeout=args.timeout if args.timeout is not None else 60 + 3 * len(states))
     for name in ('pack_tour.txt', 'pack_tour-chrcensus.txt'):
         path = ROOT / 'build' / name
         if path.exists():

@@ -125,6 +125,11 @@ def subgame_tile_globals(rom: Path, name: str) -> str:
     return 'SUBTILE_NAME = ' + json.dumps(name) + '\n'
 
 
+def bg_globals(rom: Path, name: str) -> str:
+    import bg_census
+    return bg_census.lua_globals(rom, name)
+
+
 WATCHERS = (
     Watcher('chr_watchdog', 'chr_watchdog.lua', 'chrwatch', 'CHRWATCH', skip_z2, chr_globals),
     Watcher('chr_census', 'chr_census.lua', 'chrcensus', 'CHRWATCH', skip_z2, census_globals),
@@ -132,6 +137,7 @@ WATCHERS = (
     Watcher('perf_watchdog', 'perf_watchdog.lua', 'perfwatch', 'PERF_WATCH', skip_perf, perf_globals),
     Watcher('subgame_tile_watchdog', 'subgame_tile_watchdog.lua', 'subtile', 'SUBGAME_TILEWATCH',
             skip_subgame, subgame_tile_globals),
+    Watcher('bg_census', 'bg_census.lua', 'bgcensus', 'BGCENSUS', skip_own, bg_globals, opt_in=True),
 )
 
 

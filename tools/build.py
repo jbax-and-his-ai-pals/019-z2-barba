@@ -2956,12 +2956,13 @@ def build(source_path: Path, output: Path, title_roar_wav: Path | None = ROOT/'a
         target_buf = bytearray(target)
         target_buf[r5_off + badge_start : r5_off + badge_start + 96] = _render_badge_tiles(final_build_num)
         target = bytes(target_buf)
-    # Vanilla sprite census (tools/vanilla_sprite_tiles.json): every 8x16 pair the original
-    # game code was seen drawing must keep its original art, unless accepted with a reason.
+    # Vanilla sprite/background censuses: recorded CHR and palette source data must
+    # remain original, except exact hash-frozen art/animation entries with reasons.
     import chr_census
-    census_errors = chr_census.check_rom(target)
+    import bg_census
+    census_errors = chr_census.check_rom(target) + bg_census.check_rom(target)
     if census_errors:
-        raise ValueError('Patch changed CHR the original game draws (tools/chr_census.py):\n  '
+        raise ValueError('Vanilla CHR/palette census failed (tools/chr_census.py, tools/bg_census.py):\n  '
                          + '\n  '.join(census_errors))
     patch = encode(source, target, 'Zelda II - Barba Edition | development alpha',
                    [(chr_base+30*4096+len(ow), CHR_OFFSET+16*4096+len(ow), 0x60*16-len(ow)),

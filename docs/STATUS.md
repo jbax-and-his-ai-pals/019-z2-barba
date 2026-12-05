@@ -1,5 +1,22 @@
 # Barba Edition status
 
+## 2026-12-04 - Background tile/palette census hardening
+
+- Added the registered, opt-in `BGCENSUS=1` background-fetch and palette watcher,
+  recorded 8x8 tile/source-palette database, hash-frozen intentional animation
+  frames, and an always-on build guard. No game source or gate changes.
+- Collection, planted-bug evidence, timing and remaining findings are documented
+  in this worktree's `build/HARDENING-bgcensus-REPORT.md`. See `docs/TEST-PACK.md`
+  for commands and explicit savestate/RAM-provenance coverage limits.
+- **Unresolved, not accepted:** vanilla Game Over transition fetches town BG
+  `30:1C` (CHR 07 tile `$9C`, repainted by the shout glyph recipe). Seen at
+  `game_over_audio` frame 582 and `death_continue` frame 2708, PPU `$09C0`,
+  nametable `$2250`, scanline 144. The PNGs are entirely black, so a visible
+  glitch is **not demonstrated**. The census deliberately retains the raw
+  mismatch, and its populated build guard blocks rebuilding pending a producer
+  decision or a scoped game fix; no exception or source change was made.
+
+
 ## 2026-12-04 — Archived cosmetic gear OAM drawing & stale `gear` checkpoints removed
 
 - Removed `DrawExtraGear4` (`waldo_portal.inc` / `boss_meter.inc`) and the `BARBA_GEAR` Bank 4 hop (`scanline_irq.inc`) so legacy/poked `BARBA_GEAR` bits no longer draw archived Mega Helmet (`$79`) or Championship Belt (`$7D`) OAM tiles over Barba's head/neck.
@@ -220,7 +237,7 @@ For the Barba 2.0 blueprint, MMC3 tradeoffs, and phased execution plan, see [ROA
   - **Accepted as Barba art:** title/intro/File Select dragon; dragon tiles drawn by native player, fall, Dark Link and banner code; DOUBLE sparks on native projectile tiles `$78/$7A`; candle shimmer clones 214-227; new overworld fairy and fire art in CHR 31.
   - **Awaiting the producer (`review`):** `176:0E` Helmethead room (x4 y181) and `177:1C` Carock room (x96 y192): the Souls boss R5 banks put art where the original draws a blank pair (a stray dot, and 3 pixels at Carock's feet). `24:04` Rauru with the combo banner up: an original-code sprite drew a dragon tile at x8 y67. Arcade banks 775/1819: confirm these are the intended Arcade sprites.
   - **Verified:** the full Mapper 176 suite on #1242 gave `120 PASS` and 0 census FAIL lines; the other 7 FAILs are the 6 known drivers plus the signed-off `p2-decoy-hat` lag frame. The 161-checkpoint tour passes. The census is skipped wherever the watchdog is (subgame, portal and Waldo scenarios). Standalone #1243: build check passes; runtime census was run on `gameplay` and `shield_enemies` only (same counts as the combined ROM), not the full compat suite.
-  - **Coverage limit:** the census covers what the suite and the 161 checkpoints show. A room, enemy or effect that none of them reaches is still unguarded until a checkpoint or scenario shows it. Background tiles, except the HUD, are not covered.
+  - **Coverage limit:** the census covers what the suite and the 161 checkpoints show. A room, enemy or effect that none of them reaches is still unguarded until a checkpoint or scenario shows it. Background tiles fetched from observed vanilla-owned cells below the HUD are now collected by the opt-in `BGCENSUS=1` watcher and protected at build time once recorded; preloaded savestate cells remain unknown until rewritten. Palette coverage combines runtime last-writer checks, direct source packets and recorded PRG tables; unknown RAM provenance is not covered.
 
 - **HUD meter glyph fix + CHR/HUD watchdog (Build #1237):**
   - **Bug:** Build #1234 moved combo digits `3`/`4` onto town R3 pairs `$6E/$70`, which are the vanilla HUD meter fill sprites (OAM `$F8` magic / `$FC` life, drawn in every side-view area). In towns the bars showed `4`/`3` after any burn or chat. The digits now live on `$52` (palace candle flame) and `$72` (P-bag), which never appear in towns.

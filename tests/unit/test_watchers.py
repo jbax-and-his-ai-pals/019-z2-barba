@@ -77,7 +77,7 @@ class RegistryTests(unittest.TestCase):
             self.assertEqual(run_suite.grade('boot', 0, since)[0], 'FAIL')
 
     def test_subgame_tile_watchdog_targets_only_subgames(self):
-        sub = watchers.WATCHERS[-1]
+        sub = next(w for w in watchers.WATCHERS if w.name == 'subgame_tile_watchdog')
         self.assertEqual(sub.name, 'subgame_tile_watchdog')
         with patch.dict(os.environ, {}, clear=True):
             self.assertNotEqual(
