@@ -16,7 +16,7 @@ window.BARBA_RELEASE_NOTES = {
           preview: {
             src: "previews/cap_barba_title.png",
             w: 256,
-            h: 208,
+            h: 224,
             frames: 120,
             fps: 15,
             caption: "Barba Edition v2.0 Title Screen (NES 2.0 Mapper 176)"
@@ -45,7 +45,7 @@ window.BARBA_RELEASE_NOTES = {
           preview: {
             src: "previews/cap_barba_grass_attack.png",
             w: 256,
-            h: 176,
+            h: 224,
             frames: 84,
             fps: 20,
             caption: "5-Shot Firebreath Volley & Load Governor"
@@ -82,7 +82,7 @@ window.BARBA_RELEASE_NOTES = {
           preview: {
             src: "previews/cap_barba_cave_light.png",
             w: 256,
-            h: 176,
+            h: 224,
             frames: 96,
             fps: 20,
             caption: "Dark-Cave Envelope Firelight & Glow Halo"
@@ -156,7 +156,7 @@ window.BARBA_RELEASE_NOTES = {
           preview: {
             src: "previews/cap_barba_game_over.png",
             w: 256,
-            h: 176,
+            h: 224,
             frames: 64,
             fps: 15,
             caption: "Barba Link Game Over & Reworked Laughs"
@@ -218,7 +218,7 @@ window.BARBA_RELEASE_NOTES = {
           preview: {
             src: "previews/cap_barba_palace_clouds.png",
             w: 256,
-            h: 176,
+            h: 224,
             frames: 72,
             fps: 15,
             caption: "MMC3 IRQ Clouds & Zero-Lag Verification"
