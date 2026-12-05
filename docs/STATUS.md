@@ -1,5 +1,36 @@
 # Barba Edition status
 
+## 2026-12-04 - Passive PPU timing watchdog (hardening-ppu)
+
+- Added `tests/ppu_watch.lua`, registry wiring, validated exception data in
+  `tools/ppu_exceptions.json` / `tools/ppu_policy.py`, and four ROM-free unit tests.
+  No game source or ROM patches changed. See TEST-PACK's PPU watchdog section.
+- Actual CPU-store scratch plants proved all three requested regressions:
+  $2007 at line 100 (PC $0625), rug CHR 20 lines late at 227 (PC $FD59),
+  and an actual intervening MMC3 IRQ tearing select/data (PC $0675).
+- Full Mapper 176 run with `PPUWATCH=1`: **52 PASS / 74 FAIL**, 126 scenarios,
+  113.2 minutes. **Not a clean pass.** 71 PPU summaries contain 29,361 timing
+  events: 879 retained visible-CHR and 203 retained IRQ-drift evidence lines;
+  all 1,082 referenced PNGs exist. No unplanted visible $2006/$2007, DMA or
+  torn-pair findings. Findings were retained, not exempted or fixed in game code.
+- Examples: town_combo frame 1205, line 1, PC $A43E -> $8001; scanline_irq
+  frame 1480, line 0, PC $BCCC -> $8001; arcade_marquee_text frame 34,
+  HUD split at line 32 instead of 31. Full local evidence:
+  `build/HARDENING-ppu-FINDINGS.md` and `build/suite-176-ppu/summary.json`.
+  Some routine fixtures deliberately run code outside normal scheduling; these
+  observations need producer triage, not an assertion of 29,361 visible glitches.
+- Existing harness invocation failures: darunia_exit/town_smoke need the World
+  pack ROM, state_pack needs PACK_DIR; pack generation itself validated all sets.
+  The full run also retained arcade-sign-burn and perf_upward perf-watch FAILs.
+  subgame_rewards_e2e timed out at 180 s twice; its coverage is partial.
+- Standalone Mapper 176 DK: scenario and PPU watchdog PASS (131 frames,
+  37,607 writes). `python -m unittest discover -s tests`: **158 PASS** after
+  generating the ignored local title-review fixture using its existing generator.
+- Full write tracing is **opt-in** (`PPUWATCH=1`, disable `PPUWATCH=0`): five
+  representative scenarios took 21.314 s off / 164.745 s on (+672.9%). This
+  exceeds the 15% default-on budget; no emulated NES timing is changed.
+
+
 ## 2026-12-04 — Archived cosmetic gear OAM drawing & stale `gear` checkpoints removed
 
 - Removed `DrawExtraGear4` (`waldo_portal.inc` / `boss_meter.inc`) and the `BARBA_GEAR` Bank 4 hop (`scanline_irq.inc`) so legacy/poked `BARBA_GEAR` bits no longer draw archived Mega Helmet (`$79`) or Championship Belt (`$7D`) OAM tiles over Barba's head/neck.

@@ -1,0 +1,58 @@
+{
+  "intentional": [
+    {
+      "kind": "ppu",
+      "pc": 42837,
+      "min": 140,
+      "max": 140,
+      "reason": "Title split first $2006 write preloads t; tools/build.py title_split."
+    },
+    {
+      "kind": "ppu",
+      "pc": 42858,
+      "min": 143,
+      "max": 143,
+      "reason": "Title split final $2006 write copies t to v in HBlank."
+    },
+    {
+      "kind": "ppu",
+      "pc": 43915,
+      "min": 140,
+      "max": 140,
+      "reason": "Story uses the same documented title_split sequence."
+    },
+    {
+      "kind": "ppu",
+      "pc": 43936,
+      "min": 143,
+      "max": 143,
+      "reason": "Story final $2006 write in HBlank."
+    },
+    {
+      "kind": "chr",
+      "label": "SoulsVanqIrq7",
+      "offset": 70,
+      "min": 214,
+      "max": 214,
+      "reason": "Souls split disables rendering in line 213 HBlank then installs R1 in blanked line 214; src/vanquished.inc."
+    },
+    {
+      "kind": "chr",
+      "label": "VanquishedIrq7",
+      "offset": 53,
+      "min": 1,
+      "max": 2,
+      "relative": true,
+      "reason": "Vanquished Enter/Exit R1 swap occurs while blanked at target+1..2."
+    },
+    {
+      "kind": "chr",
+      "label": "ArcadeRugR0Irq7",
+      "offset": 15,
+      "min": 207,
+      "max": 207,
+      "reason": "Arcade rug R0 swap deliberately waits from IRQ line 206 to HBlank of line 207."
+    }
+  ],
+  "forced_blank_reason": "PPUMASK rendering disabled: room loading and Souls/Vanquished palette/CHR uploads are safe without PPU fetches."
+}
