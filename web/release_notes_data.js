@@ -127,7 +127,7 @@ window.BARBA_RELEASE_NOTES = {
           preview: {
             src: "previews/cap_barba_crossover_portals.png",
             w: 256,
-            h: 176,
+            h: 224,
             frames: 120,
             fps: 20,
             caption: "Barba's Arcade (Rauru) & Hyrule Portals"
