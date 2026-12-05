@@ -4,8 +4,8 @@ window.BARBA_RELEASE_NOTES = {
       id: "v2.0",
       version: "v2.0",
       title: "The Arcade & MMC3 Overhaul",
-      date: "2026-11-28",
-      status: "Upcoming Release",
+      date: "2026-12-05",
+      status: "Released",
       badgeClass: "b-coupled",
       tags: ["NES 2.0 Mapper 176 (FK23C)", "Mapper 4 (MMC3) Compat", "5 Crossover Subgames"],
       summary:
