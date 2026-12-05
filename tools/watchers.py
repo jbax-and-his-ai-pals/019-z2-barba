@@ -130,11 +130,24 @@ def bg_globals(rom: Path, name: str) -> str:
     return bg_census.lua_globals(rom, name)
 
 
+def ppu_globals(rom: Path, name: str) -> str:
+    import ppu_policy
+    return ppu_policy.lua_globals(rom, name)
+
+
+def skip_ppu(scenario: Path, labels: dict, rom: Path) -> bool:
+    generated_busy = (scenario.resolve() == ROOT / "build/busy_rooms_gen.lua" and bool(labels))
+    return (not generated_busy and
+            (scenario.resolve().parent not in (ROOT / "tests", ROOT / "tests/subgames")
+             or scenario.stem == "ppu_watch"))
+
+
 WATCHERS = (
     Watcher('chr_watchdog', 'chr_watchdog.lua', 'chrwatch', 'CHRWATCH', skip_z2, chr_globals),
     Watcher('chr_census', 'chr_census.lua', 'chrcensus', 'CHRWATCH', skip_z2, census_globals),
     Watcher('own_watchdog', 'own_watchdog.lua', 'own', 'OWNWATCH', skip_own, own_globals, opt_in=True),
     Watcher('perf_watchdog', 'perf_watchdog.lua', 'perfwatch', 'PERF_WATCH', skip_perf, perf_globals),
+    Watcher("ppu_watch", "ppu_watch.lua", "ppu", "PPUWATCH", skip_ppu, ppu_globals, opt_in=True),
     Watcher('subgame_tile_watchdog', 'subgame_tile_watchdog.lua', 'subtile', 'SUBGAME_TILEWATCH',
             skip_subgame, subgame_tile_globals),
     Watcher('bg_census', 'bg_census.lua', 'bgcensus', 'BGCENSUS', skip_own, bg_globals, opt_in=True),

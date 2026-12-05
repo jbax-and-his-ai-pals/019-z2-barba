@@ -1,5 +1,56 @@
 # Instant playtesting checkpoints
 
+## Passive PPU timing watchdog (2026-12-04)
+
+Set `PPUWATCH=1` for `python tools/run_suite.py --timeout 180` or a single
+`tools/emulator_test.py` scenario. `PPUWATCH=0` disables it independently of
+CHR/ownership/performance checks. It is **opt-in**: collecting full Mesen state for
+every bus write costs substantially more than the 15% default-on budget (see the
+local `build/ppu-timing.json` five-scenario measurements). Use the larger timeout
+for instrumented runs; the monitor changes no emulated CPU/PPU cycles.
+
+`tests/ppu_watch.lua` is registered through `tools/watchers.py`, including
+subgame scenarios. It records every CPU-bus write to PPU registers (including
+mirrors), OAM DMA and $8000-$FFFF in `build/<scenario>-ppu.csv`:
+frame, PPU scanline/cycle, post-store CPU PC, bus address and value. It buffers
+only the current frame, writes/flushes at endFrame, and rewrites the summary
+`<scenario>-ppu.txt` with INFO counters and exactly one RESULT. Up to 40 distinct
+(kind, PC, scanline) failures get a FAIL line and a numbered PNG; the INFO failure
+counter includes repeats and failures beyond this evidence cap. The suite grades
+the registered summary, not the emulator exit code alone.
+
+Checks:
+- Rendering-enabled visible-scanline $2006/$2007 writes, except the exact
+  title/story split writer PCs and lines documented in `tools/ppu_exceptions.json`.
+  Mesen state mask flags, rather than a cached last write, survive savestate loads.
+- OAM DMA outside NTSC vblank (241..260), even when rendering is disabled.
+- Rendering-enabled visible CHR writes on MMC3/176, except the documented
+  Souls/Vanquished/Arcade rug handler PCs and windows. Forced-blank uploads are
+  intentionally safe; the data file records the reason. Generic checks also run
+  on subgames; Z2 split-table and race checks require Z2's actual IRQ vector.
+- Z2 split *scroll-write instruction* landing on a different line from its own
+  target: stage 0's latch plus each subsequent latch delta + 1. IRQ entry is on
+  the preceding scanline and is deliberately not compared to the scroll target.
+  This covers HUD 31, cloud/parallax and letterbox targets without learning a
+  permissive observed baseline.
+- Z2 mainline MMC3 select/data torn by an actual intervening IRQ. Handler pairs
+  do not overwrite the interrupted pair; an IRQ that restores the original
+  register select is safe and does not FAIL.
+- Calls to `VblankOverrun6` are counted as INFO `late`, matching busy_rooms' recovery
+  counter, not an ordinary-scenario failure.
+
+Exceptions require a written reason and an exact post-store PC (or build label
+plus offset), with inclusive scanline bounds. A `relative` CHR rule uses the
+current IRQ's target line. Add a rule only after reviewing the assembly timing
+contract and PNG/CSV evidence; never turn a real regression into an exception to
+get a green run. `tests/unit/test_ppu_watch.py` validates policy serialization,
+synthetic mapper headers, switch/scope, and rejected invalid/unexplained rules.
+
+The earlier one-off graphics audit is recorded in STATUS's 2026-12-02 entry
+(`audit_graphics_20.lua`, 12 PASS). That scratch script is not tracked in the
+available git history. The passive watcher replaces its PPU-write coverage.
+
+
 ## Passive watcher registry and ownership pilot (2026-12-03)
 
 `tools/watchers.py` is the registry for passive Lua checks. Each entry declares its
