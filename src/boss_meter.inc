@@ -313,6 +313,12 @@ RemapLavaLinkOam4:
     bpl @find
     bmi @next
 @hit:
+    cpy #10
+    bcc @remap
+    lda #$F8
+    sta $6500,x
+    bne @next
+@remap:
     tya
     asl
     ora #$C1
@@ -328,4 +334,5 @@ RemapLavaLinkOam4:
     rts
 
 LavaLinkSrcTile:
-    .byte $14, $16, $18, $1A, $1C, $22, $24, $26, $28, $2A, $2C, $2E, $A0, $A2, $52, $3C
+    .byte $14, $16, $1C, $22, $28, $2A, $A0, $A2, $52, $3C
+    .byte $18, $1A, $24, $26, $2C, $2E

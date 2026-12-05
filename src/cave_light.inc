@@ -60,14 +60,11 @@ CaveFireLightHop6:
 @hop1:
     jmp CaveFireLightHop1_6
 
-.segment "PALACE_SHAKE"
+.segment "BANK6"
 CaveFireLightHop1_6:
     lda #>(CaveFireLight1 - 1)
     pha
     lda #<(CaveFireLight1 - 1)
-    jmp Bank1Hop6_Cave
-
-.segment "BANK6"
 Bank1Hop6_Cave:
     pha
     lda #$08

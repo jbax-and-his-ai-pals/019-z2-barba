@@ -1612,6 +1612,14 @@ def build(source_path: Path, output: Path, title_roar_wav: Path | None = ROOT/'a
     # Cut Lava Link sword beams per attack from 6 (every 2 frames in $4F..$40) to 2 ($48 and $40, 8 frames apart).
     overlay.prg(4, 0xB18C, b'\x29\x37', b'\x29\x30', 'Lava Link beam cadence mask ($37 -> $48/$40)')
     overlay.prg(4, 0xB190, b'\xea' * 5, bytes.fromhex('a5 12 4a 90 29'), 'Lava Link beam cadence no parity skip')
+    # Preserve aimed Y velocity ($0584,x) on non-reflected type-05 projectiles (Lava Link sword beams)
+    # while keeping reflected gravity ($ADB9) and $AD92 -> $ADB4 intact.
+    overlay.prg(
+        4, 0xADA8,
+        bytes.fromhex('b5 77 0a b5 66 69 00 4a b0 0d 90 05'),
+        bytes.fromhex('a0 02 b5 77 30 01 88 98 d5 66 d0 05'),
+        'Preserve Y velocity on non-reflected type-05 projectiles',
+    )
 
     # Carock takes fireball damage (producer, 2026-11-14). Vanilla's shared boss helper ($B1E9) skips the
     # projectile/sword checks for enemy $22, so beams and fireballs pass through and only Reflect hurts him.
@@ -2097,7 +2105,7 @@ def build(source_path: Path, output: Path, title_roar_wav: Path | None = ROOT/'a
     crystal_off = CHR_OFFSET + 25 * 4096 + 0x3C * 16
     lava_link_pairs[0x3C] = source[crystal_off:crystal_off + 32]
     lava_link_off = (174 - 128) * 1024
-    for slot, src_pair in enumerate((0x14, 0x16, 0x18, 0x1A, 0x1C, 0x22, 0x24, 0x26, 0x28, 0x2A, 0x2C, 0x2E, 0xA0, 0xA2, 0x52, 0x3C)):
+    for slot, src_pair in enumerate((0x14, 0x16, 0x1C, 0x22, 0x28, 0x2A, 0xA0, 0xA2, 0x52, 0x3C, 0x18, 0x1A, 0x24, 0x26, 0x2C, 0x2E)):
         pair_off = lava_link_off + slot * 32
         ext_chr[pair_off:pair_off + 32] = lava_link_pairs[src_pair]
 

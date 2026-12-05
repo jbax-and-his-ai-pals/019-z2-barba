@@ -264,6 +264,7 @@ BarbaExtraUpdate:
     bcc @kill_slot_near
     sta EXTRA_BASE+$01,x
 @fast_move_x:
+    ldy #$00
     lda EXTRA_BASE+$04,x
     lsr
     lsr
@@ -272,9 +273,6 @@ BarbaExtraUpdate:
     cmp #$08
     bcc :+
     ora #$F0
-:
-    ldy #$00
-    bpl :+
     dey
 :
     clc

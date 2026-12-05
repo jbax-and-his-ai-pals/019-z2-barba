@@ -248,7 +248,7 @@ LavaShakeCheck6:
     rts
 
 .segment "PALACE_SHAKE"
-; Shift the room IRQ bands by LAIR_SHAKE_X, keeping the HUD steady at X=0.
+; Shift all Y active room IRQ bands by LAIR_SHAKE_X, plus the HUD.
 ShakeLavaCamera6:
     ldx #0
     jsr LavaShakeOffset6
@@ -256,19 +256,27 @@ ShakeLavaCamera6:
     bpl :+
     dex
 :
+    tya
+    pha
+@band:
+    dey
+    lda LAIR_SHAKE_X
     clc
-    adc IRQ_X
-    sta IRQ_X
+    adc IRQ_X,y
+    sta IRQ_X,y
     txa
     adc #0
     and #1
-    tax
-    eor IRQ_CTRL
-    sta IRQ_CTRL
+    eor IRQ_CTRL,y
+    sta IRQ_CTRL,y
+    tya
+    bne @band
+    pla
+    tay
     lda $FF
     and #$FC
-    bit LAIR_SHAKE_X
-    bpl :+
+    cpx #0
+    beq :+
     ora #$01
 :
     sta $FF

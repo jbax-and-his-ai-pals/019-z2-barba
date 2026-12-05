@@ -1,5 +1,18 @@
 # Barba Edition status
 
+## 2026-12-04 — Lava Link aimed diagonal sword beams (Build #1263)
+
+- **Change (producer request):** Lava Link's sword beams now travel along their distance-aimed downward diagonal
+  trajectories instead of flying straight horizontally above Barba.
+- **Root cause & fix:** Bank 4's type-05 projectile update (`$ADA8..$ADB3`) zeroed `$0584,x` (Y velocity) on every
+  non-reflected frame, overriding the `(vx, vy)` vector computed by Lava Link's spawner (`$B195`). Patched `$ADA8..$ADB3`
+  in `tools/build.py` (12 bytes, 0 free bytes used) to preserve `$0584,x` when non-reflected while keeping reflected
+  gravity (`$ADB9`) and `$AD92 -> $ADB4` intact. Blue Ironknuckle blades already spawn with `$0584,y = 0` (`$DC10`)
+  and remain horizontal.
+- **Checks:** `python -m unittest discover -s tests` (170 OK), `tests/link_boss.lua` (`RESULT PASS`,
+  `Lava Link sword beams aim downward (Y 117..237)`), `tests/shield_enemies.lua` (`RESULT PASS`). Core and Bosses
+  test packs regenerated.
+
 ## 2026-12-04 — Lava Link head overlap fix (Build #1262)
 
 - **Bug (producer report):** Lava Link's top neck piece (`$18/$1A`, `$24/$26`, `$2C/$2E` at OAM `$48`) overlapped Link's

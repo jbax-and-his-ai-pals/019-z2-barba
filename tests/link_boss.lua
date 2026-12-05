@@ -15,6 +15,7 @@ end
 local sawBoss=false
 local sawSpear=false
 local sawFlame=false
+local beamYMin,beamYMax=nil,nil
 -- Boss hits (hit timer set to $30 on a $21 slot) versus Link hurt SFX ($E9 = 1) written by LavaLinkHurt ($A795-$A7A8).
 local bossHits,hurtSfx=0,0
 emu.addMemoryCallback(function(addr,value)
@@ -157,6 +158,9 @@ emu.addEventCallback(function()
             local kind=r(0x87+p)
             if kind==0x05 then
                 sawSpear=true
+                local by=r(0x30+p)
+                if not beamYMin or by<beamYMin then beamYMin=by end
+                if not beamYMax or by>beamYMax then beamYMax=by end
                 if not shotBeamPng then
                     shotBeamPng=true
                     screenshot('link_boss_beam')
@@ -315,6 +319,7 @@ emu.addEventCallback(function()
         check(not sampled or roarTrailSeen,'entrance roar draws the rounded bend and lowered tail')
         check(pal1Ok,'Sprite palette 1 preserved for health/fireballs (16 27 30)')
         check(sawSpear,'Lava Link spawned Spear/sword-beam projectile (05)')
+        check(beamYMin~=nil and beamYMax-beamYMin>=16,string.format('Lava Link sword beams aim downward (Y %s..%s)',tostring(beamYMin),tostring(beamYMax)))
         check(neckPieces~=nil and neckPieces>=1 and neckPieces<=5,'Lava Link neck stops at the lava (1-5 pieces, got '..tostring(neckPieces)..')')
         check(not sawFlame,'Lava Link did not spawn Barba flame (04)')
         check(bossStartHp~=nil and bossMinHp<bossStartHp,'Barba fireballs damaged Lava Link')

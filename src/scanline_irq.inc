@@ -635,12 +635,8 @@ IrqSetup6:
     bne :+
     jsr AdvanceCloudDrift6
 :
-    lda $FD
-    sta IRQ_X,y
-    lda $0746
-    and #$01
-    sta IRQ_CTRL,y
-    iny
+    jsr FullCamx6
+    jsr ShakeLavaCamera6
     jmp CheckDarkBarbaLetterbox6
 
 ; Encounter sky moves at half camera speed plus a slow idle wind drift.
@@ -663,6 +659,7 @@ IrqSetup6:
 @encounter_ground:
     jsr CaveEmph6
     jsr FullCamx6
+    jsr ShakeLavaCamera6
     jmp FinishSetup6
 
 ; Palaces ($0707 >= 3):

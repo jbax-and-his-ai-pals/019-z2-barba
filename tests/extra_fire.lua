@@ -138,6 +138,30 @@ end,function(name)
     preserved(name)
     check(r(0x10)==3,name..': enemy index scratch restored')
 end)
+add('left-facing fast-path movement and page borrow','update',LABELS.BarbaExtraUpdate,function()
+    base()
+    w(0x72C,0x80);w(0x72A,0)
+    local xs={{0xA0,0},{0x01,1},{0x10,1}}
+    for slot=0,2 do
+        local a=0x6400+16*slot
+        w(a+2,xs[slot+1][1]);w(a+3,xs[slot+1][2])
+        w(a+4,0xE0);w(a+5,2)
+    end
+end,function(name)
+    local expect={{0x9E,0,0x1E},{0xFF,0,0x7F},{0x0E,1,0x8E}}
+    for slot=0,2 do
+        local a=0x6400+16*slot
+        local oam=({0x3C,0x44,0x48})[slot+1]
+        local e=expect[slot+1]
+        check(r(a)==1 and r(a+1)==0x82+slot*8 and r(a+2)==e[1] and r(a+3)==e[2]
+            and r(a+7)==0xD3 and r(a+9)==32,
+            name..': record '..slot..' moves left without disappearing')
+        check(r(0x200+oam)==r(a+1) and r(0x203+oam)==e[3]
+            and r(0x201+oam)==0x84 and r(0x202+oam)%4==1,
+            name..': record '..slot..' draws left-facing OAM')
+    end
+    preserved(name)
+end)
 add('bottom edge cleanup','update',LABELS.BarbaExtraUpdate,function()
     base();for a=0x6400,0x6420,16 do w(a+1,0xDF)end
 end,function(name)

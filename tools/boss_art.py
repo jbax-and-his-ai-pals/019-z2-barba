@@ -181,8 +181,9 @@ def make_study(root: Path = ROOT) -> Path:
 def compile_lava_link(rom: bytes) -> dict[int, bytes]:
     """Build Palace 6 'Lava Link' CHR bank 25 pairs from original Link bank 2 pixels."""
     # Original hand-drawn 16x16 Link heads, facing left (producer-approved 2026-11-14).
-    # The game draws only the left 16x16 of each head state (first two pairs); the
-    # right pairs feed the top neck piece, so they carry the neck strip.
+    # Because $B286 = $02/$FE centers Link's 16x16 head over $049A, the back-half
+    # pairs at Y = $0D (OAM $48) overlap the head and are kept transparent
+    # (and hidden offscreen by RemapLavaLinkOam4).
     # Indices: 1 = $18 olive outline/hair, 2 = $36 skin, 3 = $2A green cap/tunic.
     head_top = [
         '......33333.....',
@@ -227,10 +228,11 @@ def compile_lava_link(rom: bytes) -> dict[int, bytes]:
             for x in range(0, len(rows[0]), 8)
         ]
 
+    blank = ['0' * 16] * 16
     pairs: dict[int, bytes] = {}
     for state, mouth_open in (('closed', 0), ('half', 2), ('open', 4)):
         tile_ids = HEAD_PAIRS[state]
-        compiled = pairs_from_rows([h + n for h, n in zip(make_head(mouth_open), neck_rows)])
+        compiled = pairs_from_rows([h + b for h, b in zip(make_head(mouth_open), blank)])
         for tile_id, pair_bytes in zip(tile_ids, compiled):
             pairs[tile_id] = pair_bytes
 
