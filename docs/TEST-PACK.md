@@ -744,3 +744,57 @@ logger and five-scenario timings were checked on **vanilla USA PRG0 only**.
 Current Mapper 176 build, full suite and checkpoint tour are blocked by missing
 `assets/roar.wav` in this worktree. No new `coverage` checkpoint set was added
 without the required current-build load proof. See `build/HARDENING-coverage-REPORT.md`.
+
+## Background tile and palette census (2026-12-04)
+
+The registered passive watcher `tests/bg_census.lua` writes
+`build/<scenario>-bgcensus.txt`: INFO coverage counters, BGCENSUS entries,
+FAIL diagnostics and exactly one RESULT. The suite grades it through the watcher
+registry; a missing report is a failure. The first three findings get PNG evidence.
+
+Runtime collection is **opt-in**: `BGCENSUS=1` enables it; `BGCENSUS=0` disables
+it independently of CHRWATCH. Actual background PPU fetches are expensive to
+instrument; use an explicit longer timeout for census collection. Build-time
+protection of recorded entries is always enabled (not controlled by the variable).
+
+Git Bash examples:
+
+~~~sh
+BGCENSUS=1 python tools/run_suite.py --timeout 180
+BGCENSUS=1 python tools/pack_tour.py --timeout 1800
+python tools/bg_census.py --update
+python tools/bg_census.py --dir build --update  # merge the tour too
+python tools/bg_census.py --check build/barba.nes
+python tools/bg_census.py --review            # read-only changed-entry review
+python tools/bg_census.py --accept 171:0C --why "Explain this exact approved sway frame"
+~~~
+
+`tools/vanilla_bg_tiles.json` records 8x8 keys `<1 KB bank>:<local tile, hex>`
+and palette-source keys `P:<original PRG offset, hex>`; it contains no original
+pixels or code. Source-bank mappings are frozen, rather than silently inferred again
+on later builds. Exceptions require a written recipe/reason and a full SHA-256.
+Animation groups additionally hash their ordered frame set; re-accepting a member
+updates the group's digest and records the acceptance reason. Review never parks
+or suppresses failures. Investigate unexpected art; do not auto-accept a failed run.
+
+Ownership follows CPU $2007 writes to physical nametable RAM (so mirroring aliases
+share an owner). The original NMI packet drain inherits ownership from the writer
+of its RAM update packet, rather than being treated as the author of every packet.
+The actual PPU nametable/pattern fetch sequence resolves the CHR bank after every
+IRQ split, not an assumed start-of-IRQ mapping. HUD/blanking and sprite fetches
+are excluded. Runtime comparisons use an exact-hash-validated exception list.
+Palette entries last written by vanilla are checked against their last intended
+write; direct ROM-backed palette packets are compared with original source bytes.
+The build guard also protects both palace palette source tables copied into WRAM,
+plus hash-frozen cave-light palette frames, SCALES on/off/cast colours and dragon
+cast-flash/restore constants.
+Barba-owned palette effects (cast/SCALES/shimmer) replace the last writer rather
+than granting a broad palette waiver.
+
+**Coverage limits:** only observed vanilla-owned cells/fetches are recorded.
+Loading a savestate clears ownership: preloaded cells remain unknown until the
+CPU writes them again (walking/scrolling in the tour expands coverage). A static
+unvisited room, unknown RAM palette provenance, and Barba-owned art are not claimed
+as vanilla coverage. ROM bytes are treated as immutable during a scenario; use a
+scratch ROM, not a late debugger CHR poke, to test the CHR guard. Reports flush
+periodically and immediately on failure; frame counters can trail the final frame.
