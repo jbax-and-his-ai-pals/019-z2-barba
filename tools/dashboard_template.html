@@ -690,7 +690,7 @@
     .release-game-row {
       background: #11151f; border: 1px solid var(--border); border-radius: 12px;
       padding: 14px 16px; display: grid;
-      grid-template-columns: 208px minmax(280px, 1.35fr) minmax(325px, 1fr) auto;
+      grid-template-columns: 256px minmax(280px, 1.35fr) minmax(325px, 1fr) auto;
       grid-template-areas: "thumb info base actions";
       gap: 12px 14px; align-items: stretch;
       transition: border-color 0.15s, transform 0.12s;
@@ -702,7 +702,7 @@
       image-rendering: pixelated; object-fit: contain;
     }
     .release-game-row .release-game-thumb {
-      grid-area: thumb; width: 208px; height: 195px;
+      grid-area: thumb; width: 256px; height: 240px;
     }
     .release-game-info {
       grid-area: info; min-width: 0; display: flex; flex-direction: column; gap: 6px;
@@ -732,7 +732,7 @@
     .release-explore-btn:hover { background: rgba(91, 192, 235, 0.18); border-color: var(--cyan); }
     @media (max-width: 1120px) {
       .release-game-row {
-        grid-template-columns: 208px minmax(0, 1fr) auto;
+        grid-template-columns: 256px minmax(0, 1fr) auto;
         grid-template-areas: "thumb info actions" "thumb base actions";
       }
     }
