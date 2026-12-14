@@ -65,9 +65,12 @@ CopyTownDlg8:
 TownDlgPtr8:
     .word TownFearText, TownFearHide, TownFearLeaving, TownFearPlea
     .word TownFearBarbaAlert, TownFearBarbaLoose, TownFearBarbaSight, TownFearBarbaBurn
-    .word TownWiseManText, TownHealerText, TownMagicText
+    .word TownWiseManRauru, TownHealerOut, TownMagicOut
     .word SignChar, SignBurned, SignAshPile, SignWhatLeft, SignDidThat, SignWasSign
-    .word ErrorAshText
+    .word ErrorAshText, SecretBarServe, SecretBarMore
+    .word TownWiseManRauru, TownWiseManRuto, TownWiseManSaria, TownWiseManMido
+    .word TownWiseManNabooru, TownWiseManDarunia, TownWiseManNewKasuto, TownWiseManOldKasuto
+    .word TownHealerIn, TownMagicIn
 
 TownFearText:
     TownLine "OH SHIT!", $FD
@@ -105,20 +108,60 @@ TownFearBarbaBurn:
     TownLine "BURN THE WHOLE", $FD
     TownLine "TOWN DOWN!", $FD
     TownLine "RUN AWAY!", $FF
-TownWiseManText:
-    TownLine "TAKE THIS", $FD
-    TownLine "MAGIC SPELL", $FD
-    TownLine "AND SPARE", $FD
-    TownLine "MY LIFE!", $FF
-TownHealerText:
+TownWiseManRauru:
+    TownLine "THIS MAGIC", $FD
+    TownLine "MAKES YOU", $FD
+    TownLine "HARD. I USE IT", $FD
+    TownLine "ALL THE TIME.", $FF
+TownWiseManRuto:
+    TownLine "BRO, I'M SO", $FD
+    TownLine "HIGH RIGHT", $FD
+    TownLine "NOW. HERE,", $FD
+    TownLine "TRY SOME.", $FF
+TownWiseManSaria:
+    TownLine "DIRTY MOUTH?", $FD
+    TownLine "CLEAN IT UP", $FD
+    TownLine "WITH THIS", $FD
+    TownLine "SPELL.", $FF
+TownWiseManMido:
+    TownLine "THIS SPELL", $FD
+    TownLine "MAKES YOU", $FD
+    TownLine "FUN SIZED!", $FF
+TownWiseManNabooru:
+    TownLine "WANT METEORS?", $FD
+    TownLine "JUMP, THEN", $FD
+    TownLine "HIT DOWN AND B", $FD
+    TownLine "IN MIDAIR!", $FF
+TownWiseManDarunia:
+    TownLine "REFLECT THAT", $FD
+    TownLine "SHIT RIGHT", $FD
+    TownLine "BACK AT THEM,", $FD
+    TownLine "BARBA.", $FF
+TownWiseManNewKasuto:
+    TownLine "I NAMED A", $FD
+    TownLine "SPELL AFTER", $FD
+    TownLine "ITSELF.", $FF
+TownWiseManOldKasuto:
+    TownLine "HONESTLY, I", $FD
+    TownLine "FORGOT WHAT", $FD
+    TownLine "THIS DOES.", $FD
+    TownLine "WELL, HERE.", $FF
+TownHealerOut:
     TownLine "MY RUB DOWNS", $FD
     TownLine "RESTORE HEALTH", $FD
     TownLine "AND VITALITY.", $FF
-TownMagicText:
-    TownLine "STICK THIS IN", $FD
-    TownLine "YOUR MOUTH FOR", $FD
-    TownLine "A BIT. THERE.", $FD
-    TownLine "MAGIC'S BACK.", $FF
+TownHealerIn:
+    TownLine "YOU LIKE THAT?", $FD
+    TownLine "IS THAT GOOD,", $FD
+    TownLine "BARBA?", $FF
+TownMagicOut:
+    TownLine "YEAH I DEAL.", $FD
+    TownLine "COME IN. WAIT,", $FD
+    TownLine "YOU A COP?", $FF
+TownMagicIn:
+    TownLine "HERE, LET ME", $FD
+    TownLine "FIND A GOOD", $FD
+    TownLine "VEIN.", $FF
 SignChar:
     TownLine "COMPLETELY", $FD
     TownLine "CHARRED. YOU", $FD
@@ -145,6 +188,16 @@ SignWasSign:
     TownLine "BE A SIGN.", $FF
 ErrorAshText:
     TownLine "I AM ASH PILE.", $FF
+SecretBarServe:
+    TownLine "SECRET BAR!", $FD
+    TownLine "HAVE A COLD", $FD
+    TownLine "DRAGON BREW,", $FD
+    TownLine "BARBA!", $FF
+SecretBarMore:
+    TownLine "WHOA, EASY", $FD
+    TownLine "THERE BARBA!", $FD
+    TownLine "ANOTHER ROUND", $FD
+    TownLine "ON THE HOUSE!", $FF
 
 ; Dispatched from Bank 3 via SignGo8: Y = 0 -> advance to next centered line,
 ; Y != 0 -> initialize horizontal & vertical centering if $0569/$056A is a town sign.

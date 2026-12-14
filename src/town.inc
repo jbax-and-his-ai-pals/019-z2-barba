@@ -1,3 +1,175 @@
+.ifdef LINK_MODE
+.segment "BANK3_PAD"
+TALK_LATCH = $6466
+.export TownUpdate, TownNativeTalk
+TownUpdate:
+    lda $F7
+    and #$08
+    bne :+
+    sta TALK_LATCH
+:   lda $05C3,x
+    bne TownNative
+    lda $A1,x
+    cmp #$13
+    bcc TownChkTalk
+    cmp #$19
+    bcs TownChkTalk
+    ; House-openers ($13..$18): allow Up or B outside, and smooth interior entry ($AF $40..$7F).
+    lda $AF,x
+    beq TownOpenerOutside
+    bmi @opener_gate
+    cmp #$40
+    bcc TownNative
+    lda $A1,x
+    cmp #$17
+    bcc TownNative
+    lda $0736
+    cmp #$16
+    bne TownNative
+    lda $4E,x
+    sec
+    sbc $4D
+    clc
+    adc #$20
+    cmp #$40
+    bcs TownNative
+    stx $048B
+    lda $A1,x
+    jmp $99E6
+@opener_gate:
+    jmp TownOpenerGate
+TownOpenerOutside:
+    lda $F5
+    and #$40
+    bne @opener_talk
+    lda TALK_LATCH
+    bne TownNative
+    lda $F7
+    and #$08
+    beq TownNative
+@opener_talk:
+    jsr TownCanTalk
+    bcc TownNative
+    stx $048B
+    lda #$01
+    sta TALK_LATCH
+    jsr $9A33
+    jmp $9A8A
+TownChkTalk:
+    lda $AF,x
+    bne TownNative
+    lda TALK_LATCH
+    bne TownNative
+    lda $F7
+    and #$08
+    beq TownNative
+    jsr TownCanTalk
+    bcc TownNative
+    stx $048B
+    lda #$01
+    sta TALK_LATCH
+    jsr $9A33
+    jmp $9A8A
+TownNative:
+    lda $A1,x
+    cmp #$09
+    beq @native_19_20
+    cmp #$0F
+    beq @native_0F
+    cmp #$13
+    bcc @native_10_12
+    cmp #$19
+    bcc @native_13_18
+@native_19_20:
+    jmp $9878
+@native_0F:
+    jmp $97A9
+@native_10_12:
+    jmp $9793
+@native_13_18:
+    jmp $97D4
+
+TownOpenerGate:
+    lda $AF,x
+    cmp #$FD
+    bne @not_fd
+    lda #$00
+    sta $AF,x
+    beq TownOpenerOutside
+@not_fd:
+    lda $AF,x
+    cmp #$FF
+    bne @door_enter
+    lda #$00
+    sta $AF,x
+    beq TownNative
+@door_enter:
+    lda $0736
+    cmp #$16
+    bne TownNative
+    lda #$FE
+    sta $AF,x
+    rts
+
+TownNativeTalk:
+    lda $F5
+    and #$40
+    bne @yes_talk
+    lda $C8
+    and #$06
+    bne @no_talk
+    lda $F5
+    and #$08
+    rts
+@yes_talk:
+    lda #$40
+    rts
+@no_talk:
+    lda #$00
+    rts
+
+TownCanTalk:
+    lda $0736
+    cmp #$0B
+    bne @no
+    lda $074C
+    ora $DE
+    ora $0726
+    ora $0479
+    bne @no
+    lda $C8
+    and #$06
+    bne @no
+    lda $4E,x
+    sec
+    sbc $4D
+    sta $00
+    lda $3C,x
+    sbc $3B
+    sta $01
+    lda $00
+    clc
+    adc #$30
+    sta $00
+    lda $01
+    adc #$00
+    bne @no
+    lda $00
+    cmp #$61
+    bcs @no
+    lda $2A,x
+    sec
+    sbc $29
+    clc
+    adc #$10
+    cmp #$21
+    bcs @no
+    sec
+    rts
+@no:
+    clc
+    rts
+.else
 ; Town-only prototype. This module runs in PRG bank 3, not the bank 0 hooks.
 ; Install TownUpdate in routine-0 pointers for villager/NPC types $09..$0A and $0D..$20.
 ; Every mutation requires an explicit outdoor room in world 1 or 2. Invisible triggers
@@ -150,7 +322,10 @@ TownUpdate:
     jsr TownProjectileHit
     bcc @unhit
 @ignite:
-    lda COMBO_ADD
+    inc STAT_BURNS
+    bne :+
+    inc STAT_BURNS+1
+:   lda COMBO_ADD
     clc
     adc #$03
     bcc :+
@@ -691,6 +866,8 @@ TownBurnable:
     lda $0561
     cmp #$3C
     beq @burn_no
+    cmp #$1F
+    beq @burn_no
     lda $A1,x
     cmp #$0A
     bcc @burn_no
@@ -969,26 +1146,42 @@ TownFastDialogReady:
 TownOriginalDialog:
     jmp SignDialog          ; burned sign ($22) or back to TownNativeDialog
 TownNativeDialog:
+    jsr SecretBarCheck3
+    bcs @secret_bar
     pla
     ldy $A1,x
     cpy #$0F
     bne @check_healer
     ldy $05
     beq TownNativeIndex
-    lda #$08
+    lda $056B
+    and #$07
+    clc
+    adc #$14
     jsr LoadTownDlg3
     jmp TownSetArcadeBuf
 @check_healer:
     cpy #$17
     bne @check_magic
     lda #$09
+    ldy $05
+    beq :+
+    lda #$1C
+:
     jsr LoadTownDlg3
     jmp TownSetArcadeBuf
 @check_magic:
     cpy #$18
     bne TownNativeIndex
     lda #$0A
+    ldy $05
+    beq :+
+    lda #$1D
+:
     jsr LoadTownDlg3
+    jmp TownSetArcadeBuf
+@secret_bar:
+    pla
 TownSetArcadeBuf:
     lda #<ARCADE_DLG_BUF
     ldy #>ARCADE_DLG_BUF
@@ -1018,6 +1211,39 @@ Bank3To8:
     lda #$08
     jmp $FFCC
 
+.segment "BANK3_PAD"
+SecretBarCheck3:
+    lda $0707
+    cmp #$01
+    bne @no
+    lda $056B
+    cmp #$03
+    bne @no
+    lda $0561
+    cmp #$1F
+    bne @no
+    lda DRUNK_TIMER
+    beq @first
+    lda #$13
+    bne @serve
+@first:
+    lda #$12
+@serve:
+    jsr LoadTownDlg3
+    lda #25
+    sta DRUNK_TIMER
+    lda #60
+    sta DRUNK_SUB
+    lda #$08
+    sta $EE
+    sec
+    rts
+@no:
+    clc
+    rts
+
+.segment "TOWN"
 .include "town_dialogue.inc"
 TownEnd:
+.endif
 .include "dialog_box.inc"

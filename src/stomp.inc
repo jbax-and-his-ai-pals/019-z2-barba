@@ -1,3 +1,4 @@
+.ifndef LINK_MODE
 ; Pre-enemy-update hook: allows Barba to stomp-kill easy enemies
 ; (HP 1..16, excluding shielded palace enemies) when descending onto them,
 ; before enemy contact damage runs.
@@ -44,6 +45,46 @@ BarbaPickup:
     bpl @item_loop
 StompRet:
     rts
+.endif
+
+.segment "BANK0_SCROLL"
+; In-place rewrite of Bank 0 camera scroll decision ($9924..$9976, 83 bytes).
+; Whenever $0728 is nonzero, latches SCROLL_RECENTER ($6475). Delegates the
+; edge + post-lock deadzone check to ScrollDecide13 via BANK0_TAIL.
+ScrollRet0:
+    rts                     ; $9924
+ScrollDecide0:              ; $9925
+    ldy $D1
+    beq ScrollRet0
+    lda $0728
+    bne @locked
+    sta $05C9
+    lda $14
+    sta $00
+    jsr ScrollDecideHop0
+    lda $01
+    beq @end_scroll
+@no_scr:
+    inc $05C9
+    jmp $99D4
+@locked:
+    sta SCROLL_RECENTER
+    rts
+    .res ($53 - (* - ScrollRet0)), $EA
+@end_scroll:
+.assert (@end_scroll - ScrollRet0) = $53, error, "BANK0_SCROLL must reach $9977"
+
+.segment "BANK0_TAIL"
+ScrollDecideHop0:
+    lda #>(ScrollDecide13 - 1)
+    pha
+    lda #<(ScrollDecide13 - 1)
+    pha
+    lda #$0D
+    jmp $FFCC
+
+.ifndef LINK_MODE
+.segment "BANK0"
 
 BarbaPreEnemy:
     jsr $9925
@@ -177,3 +218,4 @@ StompDeltaX:
 @out:
     sec
     rts
+.endif

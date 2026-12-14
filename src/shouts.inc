@@ -52,19 +52,6 @@ BarbaShouts:
     rts
 
 .segment "BANK6"
-; Trigger Barba's "OOPS..." shout in North Palace when Zelda is scorched.
-CastleZeldaShout:
-    lda SHOUT_READY
-    beq @done
-    lda #$FF
-    sta SHOUT_SLOT
-    lda #$0A
-    sta SHOUT_WORD
-    lda #SHOUT_WORD_TIME
-    sta SHOUT_WORD_TIMER
-@done:
-    rts
-
 BarbaShouts6:
     txa
     pha
@@ -110,9 +97,16 @@ BarbaShouts6:
     bne @busy
     lda $0707
     beq @run_shout
-    jsr ComboTick
-    bcc @run_shout
+    jsr ComboTickHop6
+    tya
+    beq @run_shout
     lda #$00
+    sta PTCL_ACTIVE
+    ldx #PTCL_COUNT - 1
+:
+    sta PTCL_KIND,x
+    dex
+    bpl :-
     sta SHOUT_WORD
     beq @after_word
 @run_shout:
@@ -133,7 +127,7 @@ BarbaShouts6:
     ; Dialogue, menus and transitions. Talking skips the native OAM clear,
     ; so the word must leave OAM itself here instead of freezing on screen.
     jsr ShoutWordCancel
-    jsr ComboHide
+    jsr ComboHideHop6
 @done:
     pla
     tay
@@ -144,6 +138,12 @@ BarbaShouts6:
     ; Scene change: drop the word. The native NMI already cleared last
     ; frame's sprites; never write OAM here, the new scene may own $E0.
     lda #$00
+    sta PTCL_ACTIVE
+    ldx #PTCL_COUNT - 1
+:
+    sta PTCL_KIND,x
+    dex
+    bpl :-
     sta SHOUT_WORD
     sta SHOUT_TIMER
     sta SHOUT_COOLDOWN
@@ -154,7 +154,7 @@ BarbaShouts6:
     sta SHOUT_WORLD
     lda $0561
     sta SHOUT_ROOM
-    jmp ComboReset
+    jmp ComboResetHop6
 
 ; Draw the live word above its villager in normal town play. Runs after the
 ; native actor loop ($D504) moved and drew this frame's actors, so the word
@@ -356,6 +356,12 @@ ShoutWordCancel:
     lda SHOUT_WORD
     beq ShoutWordDone
     lda #$00
+    sta PTCL_ACTIVE
+    ldx #PTCL_COUNT - 1
+:
+    sta PTCL_KIND,x
+    dex
+    bpl :-
     sta SHOUT_WORD
 ShoutWordHide:
     ldy #$00
@@ -380,6 +386,30 @@ ShoutOam:
     .byte $00, $28, $2C, $30, $34, $40, $DC
 
 ; Fear phrases per shout word 1..9, up to seven visible glyphs plus optional space.
+ComboTickHop6:
+    lda #>(ComboTickEntry12 - 1)
+    pha
+    lda #<(ComboTickEntry12 - 1)
+    pha
+    lda #$0C
+    jmp $FFCC
+
+ComboResetHop6:
+    lda #>(ComboResetEntry12 - 1)
+    pha
+    lda #<(ComboResetEntry12 - 1)
+    pha
+    lda #$0C
+    jmp $FFCC
+
+ComboHideHop6:
+    lda #>(ComboHideEntry12 - 1)
+    pha
+    lda #<(ComboHideEntry12 - 1)
+    pha
+    lda #$0C
+    jmp $FFCC
+
 .segment "BANK6_HAZE"
 ShoutTopLength:
     .byte 2, 2, 0, 2, 2, 0, 4, 0, 0

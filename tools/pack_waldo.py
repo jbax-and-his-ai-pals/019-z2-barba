@@ -186,7 +186,8 @@ def pack_combined(barba: bytes, restore_addr: int, waldo: bytes,
                   extra_ids: list[str] | None = None,
                   roms_dir: Path | None = None,
                   portal_bank: bytes | None = None,
-                  card_bank: bytes | None = None) -> bytes:
+                  card_bank: bytes | None = None,
+                  extra_prg_banks: dict[int, bytes] | None = None) -> bytes:
     """Combine a waldo_portal-enabled Barba ROM and modded Waldo ROM into Mapper 176."""
     assert waldo[:4] == b'NES\x1a' and waldo[4] in (8, 16) and waldo[5] in (0x10, 0x20)
     w_prg_size = waldo[4] * 16384
@@ -287,6 +288,15 @@ def pack_combined(barba: bytes, restore_addr: int, waldo: bytes,
         assert len(card_bank) <= 16 * 1024
         assert all(x == 0xFF for x in prg512[144 * 1024 : 160 * 1024])
         prg512[144 * 1024 : 144 * 1024 + len(card_bank)] = card_bank
+    if extra_prg_banks:
+        for bank_idx, bank_data in extra_prg_banks.items():
+            assert 9 <= bank_idx <= 14, f'Invalid extra PRG bank {bank_idx}'
+            assert len(bank_data) <= 16 * 1024, f'PRG bank {bank_idx} exceeds 16 KB'
+            start_off = bank_idx * 16 * 1024
+            if bank_idx == 9 and card_bank is not None:
+                continue
+            assert all(x == 0xFF for x in prg512[start_off : start_off + 16 * 1024])
+            prg512[start_off : start_off + len(bank_data)] = bank_data
     prg512[240 * 1024 : 256 * 1024] = b_prg[112 * 1024 : 128 * 1024]
     if alternate_laugh_data is not None:
         assert len(alternate_laugh_data) == SAMPLE_CAPACITY
@@ -405,20 +415,21 @@ def pack_combined(barba: bytes, restore_addr: int, waldo: bytes,
 
     extras = [
         sid for sid in (extra_ids or ())
-        if sid in ('feud', 'dk', 'smb', 'duck', 'mm2', 'wheel', 'zelda', 'mtpo')
+        if sid in ('feud', 'dk', 'smb', 'duck', 'mm2', 'wheel', 'zelda', 'mtpo', 'snake')
     ]
     has_chr_ram = any(sid in extras for sid in ('feud', 'mm2', 'wheel', 'zelda'))
 
     if extras:
+        import rom_layout
         assert roms_dir is not None, 'roms_dir is required when packing extra subgames'
         prg4096 = bytearray(b'\xFF' * (4096 * 1024))
         prg4096[0 : 512 * 1024] = prg512
         chr2048 = bytearray(b'\xFF' * (2048 * 1024))
-        chr2048[0 : 512 * 1024] = chr512
-        # Place full 256KB Waldo CHR at 1792KB..2048KB ($5FF2 = $E0) so all 1KB banks 0..255
-        # (including Vanilla twin banks 128..219 and Barba Map bank 220..223) map 1:1 with no F13 overlap.
-        assert len(w_chr) <= 256 * 1024
-        chr2048[1792 * 1024 : 1792 * 1024 + len(w_chr)] = w_chr
+        # Copy only Barba's 0..256KB CHR; Waldo's full 256KB CHR lives at $5FF2=$E0 (1792..2048KB).
+        chr2048[0 : 256 * 1024] = chr512[0 : 256 * 1024]
+        waldo_part = rom_layout.PARTITIONS_BY_ID['waldo']
+        assert len(w_chr) <= waldo_part.chr_size
+        chr2048[waldo_part.chr_offset : waldo_part.chr_offset + len(w_chr)] = w_chr
         if f13 is not None:
             import pack_f13
             f13_extra, f13_prg, f13_chr = pack_f13.patch_f13(f13)
@@ -431,85 +442,97 @@ def pack_combined(barba: bytes, restore_addr: int, waldo: bytes,
         z2_orig = (roms_dir / 'z2.nes').read_bytes()
         if 'dk' in extras:
             import pack_dk
+            dk_part = rom_layout.PARTITIONS_BY_ID['dk']
             dk_prg, dk_chr = pack_dk.patch_dk_for_combined(
                 (roms_dir / 'dk.nes').read_bytes(), z2_orig, restore_addr, reward_addr=0x63B3, reward_magic=0x01,
                 enable_transitions=True, game_id=4,
             )
-            base = 7 * 256 * 1024
-            prg4096[base : base + len(dk_prg)] = dk_prg
-            chr2048[512 * 1024 : 512 * 1024 + len(dk_chr)] = dk_chr
+            prg4096[dk_part.prg_offset : dk_part.prg_offset + len(dk_prg)] = dk_prg
+            chr2048[dk_part.chr_offset : dk_part.chr_offset + len(dk_chr)] = dk_chr
         if 'smb' in extras:
             import pack_smb
+            smb_part = rom_layout.PARTITIONS_BY_ID['smb']
             smb_prg, smb_chr = pack_smb.patch_smb_for_combined(
                 (roms_dir / 'smb.nes').read_bytes(), z2_orig, restore_addr, reward_addr=0x63B4, reward_magic=0x01,
                 enable_transitions=True, game_id=5,
             )
-            base = 6 * 256 * 1024
-            prg4096[base : base + len(smb_prg)] = smb_prg
-            chr2048[640 * 1024 : 640 * 1024 + len(smb_chr)] = smb_chr
+            prg4096[smb_part.prg_offset : smb_part.prg_offset + len(smb_prg)] = smb_prg
+            chr2048[smb_part.chr_offset : smb_part.chr_offset + len(smb_chr)] = smb_chr
         if 'duck' in extras:
             import pack_duck
+            duck_part = rom_layout.PARTITIONS_BY_ID['duck']
             duck_prg, duck_chr = pack_duck.patch_duck_for_combined(
                 (roms_dir / 'duck.nes').read_bytes(), z2_orig, restore_addr, reward_addr=0x63B5, reward_magic=0x01,
                 enable_transitions=True, game_id=6,
             )
-            base = 12 * 256 * 1024
-            prg4096[base : base + len(duck_prg)] = duck_prg
-            chr2048[768 * 1024 : 768 * 1024 + len(duck_chr)] = duck_chr
+            prg4096[duck_part.prg_offset : duck_part.prg_offset + len(duck_prg)] = duck_prg
+            chr2048[duck_part.chr_offset : duck_part.chr_offset + len(duck_chr)] = duck_chr
+        if 'snake' in extras:
+            import pack_snake
+            snake_part = rom_layout.PARTITIONS_BY_ID['snake']
+            snake_prg, snake_chr = pack_snake.patch_snake_for_combined(
+                z2_orig, restore_addr, reward_addr=0x63BB, reward_magic=0x01,
+                enable_transitions=True, game_id=11,
+            )
+            prg4096[snake_part.prg_offset : snake_part.prg_offset + len(snake_prg)] = snake_prg
+            chr2048[snake_part.chr_offset : snake_part.chr_offset + len(snake_chr)] = snake_chr
         if 'mm2' in extras:
             import pack_mm2
+            mm2_part = rom_layout.PARTITIONS_BY_ID['mm2']
             mm2_prg = pack_mm2.patch_mm2(
                 (roms_dir / 'mm2.nes').read_bytes(), restore_addr, reward_addr=0x63B7, reward_magic=0x01, z2_bytes=z2_orig,
                 enable_transitions=True, game_id=7,
             )
-            base = 3 * 256 * 1024
-            prg4096[base : base + 256 * 1024] = mm2_prg
+            prg4096[mm2_part.prg_offset : mm2_part.prg_offset + mm2_part.prg_size] = mm2_prg
         if 'wheel' in extras:
             import pack_wheel
+            wheel_part = rom_layout.PARTITIONS_BY_ID['wheel']
             wheel_prg = pack_wheel.patch_wheel_for_combined(
                 (roms_dir / 'wheel.nes').read_bytes(),
                 restore_addr,
-                base_5ff0=0x29,
-                base_5ff1=0x00,
+                base_5ff0=wheel_part.reg_5ff0,
+                base_5ff1=wheel_part.reg_5ff1,
                 reward_addr=0x63B8,
                 reward_magic=0x01,
                 enable_transitions=True,
                 game_id=8,
             )
-            base = 8 * 256 * 1024
-            prg4096[base : base + 1024 * 1024] = wheel_prg
+            prg4096[wheel_part.prg_offset : wheel_part.prg_offset + wheel_part.prg_size] = wheel_prg
         if 'feud' in extras:
             import pack_feud
+            feud_part = rom_layout.PARTITIONS_BY_ID['feud']
             feud_prg, feud_roar, feud_chr = pack_feud.patch_feud_for_combined(
                 (roms_dir / 'feud.nes').read_bytes(),
                 (roms_dir / 'z2.nes').read_bytes(),
                 restore_addr,
-                base_5ff1=0x40,
-                roar_5ff1=0x50,
-                base_5ff2=0x80,
+                base_5ff1=feud_part.reg_5ff1,
+                roar_5ff1=feud_part.reg_5ff1 + 0x10,
+                base_5ff2=feud_part.reg_5ff2,
                 reward_addr=0x63B2,
                 reward_magic=0x01,
                 enable_transitions=True,
                 game_id=3,
             )
-            prg4096[4 * 256 * 1024 : 5 * 256 * 1024] = feud_prg
-            prg4096[5 * 256 * 1024 : 6 * 256 * 1024] = feud_roar
-            chr2048[1024 * 1024 : 1024 * 1024 + len(feud_chr)] = feud_chr
+            prg4096[feud_part.prg_offset : feud_part.prg_offset + 256 * 1024] = feud_prg
+            prg4096[feud_part.prg_offset + 256 * 1024 : feud_part.prg_offset + feud_part.prg_size] = feud_roar
+            chr2048[feud_part.chr_offset : feud_part.chr_offset + len(feud_chr)] = feud_chr
         if 'zelda' in extras:
             import pack_zelda
+            z1_part = rom_layout.PARTITIONS_BY_ID['zelda']
             z1_prg = pack_zelda.patch_zelda(
                 (roms_dir / 'zelda.nes').read_bytes(), restore_addr, reward_addr=0x63B9, reward_magic=0x01,
                 enable_transitions=True, game_id=9,
             )
-            prg4096[14 * 256 * 1024 : 14 * 256 * 1024 + len(z1_prg)] = z1_prg
+            prg4096[z1_part.prg_offset : z1_part.prg_offset + len(z1_prg)] = z1_prg
         if 'mtpo' in extras:
             import pack_mtpo
+            mtpo_part = rom_layout.PARTITIONS_BY_ID['mtpo']
             mtpo_prg, mtpo_chr = pack_mtpo.patch_mtpo(
                 (roms_dir / 'mtpo.nes').read_bytes(), restore_addr, reward_addr=0x63BA, reward_magic=0x01,
                 enable_transitions=True, game_id=10,
             )
-            prg4096[15 * 256 * 1024 : 15 * 256 * 1024 + len(mtpo_prg)] = mtpo_prg
-            chr2048[1152 * 1024 : 1152 * 1024 + len(mtpo_chr)] = mtpo_chr
+            prg4096[mtpo_part.prg_offset : mtpo_part.prg_offset + len(mtpo_prg)] = mtpo_prg
+            chr2048[mtpo_part.chr_offset : mtpo_part.chr_offset + len(mtpo_chr)] = mtpo_chr
         prg_out = bytes(prg4096)
         chr_out = bytes(chr2048)
         prg_16k_count = 0x00   # 256 * 16KB = 4096KB (with hdr[9] bit 0 = 1)

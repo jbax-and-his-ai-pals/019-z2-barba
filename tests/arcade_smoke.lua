@@ -1,15 +1,18 @@
--- Smoke test for Barba's Arcade (Rauru Room $1C) and all 5 active 2.0 booths.
+-- Smoke test for Barba's Arcade (Rauru Room $1C) and all 8 active booths.
 dofile(TEST_DIR .. '/newgame.lua')
 local mem = emu.memType.nesMemory
 local function read(a) return emu.read(a, mem) end
 local function write(a, v) emu.write(a, v, mem) end
 
 local booths = {
-    {id='waldo',  page=0, x=0x68, nmi=0xF8FB},
-    {id='feud',   page=1, x=0x10, nmi=0xCA5E},
-    {id='dk',     page=1, x=0xC0, nmi=0x7840},
-    {id='duck',   page=2, x=0x70, nmi=0x7840},
-    {id='wheel',  page=3, x=0x20, nmi=0x7850},
+    {id='waldo',  room=0x1C, page=0, x=0x80, nmi=0xF8FB},
+    {id='snake',  room=0x1C, page=1, x=0x80, nmi=0x7840},
+    {id='feud',   room=0x1C, page=2, x=0x80, nmi=0xCA5E},
+    {id='dk',     room=0x1C, page=3, x=0x80, nmi=0x7840},
+    {id='duck',   room=0x1D, page=0, x=0x80, nmi=0x7840},
+    {id='smb',    room=0x1D, page=1, x=0x80, nmi=0x7800},
+    {id='wheel',  room=0x1D, page=2, x=0x80, nmi=0x7850},
+    {id='f13',    room=0x1D, page=3, x=0x80, nmi=0x7852},
 }
 
 local report = assert(io.open(OUTPUT_DIR .. '/arcade-smoke.txt', 'w'))
@@ -42,11 +45,12 @@ emu.addEventCallback(function()
         emu.setInput({up = (ef >= 10 and ef < 14)}, 0)
     elseif phase == 'walk_booth' then
         local b = booths[idx]
+        local curRoom = read(0x561)
         local curPage = read(0x3B)
         local curX = read(0x4D)
-        if curPage < b.page or (curPage == b.page and curX < b.x - 4) then
+        if curRoom < b.room or (curRoom == b.room and (curPage < b.page or (curPage == b.page and curX < b.x - 4))) then
             emu.setInput({right = true}, 0)
-        elseif curPage > b.page or (curPage == b.page and curX > b.x + 4) then
+        elseif curRoom > b.room or (curRoom == b.room and (curPage > b.page or (curPage == b.page and curX > b.x + 4))) then
             emu.setInput({left = true}, 0)
         else
             emu.setInput({}, 0)
@@ -73,7 +77,7 @@ emu.addEventCallback(function()
     if phase == 'boot' then
         if frame == 1000 then
             -- Warp to Rauru ($01) page 1 right in front of the Arcade door (x=40) and unlock all booths
-            write(0x6806, 0xFF); write(0x6807, 0x03)
+            write(0x6806, 0xFF); write(0x6807, 0x07)
             write(0x707, 1); write(0x706, 0); write(0x056B, 0); write(0x769, 3); write(0x561, 1)
             write(0x701, 0); write(0x75C, 1); write(0x704, 0); write(0x736, 0); write(0x73D, 0); write(0x726, 1)
             phase = 'load_rauru'
@@ -103,11 +107,11 @@ emu.addEventCallback(function()
             out:write(png); out:close()
             tookShot = true
         end
-        if read(0x3B) == b.page and math.abs(read(0x4D) - b.x) <= 4 and read(0x29) == 0xB0 then
+        if read(0x561) == b.room and read(0x3B) == b.page and math.abs(read(0x4D) - b.x) <= 4 and read(0x29) == 0xB0 then
             write(0x70, 0)
             phase = 'enter_game'
             phaseStart = frame
-        elseif frame - phaseStart > 900 then
+        elseif frame - phaseStart > 1200 then
             check(false, string.format('%s: timed out walking to booth (page=%d x=%d)', b.id, read(0x3B), read(0x4D)))
             finish()
         end
@@ -121,7 +125,8 @@ emu.addEventCallback(function()
             phase = 'guest'
             phaseStart = frame
         elseif ef > 380 then
-            check(false, string.format('%s: timed out entering guest (nmi=$%04X)', b.id, nmi))
+            check(false, string.format('%s: timed out entering guest (nmi=$%04X msg=%02X game=%02X 6807=%02X 74c=%02X x=%02X)',
+                b.id, nmi, read(0x647F), read(0x648A), read(0x6807), read(0x74C), read(0x4D)))
             finish()
         end
     elseif phase == 'guest' then
@@ -132,13 +137,15 @@ emu.addEventCallback(function()
             phase = 'return'
             phaseStart = frame
         elseif gf > 500 then
-            check(false, string.format('%s: Start+Select timed out (nmi=$%04X)', b.id, nmi))
+            local st = emu.getState()
+            check(false, string.format('%s: Start+Select timed out (nmi=$%04X pc=$%04X 7FFF=%02X 7FD0=%02X 0778=%02X 09=%02X)',
+                b.id, nmi, st['cpu.pc'], read(0x7FFF), read(0x7FD0), read(0x0778), read(0x09)))
             finish()
         end
     elseif phase == 'return' then
         local rf = frame - phaseStart
         if rf > 50 and read(0x74C) == 0 and read(0xDE) == 0 then
-            check(read(0x0561) == 0x1C, string.format('%s: restored cleanly inside Barba Arcade ($1C)', b.id))
+            check(read(0x0561) == b.room, string.format('%s: restored cleanly inside Barba Arcade ($%02X)', b.id, b.room))
             idx = idx + 1
             if idx <= #booths then
                 phase = 'walk_booth'
@@ -155,7 +162,7 @@ emu.addEventCallback(function()
         if read(0x561) == 0x01 and read(0x736) == 11 then
             check(true, 'Exited Barba Arcade left door back to Rauru $01')
             finish()
-        elseif frame - phaseStart > 900 then
+        elseif frame - phaseStart > 1500 then
             check(false, string.format('Timed out exiting Arcade (room=$%02X page=%d x=%d)', read(0x561), read(0x3B), read(0x4D)))
             finish()
         end

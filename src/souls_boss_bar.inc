@@ -18,6 +18,20 @@ SOULS_BG_VALID    = $635D
 
 .export SOULS_SAVED_BG, SOULS_BG_DIRTY, SOULS_BG_VALID
 
+.segment "BANK1_GEAR"
+SoulsRedBase:
+    .byte 0, 5, 9, 12, 14
+
+.segment "BANK1_PAD2"
+SoulsGapW48:
+    lda SOULS_RED_STEPS
+    cmp #48
+    lda #$E4                 ; white | 2px gap | empty (LDA preserves C)
+    bcc @done
+    lda #$E1                 ; red | 2px gap | empty
+@done:
+    rts
+
 .segment "BANK1_SOULS"
 
 ; Input on stack (from DrawBossMeter4): HP (0 if dead, $FF if inactive); Y = boss index (0..7).
@@ -44,10 +58,6 @@ SoulsBossBar1:
     cpy #7
     bcs :+
     lda SOULS_PHASE
-    beq @do_remap
-    cpy #1
-    beq @do_remap
-    cpy #3
     beq @do_remap
     lda #$05
     sta $64D5
@@ -211,7 +221,7 @@ SoulsBossBar1:
     lda #23
 :
     sta $05                  ; end_tile (0..23)
-    ; Clamp start_tile <= 23 and start_tile <= end_tile.
+    ; Clamp start_tile <= 23 and end_tile >= start_tile.
     lda $04
     cmp #24
     bcc :+
@@ -219,81 +229,43 @@ SoulsBossBar1:
     sta $04
 :
     lda $05
+    cmp $04
+    bcs :+
+    lda $04
+    sta $05
+:
+    ; Convert logical tile indices (0..23) to nametable columns (3..14, 16..27).
+    lda $04
+    cmp #12
+    adc #3                  ; C=0 -> +3 (3..14), C=1 -> +4 (16..27)
+    sta $04
+    lda $05
+    cmp #12
+    adc #3
+    ; Include center gap col 15 whenever redraw touches col 14 or col 16.
+    ldy $04
+    cpy #16
+    bne :+
+    dec $04
+:
+    cmp #14
+    bne :+
+    lda #15
+:
     sec
     sbc $04
-    bcs :+
-    lda #$00
-    sta $05
-    beq @count_ready
-:
     clc
     adc #$01
-@count_ready:
-    bne :+
-    lda #$01
-:
-    sta $06                  ; count (1..24)
+    sta $06                  ; count (1..25)
+    sta $0365
     lda #$24
     sta $0363
-    lda #$24
+    lda #$20
     clc
     adc $04
     sta $0364
-    lda $06
-    sta $0365
     ldx #$00
-    ldy $04                  ; current tile index
-@partial_loop:
-    ; tile_base = y * 4
-    tya
-    asl
-    asl
-    sta $07
-    ; r = clamp(RED - tile_base, 0, 4)
-    lda SOULS_RED_STEPS
-    sec
-    sbc $07
-    bcs :+
-    lda #$00
-:
-    cmp #$04
-    bcc :+
-    lda #$04
-:
-    sta $02
-    ; total_fill = clamp(WHT - tile_base, 0, 4)
-    lda SOULS_WHITE_STEPS
-    sec
-    sbc $07
-    bcs :+
-    lda #$00
-:
-    cmp #$04
-    bcc :+
-    lda #$04
-:
-    sec
-    sbc $02
-    bcs :+
-    lda #$00
-:
-    sta $03                  ; w
-    txa
-    pha
-    ldx $02
-    lda SoulsRedBase,x
-    clc
-    adc $03
-    adc #$94
-    sta $02
-    pla
-    tax
-    lda $02
-    sta $0366,x
-    inx
-    iny
-    dec $06
-    bne @partial_loop
+    jsr FillSoulsBarCols
     lda #$FF
     sta $0366,x
     txa
@@ -366,11 +338,14 @@ SoulsBossBar1:
     lda #$80
     sta $0366
     sta $0367
+    lda #$92                 ; left bar left endcap
     sta $0368
-    lda #$92                 ; left endcap
-    sta $0369
-    ldx #$04
-    jsr FillSoulsBarBuffer
+    lda #$03
+    sta $04
+    lda #25
+    sta $06
+    ldx #$03
+    jsr FillSoulsBarCols
     lda #$93                 ; right endcap
     sta $0366+28
     lda #$80
@@ -413,46 +388,54 @@ SoulsBossBar1:
     sta $0725
     jmp @return6
 
-; Input: X = starting offset in $0366 (0 for $2424 redraw, 4 for $2420 full row).
-; Writes 24 bar tiles based on SOULS_RED_STEPS and SOULS_WHITE_STEPS (0..96).
-; Leaves X at X + 24.
-FillSoulsBarBuffer:
-    lda SOULS_RED_STEPS
-    sta $00                  ; remaining red steps (0..96)
-    lda SOULS_WHITE_STEPS
+; Input: $04 = starting nametable column (3..27), $06 = column count (1..25),
+;        X = starting offset in $0366.
+; Writes single continuous bar with an 8px empty-bar gap ($94) at col 15,
+; based on SOULS_RED_STEPS and SOULS_WHITE_STEPS (0..96). Advances X by count.
+FillSoulsBarCols:
+@col_loop:
+    lda $04
+    cmp #15
+    beq @gap_tile
+    bcc @left_half
+    sbc #4                   ; C=1: col 16..27 -> logical tile 12..23
+    bne @calc_tile
+@left_half:
     sec
-    sbc SOULS_RED_STEPS
+    sbc #3                   ; col 3..14 -> logical tile 0..11
+@calc_tile:
+    asl
+    asl
+    sta $07                  ; tile_base = logical_tile * 4
+    ; r = clamp(RED - tile_base, 0, 4)
+    lda SOULS_RED_STEPS
+    sec
+    sbc $07
     bcs :+
     lda #$00
 :
-    sta $01                  ; remaining white steps
-    ldy #24
-@tile_loop:
-    ; Clamp red_in_tile = min(4, $00)
-    lda $00
     cmp #$04
     bcc :+
     lda #$04
 :
-    sta $02                  ; r (0..4)
-    lda $00
+    sta $02
+    ; total_fill = clamp(WHT - tile_base, 0, 4)
+    lda SOULS_WHITE_STEPS
     sec
-    sbc $02
-    sta $00
-    ; Available space in this tile = 4 - r
-    lda #$04
-    sec
-    sbc $02
-    cmp $01
-    bcc :+
-    lda $01
+    sbc $07
+    bcs :+
+    lda #$00
 :
-    sta $03                  ; w = min(4 - r, $01)
-    lda $01
+    cmp #$04
+    bcc :+
+    lda #$04
+:
     sec
-    sbc $03
-    sta $01
-    ; Tile = $94 + SoulsRedBase[r] + w
+    sbc $02
+    bcs :+
+    lda #$00
+:
+    sta $03                  ; w
     txa
     pha
     ldx $02
@@ -464,14 +447,36 @@ FillSoulsBarBuffer:
     pla
     tax
     lda $02
+    bne @store_col
+@gap_tile:
+    lda SOULS_WHITE_STEPS
+    cmp #48
+    bcc @gap_empty
+    beq @gap_w48
+    lda SOULS_RED_STEPS
+    cmp #48
+    beq @gap_rw
+    lda #$E0                 ; white | 2px gap | white (LDA preserves C)
+    bcc @store_col
+    lda #$DE                 ; red | 2px gap | red
+    bne @store_col
+@gap_rw:
+    lda #$DF                 ; red | 2px gap | white
+    bne @store_col
+@gap_w48:
+    jsr SoulsGapW48
+    bne @store_col
+@gap_empty:
+    lda #$94
+@store_col:
     sta $0366,x
     inx
-    dey
-    bne @tile_loop
+    inc $04
+    dec $06
+    beq :+
+    jmp @col_loop
+:
     rts
-
-SoulsRedBase:
-    .byte 0, 5, 9, 12, 14
 
 ; Input: A = HP (>0), Y = boss index (0..7). Output: A = steps (1..96).
 ComputeSoulsSteps:
@@ -561,15 +566,22 @@ ComputeSoulsSteps:
 .define SF_X $A8
 .define SF_Y $A9
 .define SF_Z $AA
+.define SF_V $AB
 
 SoulsName0: .byte SF_H,SF_O,SF_R,SF_S,SF_E,SF_H,SF_E,SF_A,SF_D,SF_CM,SF_SP,SF_M,SF_A,SF_C,SF_E,SF_SP,SF_O,SF_F,SF_SP,SF_P,SF_A,SF_R,SF_A,SF_P,SF_A,0
 SoulsName1: .byte SF_H,SF_E,SF_L,SF_M,SF_E,SF_T,SF_H,SF_E,SF_A,SF_D,SF_CM,SF_SP,SF_S,SF_W,SF_A,SF_M,SF_P,SF_SP,SF_S,SF_E,SF_N,SF_T,SF_I,SF_N,SF_E,SF_L,0
 SoulsName2: .byte SF_R,SF_E,SF_B,SF_O,SF_N,SF_A,SF_C,SF_K,SF_CM,SF_SP,SF_I,SF_S,SF_L,SF_A,SF_N,SF_D,SF_SP,SF_L,SF_A,SF_N,SF_C,SF_E,SF_R,0
 SoulsName3: .byte SF_C,SF_A,SF_R,SF_O,SF_C,SF_K,SF_CM,SF_SP,SF_W,SF_I,SF_Z,SF_A,SF_R,SF_D,SF_SP,SF_O,SF_F,SF_SP,SF_T,SF_H,SF_E,SF_SP,SF_M,SF_A,SF_Z,SF_E,0
 SoulsName4: .byte SF_G,SF_O,SF_O,SF_M,SF_A,SF_CM,SF_SP,SF_T,SF_E,SF_R,SF_R,SF_O,SF_R,SF_SP,SF_O,SF_F,SF_SP,SF_T,SF_H,SF_E,SF_SP,SF_D,SF_E,SF_E,SF_P,0
+.ifdef LINK_MODE
+SoulsName5: .byte SF_B,SF_A,SF_R,SF_B,SF_A,SF_CM,SF_SP,SF_W,SF_Y,SF_R,SF_M,SF_SP,SF_O,SF_F,SF_SP,SF_L,SF_A,SF_V,SF_A,0
+SoulsName6: .byte SF_T,SF_H,SF_U,SF_N,SF_D,SF_E,SF_R,SF_B,SF_I,SF_R,SF_D,SF_CM,SF_SP,SF_A,SF_S,SF_H,SF_E,SF_N,SF_SP,SF_P,SF_H,SF_O,SF_E,SF_N,SF_I,SF_X,0
+SoulsName7: .byte SF_D,SF_A,SF_R,SF_K,SF_SP,SF_L,SF_I,SF_N,SF_K,SF_CM,SF_SP,SF_T,SF_H,SF_E,SF_SP,SF_S,SF_H,SF_A,SF_D,SF_O,SF_W,SF_SP,SF_S,SF_E,SF_L,SF_F,0
+.else
 SoulsName5: .byte SF_L,SF_I,SF_N,SF_K,SF_CM,SF_SP,SF_T,SF_H,SF_E,SF_SP,SF_S,SF_Q,SF_U,SF_A,SF_T,SF_T,SF_E,SF_R,0
 SoulsName6: .byte SF_T,SF_H,SF_U,SF_N,SF_D,SF_E,SF_R,SF_B,SF_I,SF_R,SF_D,SF_CM,SF_SP,SF_A,SF_S,SF_H,SF_E,SF_N,SF_SP,SF_P,SF_H,SF_O,SF_E,SF_N,SF_I,SF_X,0
 SoulsName7: .byte SF_D,SF_A,SF_R,SF_K,SF_SP,SF_B,SF_A,SF_R,SF_B,SF_A,SF_CM,SF_SP,SF_T,SF_H,SF_E,SF_SP,SF_O,SF_B,SF_L,SF_I,SF_G,SF_A,SF_T,SF_O,SF_R,SF_Y,0
+.endif
 SoulsName8: .byte SF_R,SF_E,SF_B,SF_O,SF_N,SF_A,SF_C,SF_K,SF_SP,SF_A,SF_G,SF_A,SF_I,SF_N,SF_CM,SF_SP,SF_I,SF_SP,SF_G,SF_U,SF_E,SF_S,SF_S,0
 
 SoulsNamePtrLo:
@@ -685,4 +697,3 @@ BossRebHiTbl:
 
 BossSprR5Bank:
     .byte 175, 176, 179, 177, 178, 0, 180
-.segment "BANK1_SOULS"

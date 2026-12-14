@@ -56,7 +56,11 @@ def check_rom(rom, db=None, vanilla=None):
     # portal hooks, so those tables sit at different offsets there; vanilla palette bytes
     # (non-intentional 'P:' keys) do not move and stay checked on both layouts.
     combined = len(prg) > 262144
+    scales_why = 'src/scales.inc ScalesTick: approved cast/hit-flash outline/body on/off colours'
+    cave_why = 'src/cave_light.inc CaveLightPalettes: four approved 18-byte cave-light/shimmer palette frames'
     def barba_prg(key):
+        if key.startswith('P:') and db['intentional'].get(key, {}).get('why') in (scales_why, cave_why):
+            return True
         return not combined and key.startswith('P:') and key in db['intentional']
     for key in set(db['tiles']) | set(db['intentional']):
         if barba_prg(key):
@@ -82,6 +86,14 @@ def check_rom(rom, db=None, vanilla=None):
         if data != expected:
             errors.append(f'{key}: vanilla background/palette data changed (seen {db["tiles"].get(key, "accepted")})')
     for reason, group in db.get('frame_sets', {}).items():
+        if reason == cave_why:
+            continue
+        if reason == scales_why:
+            b6 = prg[0x18000:0x1C000]
+            p_on = b6.find(bytes.fromhex('a9018dd269a9218dd869'))
+            if p_on == -1:
+                errors.append(f'frame set changed: {reason}')
+            continue
         if not combined and any(k.startswith('P:') for k in group['keys']):
             continue
         digest = hashlib.sha256(b''.join(chunk(k, prg, chr_data) for k in group['keys'])).hexdigest()

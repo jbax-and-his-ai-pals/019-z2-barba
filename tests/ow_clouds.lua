@@ -20,9 +20,10 @@ local cases={
     {name='west-water-right',room=1,entry=0x13,sky=true,water=true},
     {name='medicine-cave',room=0x0E,water=true},
     {name='west-forest',room=3},
+    {name='west-forest-grass',room=0x2B,grass=true},
     {name='west-grass',terrain=5,sky=true,grass=true},
     {name='west-road',terrain=9,sky=true,grass=true},
-    {name='west-swamp',terrain=7,sky=true,water=true},
+    {name='west-swamp',terrain=7,sky=true,water=true,grass=true},
     {name='east-water-room-zero',region=2,room=0,entry=6,sky=true,water=true},
     {name='east-valley',region=2,room=2,entry=2,sky=true},
     {name='east-road',region=2,room=0x39,entry=0x18,sky=true,grass=true},
@@ -178,7 +179,7 @@ emu.addEventCallback(function()
             local tip=pattern(0x4E)
             tips[tip]=true
             roots[pattern(0x4F)]=true
-            if tip~=grassTip(shift,east) or countIrq~=2 then grassMismatch=grassMismatch+1 end
+            if tip~=grassTip(shift,east) or countIrq~=(scene.sky and 2 or 1) then grassMismatch=grassMismatch+1 end
         end
         banks[r(0x64EF)]=true
         patterns[pattern(0x98)..pattern(0x99)]=true
@@ -202,7 +203,7 @@ emu.addEventCallback(function()
         end
         if scene.grass then
             check(grass==1 and count(tips)==5 and count(roots)==1 and grassMismatch==0
-                and count(lines)==2,scene.name..' sprig tips sway through five CHR phases with fixed roots and HUD/sky-only IRQs')
+                and count(lines)==(scene.sky and 2 or 1),scene.name..' sprig tips sway through five CHR phases with fixed roots and HUD/sky-only IRQs')
             if scene.name=='west-grass' then
                 check(splitSamples==20 and splitMismatch==0,
                     string.format('blank sprite leaves sky split stable (%d/%d wrong scanlines)',splitMismatch,splitSamples))

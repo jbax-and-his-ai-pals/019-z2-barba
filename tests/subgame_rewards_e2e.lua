@@ -26,12 +26,13 @@ local function readBoxTile(row, col)
     end
     return emu.read(ntBase + (6 + row) * 32 + absCol, ppu)
 end
--- Arcade text tiles: A-Z $DA.., ' $35, ! $36, space $F4.
+-- Arcade text tiles: 0-9 $D0.., A-Z $DA.., ' $35, ! $36, space $F4.
 local function boxText(row, col, len)
     local out = {}
     for i = 0, len - 1 do
         local t = readBoxTile(row, col + i)
-        if t >= 0xDA and t <= 0xF3 then out[#out + 1] = string.char(t - 0xDA + 65)
+        if t >= 0xD0 and t <= 0xD9 then out[#out + 1] = string.char(t - 0xD0 + 48)
+        elseif t >= 0xDA and t <= 0xF3 then out[#out + 1] = string.char(t - 0xDA + 65)
         elseif t == 0x35 then out[#out + 1] = "'"
         elseif t == 0x36 then out[#out + 1] = '!'
         elseif t == 0x34 then out[#out + 1] = '?'
@@ -42,23 +43,29 @@ local function boxText(row, col, len)
 end
 local spellRows = {
     {name='DECOY ', game="FROM THERE'S BARBA!"},
+    {name='AXE   ', game='FROM FRIDAY THE 13TH'},
     {name='DOUBLE', game="FROM BARBA'S BEEF"},
     {name='BARREL', game='FROM BARBA KONG'},
+    {name='STAR  ', game='FROM SUPER BARBA BROS'},
     {name='LOCK  ', game="FROM BARBA'S HUNT"},
     {name='LUCKY ', game='FROM WHEEL OF BARBA'},
 }
 
 local booths = {
-    {id='waldo', slot=0, gameId=1, page=0, x=0x60, nmi=0xF8FB, rewardAddr=0x648B, expected=0x57, winPc=0xF941, bankR6=16},
-    {id='feud',  slot=2, gameId=3, page=1, x=0x10, nmi=0xCA5E, rewardAddr=0x63B2, expected=0x01, winPc=0xA964, bankR6=0, bankR7=1},
-    {id='dk',    slot=3, gameId=4, page=1, x=0xC0, nmi=0x7840, rewardAddr=0x63B3, expected=0x01, winPc=0xC8B3},
-    {id='duck',  slot=5, gameId=6, page=2, x=0x70, nmi=0x7840, rewardAddr=0x63B5, expected=0x01, winPc=0xD39B},
-    {id='wheel', slot=7, gameId=8, page=3, x=0x20, nmi=0x7850, rewardAddr=0x63B8, expected=0x01, winPc=0xC988},
+    {id='waldo', slot=0, gameId=1, room=0x1C, page=0, x=0x80, nmi=0xF8FB, rewardAddr=0x648B, expected=0x57, winPc=0xF941, bankR6=16},
+    {id='feud',  slot=2, gameId=3, room=0x1C, page=2, x=0x80, nmi=0xCA5E, rewardAddr=0x63B2, expected=0x01, winPc=0xA964, bankR6=0, bankR7=1},
+    {id='dk',    slot=3, gameId=4, room=0x1C, page=3, x=0x80, nmi=0x7840, rewardAddr=0x63B3, expected=0x01, winPc=0xC8B3},
+    {id='duck',  slot=5, gameId=6, room=0x1D, page=0, x=0x80, nmi=0x7840, rewardAddr=0x63B5, expected=0x01, winPc=0xD39B},
+    {id='smb',   slot=4, gameId=5, room=0x1D, page=1, x=0x80, nmi=0x7800, rewardAddr=0x63B4, expected=0x01, winPc=0x8487, bankR6=28},
+    {id='wheel', slot=6, gameId=8, room=0x1D, page=2, x=0x80, nmi=0x7850, rewardAddr=0x63B8, expected=0x01, winPc=0xC988},
+    {id='f13',   slot=1, gameId=2, room=0x1D, page=3, x=0x80, nmi=0x7852, rewardAddr=0x63B1, expected=0x01, winPc=0x8E40, f13Day3=true},
 }
 
 local hyruleSpots = {
+    {id='f13_bagu',       world=1, reg=0, town=3, area=3, room=0x18, page=0, x=0xB0, y=0xB0},
     {id='feud_saria',     world=1, reg=0, town=2, area=1, room=0x1B, page=0, x=0x70, y=0xB0},
     {id='dk_ruto',        world=1, reg=0, town=1, area=3, room=0x19, page=0, x=0x70, y=0xB0},
+    {id='smb_ocean',      world=0, reg=2, town=0, area=2, room=0x07, page=1, x=0x70, y=0xB0, f748=0x0A, owY=56, owX=63},
     {id='duck_mido',      world=1, reg=0, town=3, area=3, room=0x36, page=0, x=0x70, y=0xB0},
     {id='wheel_nabooru',  world=2, reg=2, town=4, area=3, room=0x3B, page=0, x=0x70, y=0xB0},
 }
@@ -84,7 +91,7 @@ local phase = 'boot'
 local phaseStart = 0
 local lockedTest = true
 local negTest = false
-local negList = {2, 3, 4, 5} -- feud, dk, duck, wheel (Waldo's return is in tests/subgames/waldo_*)
+local negList = {2, 3, 4, 5, 6, 7} -- feud, dk, duck, smb, wheel, f13 (Waldo return is in tests/subgames/waldo_*)
 local negIdx = 1
 local idx = 1
 local discIdx = 1
@@ -133,6 +140,9 @@ emu.addMemoryCallback(function()
     end
     if b.bankR7 then
         write(0x8000, 0x07); write(0x8001, b.bankR7)
+    end
+    if b.f13Day3 then
+        write(0x0522, 2)
     end
     emu.setState({['cpu.pc'] = b.winPc})
 end, emu.callbackType.exec, 0x8000, 0xFFFF)
@@ -216,8 +226,8 @@ emu.addEventCallback(function()
         local ef = frame - phaseStart
         if ef > 30 and read(0x561) == 0x1C and read(0x736) == 11 and read(0x726) == 0 then
             if discIdx > #hyruleSpots then
-                check(read(0x6806) == 0xAD and read(0x6807) == 0x00,
-                    string.format('All 5 active spots discovered ($6806=%02X $6807=%02X)', read(0x6806), read(0x6807)))
+                check(read(0x6806) == 0xBF and read(0x6807) == 0x00,
+                    string.format('All 7 active spots discovered ($6806=%02X $6807=%02X)', read(0x6806), read(0x6807)))
             else
                 check(true, 'Entered Barba Arcade room $1C')
             end
@@ -247,7 +257,7 @@ emu.addEventCallback(function()
                 phase = 'discover_load'
                 phaseStart = frame
             else
-                check(read(0x6806) == 0xAD and read(0x6807) == 0x00,
+                check(read(0x6806) == 0xBF and read(0x6807) == 0x00,
                     string.format('Hyrule discovery bitmask complete ($6806=%02X $6807=%02X)',
                         read(0x6806), read(0x6807)))
                 negTest = true
@@ -409,7 +419,7 @@ emu.addEventCallback(function()
             check(top == ' ARCADE SPELLS ' and bot == ' SELECT FOR CARD ',
                 string.format('Spells view rails read [%s] [%s]', top, bot))
             for k, sp in ipairs(spellRows) do
-                local row = 2 + (k - 1) * 3
+                local row = 2 + (k - 1) * 2
                 local name, game = boxText(row, 2, 6), boxText(row + 1, 3, #sp.game)
                 check(name == sp.name and game == sp.game,
                     string.format('Spells view %d: [%s] [%s]', k, name, game))

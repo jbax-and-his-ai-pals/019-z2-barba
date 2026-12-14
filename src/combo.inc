@@ -1,7 +1,27 @@
 ; Unreal Tournament-style running combo banner for town rampages.
 ; Lives in PRG bank 6 (called from BANK0 via ComboGateway).
 ; Uses WRAM $646C..$646F and $6488..$6489.
-.segment "BANK6"
+.segment "BANK12"
+.export ComboReset12, ComboTick12, ComboTickEntry12, ComboResetEntry12, ComboHideEntry12
+
+ComboTickEntry12:
+    jsr ComboTick12
+    ldy #$00
+    bcc :+
+    iny
+:
+    lda #$06
+    jmp $FFCC
+
+ComboResetEntry12:
+    jsr ComboReset12
+    lda #$06
+    jmp $FFCC
+
+ComboHideEntry12:
+    jsr ComboHide
+    lda #$06
+    jmp $FFCC
 COMBO_ADD   = $646C         ; pending points added this frame (+3 kill, +1 building)
 COMBO_PTS   = $646D         ; running combo score (saturates at $FF)
 COMBO_TIER  = $646E         ; 0 none, 1 MULTI, 2 MEGA, 3 ULTRA, 4 MONSTER, 5 GODLIKE!
@@ -12,7 +32,7 @@ COMBO_BASE_Y     = $26      ; top row Y (clear of $20 HUD split and Cloud 0 at Y
 COMBO_COUNTER_SLOT = 12     ; first counter entry in ComboOam
 COMBO_OAM_COUNT = 16
 
-ComboReset:
+ComboReset12:
     lda #$00
     sta COMBO_ADD
     sta COMBO_PTS
@@ -23,7 +43,7 @@ ComboReset:
 
 ; Called each frame in normal town play ($0707 = 1 or 2).
 ; Returns carry set if a combo banner is active (caller should skip ShoutWord).
-ComboTick:
+ComboTick12:
     lda COMBO_ADD
     beq @decay
     clc
@@ -65,7 +85,7 @@ ComboTick:
     beq @inactive
     dec COMBO_TIMER
     bne @check_active
-    jsr ComboReset
+    jsr ComboReset12
     jsr ComboHide
 @inactive:
     clc

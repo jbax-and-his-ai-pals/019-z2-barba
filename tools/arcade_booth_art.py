@@ -38,9 +38,9 @@ ROOM_WALL_ID = "arcade_grid"
 ROOM_SIDE_WALL_ID = "proj_45_2col"
 ROOM_FLOOR_ID = "wood_planks"
 
-SIGN_PAL_BY_GAME: list[int] = [2, 1, 2, 1, 2, 1, 2, 1, 2, 1]
-DOOR_PAL_BY_GAME: list[int] = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-RUG_PAL_BY_GAME: list[int] = [1, 2, 1, 2, 1, 2, 1, 2, 1, 2]
+SIGN_PAL_BY_GAME: list[int] = [2, 1, 2, 1, 2, 1, 2, 1, 2, 1, 1]
+DOOR_PAL_BY_GAME: list[int] = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+RUG_PAL_BY_GAME: list[int] = [1, 2, 1, 2, 1, 2, 1, 2, 1, 2, 2]
 
 BOOTH_DESIGNS: list[dict[str, str]] = [
     {"marquee": "bulb_chase", "door": "saloon_double", "rug": "fringed_runner"},      # 1: There's Barba!
@@ -53,6 +53,7 @@ BOOTH_DESIGNS: list[dict[str, str]] = [
     {"marquee": "current_marquee", "door": "brick_archway", "rug": "woven_threshold"},# 8: Wheel of Barba
     {"marquee": "current_marquee", "door": "velvet_curtain", "rug": "woven_threshold"},# 9: Legend of Barba
     {"marquee": "current_marquee", "door": "dragon_vault", "rug": "star_medallion"},  # 10: Barba Punch-Out!!
+    {"marquee": "dragon_trim", "door": "neon_portal", "rug": "dragon_crest"},         # 11: Barba Snake
 ]
 
 # Unused Town BG tile IDs in Barba's Arcade (Rauru $1C), preserving:

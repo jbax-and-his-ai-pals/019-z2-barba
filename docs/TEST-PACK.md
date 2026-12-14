@@ -849,3 +849,29 @@ unvisited room, unknown RAM palette provenance, and Barba-owned art are not clai
 as vanilla coverage. ROM bytes are treated as immutable during a scenario; use a
 scratch ROM, not a late debugger CHR poke, to test the CHR guard. Reports flush
 periodically and immediately on failure; frame counters can trail the final frame.
+
+## Burn Clouds checkpoints (`--set clouds`)
+
+Open **play/cmd/zelda 2 - burn clouds.cmd** (or run `./tools/launch.ps1 -NoRebuild -TestPack -CheckpointSet clouds`) and press F1–F10 in Mesen. Every slot uses the `all_spells` profile (Upstab unlocked, all 18 spells including JUMP, full meters) to test burning clouds (`CloudPoofTick10`) across outdoor towns, outdoor palaces, and overworld encounters in both West and East Hyrule.
+
+| Key | Checkpoint | Cloud type & drift |
+| --- | --- | --- |
+| F1 | Rauru town street (West) | Outdoor town sprite clouds drifting left |
+| F2 | Nabooru town street (East) | Outdoor town sprite clouds drifting right |
+| F3 | Palace 1 entrance (West) | Outdoor palace sprite clouds drifting left |
+| F4 | Palace 3 courtyard (West) | Outdoor palace sprite clouds drifting left |
+| F5 | Palace 6 entrance (East) | Outdoor palace sprite clouds drifting right |
+| F6 | Great Palace entrance (East) | Outdoor palace sprite clouds drifting right |
+| F7 | West Hyrule grass encounter | Overworld BG clouds drifting left |
+| F8 | West Hyrule water bridge | Overworld BG clouds drifting left |
+| F9 | East Hyrule grass encounter | Overworld BG clouds drifting right |
+| F10 | Valley of Death encounter | Overworld BG clouds drifting right (elevated ledges) |
+
+## Boss Rush checkpoints (`--set bossrush`)
+
+Open **play/cmd/zelda 2 - boss rush.cmd** (or run `./tools/launch.ps1 -NoRebuild -TestPack -CheckpointSet bossrush`) and press F1–F2 in Mesen. Checkpoints use max stats (`all_spells`) right outside and inside the Boss Rush Palace one tile above North Castle (`X=$17, Y=$33`).
+
+| Key | Checkpoint | What to look for |
+| --- | --- | --- |
+| F1 | Overworld east of entrance | Step left 1 tile onto `X=$17, Y=$33` (just above North Castle) to enter the Boss Rush Palace |
+| F2 | Boss Rush `BR-0` Lobby | Twilight sky & masonry lobby (`RUSH` HUD, `0` enemies): walk left to exit to Overworld, or walk right into the `col 23..24` pit (plays `FALL_ROAR` and Barba's downstabbing fall scene) to drop into Stage 1 (Horsehead) through Stage 8 (Dark Barba) |

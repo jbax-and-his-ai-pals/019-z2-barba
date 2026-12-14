@@ -25,8 +25,8 @@ local function finish()
     emu.stop(errors == 0 and 0 or 1)
 end
 
--- P1 Feud booth in Rauru $1C: page=1, xlo=$08 -> sign_col=-2..7 (colX = 240..319).
-local FEUD_X0 = 240
+-- P2 Feud booth in Rauru $1C: page=2, xlo=$78 -> sign_col=12..21 (colX = 608..687).
+local FEUD_X0 = 608
 local frame = 0
 local phase = 'boot'
 local phaseStart = 0
@@ -44,16 +44,16 @@ end
 
 local function checkFeudSign()
     local camX = read(0x72A) * 256 + read(0x72C)
-    -- Only check once the entire Feud sign [240..319] is at least 16px inside the screen.
-    if camX < 80 then return false end
+    -- Only check once the entire Feud sign [608..687] is at least 16px inside the screen.
+    if camX < 448 then return false end
     for c = 0, 9 do
         local colX = FEUD_X0 + c * 8
         local ntBase = (math.floor(colX / 256) % 2) * 0x0400
         local ntCol = math.floor(colX / 8) % 32
         local r16 = readNt(ntBase + 16 * 32 + ntCol)
         local r19 = readNt(ntBase + 19 * 32 + ntCol)
-        local expTop = c == 0 and 0x51 or (c == 9 and 0x52 or 0x5C)
-        local expBot = c == 0 and 0x53 or (c == 9 and 0x55 or 0x5D)
+        local expTop = c == 0 and 0x51 or (c == 9 and 0x52 or 0x5F)
+        local expBot = c == 0 and 0x53 or (c == 9 and 0x55 or 0x60)
         if r16 ~= expTop or r19 ~= expBot then
             feudBadCols = feudBadCols + 1
             if not firstBad then

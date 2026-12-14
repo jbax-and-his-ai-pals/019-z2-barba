@@ -116,6 +116,10 @@ def compile_souls_bar_chr(rom_path: Path | None = None) -> bytes:
     # $23..$2A: extended boss title glyphs (comma + F, P, Q, W, X, Y, Z)
     for idx, ch in enumerate(sorted(SOULS_FONT_EXTRA), start=0x23):
         chr_data[idx * 16:(idx + 1) * 16] = encode_tile(SOULS_FONT_EXTRA[ch])
+    # $2B: uppercase V (added explicitly after $2A so existing tile IDs never shift)
+    chr_data[0x2B * 16:0x2C * 16] = encode_tile(
+        ('00000000', '00000000', '11000110', '11000110', '11000110', '01101100', '01101100', '00111000')
+    )
     # $12: left endcap, $13: right endcap (ornate diamond tip + vertical frame)
     left_cap = (
         '00000200',
@@ -178,6 +182,18 @@ def compile_souls_bar_chr(rom_path: Path | None = None) -> bytes:
             t_idx = base_tile + idx * 2
             chr_data[t_idx * 16:(t_idx + 1) * 16] = encode_tile(rows_16[:8])
             chr_data[(t_idx + 1) * 16:(t_idx + 2) * 16] = encode_tile(rows_16[8:])
+
+    # Reuse 5 unused Vanquished letter tiles ($5E/$5F/$60/$61/$64 -> PPU $DE/$DF/$E0/$E1/$E4)
+    # for the 2px center-gap boss bar states at col 15.
+    for tile_id, body in (
+        (0x5E, '33300333'),  # red | 2px gap | red
+        (0x5F, '33300111'),  # red | 2px gap | white
+        (0x60, '11100111'),  # white | 2px gap | white
+        (0x61, '33300000'),  # red | 2px gap | empty
+        (0x64, '11100000'),  # white | 2px gap | empty
+    ):
+        rows = ('00000000', '22222222', body, body, body, body, '22222222', '00000000')
+        chr_data[tile_id * 16:(tile_id + 1) * 16] = encode_tile(rows)
 
     # $54/$55 and $56/$57 (OAM $D4 / $D6): 8x16 drifting ember/sparkle sprites
     ember_a = (

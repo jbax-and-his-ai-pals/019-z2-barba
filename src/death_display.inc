@@ -2,7 +2,7 @@
 ; directly with $80 = #$0A, giving Barba his full 24x48 hurt body, terrain
 ; geometry, and encounter elbow/tail without extra bank-0 code.
 
-.segment "BANK1"
+.segment "BANK12"
 .export BarbaLivesText
 ; Lives-remaining screen ($C3BE) builds PPU macros at $0302 so the player
 ; name (trailing spaces trimmed, ending at col 9) sits left of Barba's tail
@@ -53,8 +53,25 @@ BarbaLivesText:
     clc
     adc #$D0
     sta $0307,x
-    lda #$FF
+    lda #$3F
     sta $0308,x
+    lda #$11
+    sta $0309,x
+    lda #$03
+    sta $030A,x
+    txa
+    pha
+    jsr ResolveBarbaPalIdx12
+    pla
+    tay
+    lda BarbaPalC1,x
+    sta $030B,y
+    lda BarbaPalC2,x
+    sta $030C,y
+    lda BarbaPalC3,x
+    sta $030D,y
+    lda #$FF
+    sta $030E,y
     rts
 
 .segment "BANK3_SIGN"

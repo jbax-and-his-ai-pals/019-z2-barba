@@ -291,14 +291,9 @@ BarbaDisplay:
 @fallback:
     jsr $EBF0
     ; Keep only the gated rising head-butt and the existing downstab.
+    ; NMI clears $0200-$02FF to $F8 every frame, and LD59B cycles projectile
+    ; slot 0 into $0220, so never blank $0220/$0224 here when $80 < $0C.
     jsr BarbaSetThrusts
-    lda $80
-    cmp #$0C
-    bcs :+
-    lda #$F8
-    sta $0220
-    sta $0224
-:
     rts
 @fast_prep:
     ldx #$00
@@ -310,9 +305,6 @@ BarbaDisplay:
     lda $CC
     sta $15
     jsr BarbaSetThrusts
-    lda #$F8
-    sta $0220
-    sta $0224
     jsr BarbaGeometry
     lda $050C
     lsr
@@ -901,7 +893,7 @@ DrawDownstabTailFrom6_2:
     pha
     lda #<(OwSparkle4-1)
     pha
-    lda #$04
+    lda #$0C
     jmp $FFCC
 :
     jsr DrawDownstabTail2
@@ -1140,7 +1132,17 @@ RoarTorsoHop:
 ; Barba ($90 = $08) in pose $09. Extend the 2-row downward head from $EC02
 ; upward with two inverted $06/$08 torso chunks ($0218..$0227,y). The
 ; DMA shadow pass adds the third chunk and tapered tip after each actor.
+.export BarbaFallDraw10
 BarbaFallDraw:
+    lda #>(BarbaFallDraw10 - 1)
+    pha
+    lda #<(BarbaFallDraw10 - 1)
+    pha
+    lda #$0A
+    jmp $FFCC
+
+.segment "BANK10"
+BarbaFallDraw10:
     jsr $EC02
     lda #$F8
     sta $0218,y
@@ -1163,14 +1165,17 @@ BarbaFallDraw:
     sta $02
     lda $0200,y         ; head row 0 Y
     cmp #$F0
-    bcs @done
+    bcs @exit
     sec
     sbc #$10
-    bcc @done
+    bcc @exit
     jsr @chunk          ; lower torso chunk at head_Y - $10
     sec
     sbc #$10
-    bcc @done
+    bcc @exit
+    jsr @chunk
+@exit:
+    jmp $FFC5
 @chunk:
     sta $0218,y
     sta $021C,y
@@ -1191,8 +1196,8 @@ BarbaFallDraw:
     adc #$08
     tay
     pla
-@done:
     rts
+.segment "BANK0"
 
 ; Boss-defeat shadow (LDCF5 at $DD18): $EC02 draws the native 32px shadow at
 ; $0250..$0264. Redraw all 9 tall-dragon sprites into $026C..$0274 + $0250..$0264

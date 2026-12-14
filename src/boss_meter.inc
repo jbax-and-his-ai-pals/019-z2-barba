@@ -2,7 +2,28 @@
 ; third head column at $02C4 and the enemies' rotating sprite assignments.
 .segment "PALACE_ROAR"
 DrawBossMeter4:
-.ifdef WALDO_PORTAL
+.ifdef LINK_MODE
+    lda OPT_FLAGS
+    and #$08
+    beq @use_vanilla_pips
+    jsr FindBossForSouls4
+    pha
+    lda #>(SoulsBossBar1-1)
+    pha
+    lda #<(SoulsBossBar1-1)
+    pha
+    lda #$01
+    jmp $FFCC
+@use_vanilla_pips:
+    lda #$00
+    sta SOULS_ACTIVE
+    sta SOULS_PHASE
+    sta SOULS_BG_VALID
+    jsr DrawBossPips
+    lda #$06
+    jmp $FFCC
+.else
+.if .defined(WALDO_PORTAL) && !.defined(SOULS_BOSS_METER)
     lda $0728
     bne @boss_check
     lda $0707
@@ -33,13 +54,44 @@ DrawBossMeter4:
     lda #$06
     jmp $FFCC
 .endif
+.endif
 
-.ifdef SOULS_BOSS_METER
+.if .defined(SOULS_BOSS_METER) || .defined(LINK_MODE)
 ; Returns A = boss HP (0 if dead, $FF if no active boss fight), Y = boss index (0..7).
 FindBossForSouls4:
     lda $0736
     cmp #$0B
+    beq :+
+    jmp @none
+:   lda SD_ACTIVE
+    beq @vanilla_boss
+    cmp #$02
+    beq @br_boss
+    lda SD_ROOM_FLAGS
+    and #$40
+    beq @none_near
+    ldy SD_BOSS_IDX
+    lda SdBossSoulsIdx4,y
+    tay
+    jmp @room
+@br_boss:
+    lda BR_ROOM_FLAGS
+    and #$40
+    beq @none_near
+    ldy BR_STAGE
+    bne :+
+@none_near:
+    jmp @none
+:   dey
+    cpy #$07
+    bne @room
+    lda $63
+    cmp #$03
     bne @none
+    lda $0505
+    bne @none
+    beq @room
+@vanilla_boss:
     lda $056B
     sec
     sbc #1
@@ -108,8 +160,13 @@ FindBossForSouls4:
 @found:
     cpy #5
     bne :+
+.ifdef LINK_MODE
+    lda $0728
+    beq @none
+.else
     lda $AF,x
     bpl @none
+.endif
 :
     cpy #6
     bne :+
@@ -126,11 +183,43 @@ FindBossForSouls4:
 @dead:
     lda #$00
     rts
-.else
+.endif
+.if (!.defined(SOULS_BOSS_METER)) || .defined(LINK_MODE)
 DrawBossPips:
     lda $0736
     cmp #$0B                 ; side-view gameplay
+    beq :+
+    rts
+:   lda SD_ACTIVE
+    beq @vanilla_pips
+    cmp #$02
+    beq @br_pips
+    lda SD_ROOM_FLAGS
+    and #$40
+    bne :+
+    rts
+:   ldy SD_BOSS_IDX
+    lda SdBossSoulsIdx4,y
+    tay
+    jmp @room
+@br_pips:
+    lda BR_ROOM_FLAGS
+    and #$40
+    bne :+
+    rts
+:   ldy BR_STAGE
+    bne :+
+    rts
+:   dey
+    cpy #$07
+    bne @room
+    lda $63
+    cmp #3
     bne @done
+    lda $0505
+    bne @done
+    beq @room
+@vanilla_pips:
     lda $056B
     sec
     sbc #1
@@ -199,8 +288,13 @@ DrawBossPips:
 @found:
     cpy #5
     bne :+
+.ifdef LINK_MODE
+    lda $0728
+    beq @done                ; Dragon Barba has not locked scroll yet
+.else
     lda $AF,x
     bpl @done                ; Lava Link has yet to start rising
+.endif
 :
     cpy #6
     bne :+
@@ -267,6 +361,7 @@ BossMeterWorld:    .byte    3,   3,   4,   4,   3,   4,   5,   5
 BossMeterEnemy:    .byte $20, $21, $20, $22, $21, $21, $22, $23
 BossMeterHPPerPip: .byte    4,   6,   9,   6,  18,  24,  24,   1
 BossMeterMaxHP:    .byte   32,  48,  72,  48, 144, 192, 192,   8
+SdBossSoulsIdx4:   .byte    0,   1,   2,   4,   3,   5,   6
 
 ; Keep Gooma's ball and links ahead of the fireballs and the boss body.
 PrioritizeGoomaWeapon:
@@ -313,11 +408,13 @@ RemapLavaLinkOam4:
     bpl @find
     bmi @next
 @hit:
+.ifndef LINK_MODE
     cpy #10
     bcc @remap
     lda #$F8
     sta $6500,x
     bne @next
+.endif
 @remap:
     tya
     asl

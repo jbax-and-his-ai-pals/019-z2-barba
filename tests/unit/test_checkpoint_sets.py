@@ -11,7 +11,7 @@ import prepare_test_player as player
 
 class CheckpointSets(unittest.TestCase):
     def test_set_sizes_and_unique_ids(self):
-        self.assertEqual(pack.SETS,['core','saria','items','palaces','endgame','bosses','world','gem','busy','movement','spells','barrel','fireballs','lock','ngplus','overworld','town_npcs','gear','arcade_hub','false_walls','dark_caves','arcade_rooms','edges'])
+        self.assertEqual(pack.SETS,['core','saria','items','palaces','endgame','bosses','world','gem','busy','movement','spells','barrel','fireballs','lock','ngplus','overworld','town_npcs','gear','arcade_hub','false_walls','dark_caves','arcade_rooms','clouds','superdungeon','bossrush','sages','edges'])
         for scenes in pack.RECIPES['sets'].values():
             self.assertTrue(1<=len(scenes)<=10)
             self.assertEqual(len({s['id'] for s in scenes}),len(scenes))
@@ -63,9 +63,12 @@ class CheckpointSets(unittest.TestCase):
                         self.assertEqual(writes[0x773],p['magic']*32-1)
                         self.assertEqual(writes[0x774],scene.get('entry',{}).get('1908',p['hearts']*32-1))
                         self.assertTrue(0<writes[0x774]<=p['hearts']*32-1)
-                        self.assertNotEqual(p['levels'],[8,8,8])
-                        self.assertEqual(writes[0x770],min([l for l in p['levels'] if l<8]))
-                        if scene['world']>=3:
+                        if scene['profile']!='max_sd':
+                            self.assertNotEqual(p['levels'],[8,8,8])
+                            self.assertEqual(writes[0x770],min([l for l in p['levels'] if l<8]))
+                        else:
+                            self.assertEqual(writes[0x770],255)
+                        if scene['world']>=3 and scene['id'] not in ('sd-entrance','sd-entrance-nocandle','br-lobby'):
                             self.assertEqual(writes[0x56C],{1:0,2:1,3:2,4:0,5:0,6:1,7:2}[scene['number']])
                         if scene['world']==0:
                             self.assertIn(writes[0x769],(1,2))
@@ -74,7 +77,7 @@ class CheckpointSets(unittest.TestCase):
                         if scene.get('town'):
                             expected_748=0x31 if scene['number']==6 else 0x2C+(scene['number']%4)*2
                             self.assertEqual(writes[0x748],expected_748)
-                        if scene['number']==4:
+                        if scene['number']==4 and scene['id'] not in ('sd-entrance','sd-entrance-nocandle'):
                             self.assertEqual(writes[0x70A],2)
                         if p.get('arcade_spells'):
                             for a in range(0x77B,0x783):
@@ -114,5 +117,13 @@ class CheckpointSets(unittest.TestCase):
 
     def test_bad_set_rejected_before_emulator(self):
         with self.assertRaises(ValueError):pack.create(set_name='../other')
+
+    def test_launch_ps1_validateset_matches_sets(self):
+        import re
+        ps1=(pack.ROOT/'tools/launch.ps1').read_text(encoding='utf-8')
+        m=re.search(r"\[ValidateSet\(([^)]+)\)\]",ps1)
+        self.assertIsNotNone(m)
+        allowed=set(re.findall(r"'([^']+)'",m.group(1)))
+        self.assertEqual(allowed,set(pack.SETS))
 
 if __name__=='__main__':unittest.main()

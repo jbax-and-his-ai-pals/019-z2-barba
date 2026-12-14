@@ -20,8 +20,14 @@ def _build_subgame(game: str, mmc3: bool = False) -> None:
     dst = ROOT / f'play/nes/{game}.nes'
     dst.parent.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(src, dst)
+    if game == 'snake':
+        base_rom_name = 'z2.nes'
+    elif game == 'sml':
+        base_rom_name = 'sml.gb'
+    else:
+        base_rom_name = f'{game}.nes'
     write_bps(
-        ROOT / 'roms' / f'{game}.nes',
+        ROOT / 'roms' / base_rom_name,
         dst,
         out_bps_path=ROOT / f'play/bps/{game}.bps',
         metadata=f'{game} | Barba Edition',
@@ -57,6 +63,43 @@ GAMES: dict[str, dict] = {
             ('game_b', 'Game B (2 Villagers)', 'Game B with two Zelda II villagers flying at once.'),
             ('game_c', 'Game C (Octoroks & Moas)', 'Game C with Zelda II Octoroks, Moas, and Palace Plates flying.'),
             ('perfect_round', '10/10 Perfect Round Clear', 'End of a 10/10 round right before the PERFECT!! fanfare, roar, and screen shake.'),
+        ],
+    },
+    'smb': {
+        'rom': ROOT / 'play/nes/smb.nes',
+        'scenarios': ROOT / 'tools/scenarios/smb_scenarios.lua',
+        'timeout': 240,
+        'slots': [
+            ('end_1_1', 'World 1-1 Flagpole (-> 1-2)', 'Super Barba right at the World 1-1 flagpole. Jump onto the flag and watch the palace + transition to 1-2.'),
+            ('end_1_2', 'World 1-2 Flagpole (-> 1-3)', 'Inferno Barba right at the World 1-2 flagpole. Jump onto the flag and watch the palace + transition to 1-3.'),
+            ('end_1_3', 'World 1-3 Flagpole (-> 1-4)', 'Super Barba right at the World 1-3 flagpole. Jump onto the flag and watch the palace + transition to Castle 1-4.'),
+            ('end_1_4', 'World 1-4 Bridge (Villainous Link)', 'Inferno Barba on the Castle 1-4 bridge right before Villainous Link and the Triforce Axe.'),
+            ('end_2_2', 'World 2-2 Flagpole (-> 2-3)', 'Super Barba right at the World 2-2 flagpole. Jump onto the flag and watch the palace + transition to 2-3.'),
+            ('end_2_3', 'World 2-3 Flagpole (-> 2-4)', 'Inferno Barba right at the World 2-3 flagpole. Jump onto the flag and watch the palace + transition to Castle 2-4.'),
+            ('end_3_1', 'World 3-1 Flagpole (-> 3-2)', 'Super Barba right at the nighttime World 3-1 flagpole. Jump onto the flag and watch the palace + transition to 3-2.'),
+            ('end_4_1', 'World 4-1 Flagpole (-> 4-2)', 'Inferno Barba right at the World 4-1 flagpole. Jump onto the flag and watch the palace + transition to 4-2.'),
+        ],
+    },
+    'sml': {
+        'rom': ROOT / 'play/nes/sml.nes',
+        'scenarios': ROOT / 'tools/scenarios/sml_scenarios.lua',
+        'timeout': 60,
+        'slots': [
+            ('title', 'Title Screen (Super Mario Land)', 'Super Mario Land title screen (GB -> NES static translation). Press Start to begin World 1-1.'),
+            ('world_1_1', 'World 1-1 (Birabuto Kingdom)', 'Mario at the start of World 1-1 with MMC3 HUD split, scrolling, DAA timer, and 2A03 audio.'),
+        ],
+    },
+    'snake': {
+        'rom': ROOT / 'play/nes/snake.nes',
+        'scenarios': ROOT / 'tools/scenarios/snake_scenarios.lua',
+        'timeout': 90,
+        'slots': [
+            ('title', 'Title Screen (Barba Snake)', 'Barba Snake title screen. Select Quest Mode (4 stages) or Endless Mode.'),
+            ('stage1_grass', 'Stage 1: Hyrule Field', 'Quest Stage 1 in Hyrule Field. Eat 10 Red Jars to advance!'),
+            ('stage2_mountain', 'Stage 2: Death Mountain', 'Quest Stage 2 with craggy Death Mountain boulders.'),
+            ('stage3_palace', 'Stage 3: Palace Halls', 'Quest Stage 3 inside the Palace colonnade.'),
+            ('stage4_lava', 'Stage 4: Great Palace Lava Lair', 'Final Quest stage with animated bubbling lava pools and corner torches!'),
+            ('endless', 'Endless Mode', 'Endless arcade mode with progressive speed-ups, bonus Fairies, and session Best.'),
         ],
     },
     'wheel': {

@@ -35,7 +35,7 @@ emu.addEventCallback(function()
     elseif phase == 'enter_west_door' then
         local ef = frame - phaseStart
         emu.setInput({up = (ef >= 10 and ef < 14)}, 0)
-    elseif phase == 'try_arcade_right' then
+    elseif phase == 'try_arcade_right' or phase == 'try_east_right' then
         emu.setInput({right = true}, 0)
     elseif phase == 'exit_arcade_left' then
         emu.setInput({left = true}, 0)
@@ -86,8 +86,9 @@ emu.addEventCallback(function()
         local ef = frame - phaseStart
         if ef > 30 and read(0x561) == 0x1C and read(0x736) == 11 and read(0x726) == 0 then
             check(read(0x3B) == 0, string.format('Rauru $01 page 1 enters Arcade $1C on page 0 (page=%d)', read(0x3B)))
-            -- Position on page 3 near right wall
-            write(0x3B, 3); write(0x4D, 0xA8); write(0x70, 0)
+            -- Position on page 3 near right exit (sync camera to page 3)
+            write(0x072A, 3); write(0x072C, 0)
+            write(0x3B, 3); write(0x4D, 0xD0); write(0x70, 0)
             phase = 'try_arcade_right'
             phaseStart = frame
         elseif ef > 180 then
@@ -95,10 +96,21 @@ emu.addEventCallback(function()
             finish()
         end
     elseif phase == 'try_arcade_right' then
-        if frame - phaseStart >= 60 then
-            check(read(0x561) == 0x1C and read(0x736) == 11,
-                string.format('Walking right on Arcade page 3 stays in $1C (room=$%02X page=%d x=$%02X)', read(0x561), read(0x3B), read(0x4D)))
-            -- Position on page 0 near left exit
+        local ef = frame - phaseStart
+        if ef > 20 and read(0x561) == 0x1D and read(0x736) == 11 and read(0x726) == 0 then
+            check(read(0x3B) == 0, string.format('Walking right on Arcade $1C page 3 enters East Wing $1D page 0 (page=%d)', read(0x3B)))
+            phase = 'try_east_right'
+            phaseStart = frame
+        elseif ef > 300 then
+            check(false, string.format('Timed out walking right from $1C page 3 to $1D (room=$%02X page=%d x=$%02X)', read(0x561), read(0x3B), read(0x4D)))
+            finish()
+        end
+    elseif phase == 'try_east_right' then
+        if frame - phaseStart >= 520 then
+            check(read(0x561) == 0x1D and read(0x736) == 11 and read(0x3B) == 3,
+                string.format('Walking right on Arcade East Wing $1D page 3 stays in $1D (room=$%02X page=%d x=$%02X)', read(0x561), read(0x3B), read(0x4D)))
+            -- Warp back to Rauru $01 and re-enter $1C page 0 to test left exit cleanly
+            write(0x561, 0x1C); write(0x072A, 0); write(0x072C, 0)
             write(0x3B, 0); write(0x4D, 0x20); write(0x70, 0)
             phase = 'exit_arcade_left'
             phaseStart = frame

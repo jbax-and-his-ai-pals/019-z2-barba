@@ -10,31 +10,7 @@
 .export LagSoulsBg6
 .endif
 
-IRQ_STAGE     = $64D6
-IRQ_COUNT     = $64D7
-IRQ_LINES     = $64D8   ; 4 bytes: latch0, delta1, delta2, delta3
-IRQ_X         = $64DC   ; 4 bytes: $2005 X scroll per split
-IRQ_CTRL      = $64E0   ; 4 bytes: $2000 nametable bit (0 or 1) per split
-IRQ_MASK      = $64E4   ; 4 bytes: $2001 PPU_MASK per split
-ROOM_HAS_LAVA = $64E8
-LAST_LAVA_RM  = $64E9
-LAST_LAVA_WLD = $64EA
-IRQ_TMP0      = $64EB   ; prev scanline / temp
-IRQ_TMP1      = $64EC   ; camX/2 low / temp
-IRQ_TMP2      = $64ED   ; camX/2 nt  / temp
-OW_PARALLAX_LINE = $64EE ; 0 = off, else sky/ground split scanline (16k+31)
-LAVA_CHR_BANK = $64EF   ; last liquid R1 bank, for emulator checks
-OW_HAS_GRASS = $64F0    ; qualifying row using the West Hyrule sprig art
-CLOUD_DRIFT_SUB = $64FB ; fractional subpixel accumulator for idle cloud drift
-CLOUD_DRIFT_X   = $64FC ; cloud drift pixel offset (0..255)
-CLOUD_DRIFT_NT  = $64FD ; cloud drift nametable bit (0..1)
-IS_CLOUD_ROOM   = $64F2 ; cached IsSpriteCloudRoom6 result (0 = yes, !=0 = no)
-HALO_OAM_START  = $64F3 ; highest OAM slot below Barba's trail ($FC or post-trail)
-CLOUD_OAM_START = $64F4 ; highest OAM slot for clouds ($FC or post-trail)
-CLOUD_Y         = $64F5 ; current cloud OAM Y
-CLOUD_WIDTH     = $64F6 ; current cloud width in 8x16 tiles
-CLOUD_ATTR      = $64F7 ; cloud OAM attribute ($23 palace / $21 town)
-CLOUD_TILE      = $64F8 ; cloud OAM left tile ($C1 palace / $F7 town)
+; IRQ_STAGE..CLOUD_TILE ($64D6..$64FD) are defined in src/wram_layout.inc.
 
 .segment "BANK6"
 
@@ -64,7 +40,6 @@ NmiVblankSetup6:
     lda $0725
 @done_macro:
     sta $0725
-    jsr RaTelemetryCheck6
 .ifdef SOULS_BOSS_METER
     jsr RestoreSoulsBg6 ; restore $3F00 if boss bar darkened it
 .endif
@@ -77,14 +52,19 @@ NmiVblankSetup6:
 .ifdef WALDO_PORTAL
     jsr UpdateWaldoHatChr6
 .endif
+.ifndef LINK_MODE
     jsr DecoyChrApply6
+    jsr RaTelemetryCheck6
+.else
+    jsr UpdateSceneryChr6
+.endif
     jsr SetupEncounterScenery6
     tsx
     lda $0104,x         ; clear I flag in saved NMI status byte so IRQs stay
     and #$FB            ; enabled after NMI returns to the main loop (RTI)
     sta $0104,x
     cli                 ; enable scanline IRQs before sound driver so early splits (sl 6) never tear
-    jsr SplatSoundDriver6 ; native sound driver (Bank 6) + Giant Bot splat SFX
+    jsr DrunkSoundDriver6 ; native sound driver (Bank 6) + splat SFX + drunk pitch bend
 .ifdef WALDO_PORTAL
     jsr BarbaWaldoPortal6
 .endif
@@ -94,9 +74,7 @@ NmiVblankSetup6:
 :
     jmp RestoreNmiPrg6
 
-IRQ_GEN       = $6756   ; monotonic IRQ-exit counter for lock-free NMI $FF/$2000 restore
-DECOY_R4_CUR  = $6757   ; nonzero while a DECOY digit R4 variant bank is mapped
-DECOY_R4_WANT = $6758   ; one-shot R4 bank for DecoyChrApply6 (0 = none)
+; IRQ_GEN, DECOY_R4_CUR, DECOY_R4_WANT ($6756..$6758) are defined in src/wram_layout.inc.
 
 ; Re-enable NMI ($FF/$2000 bit 7) in Bank 0 (NmiEnable0) so a nested NMI can
 ; never fire while Bank 6 or SwapPRG is active and RTI into Bank 0.
@@ -142,6 +120,46 @@ VblankMacroTbl6:
 ; NMI RNG update in Bank 6, then copy OAM shadow and jump to SwapToPRG0 ($C1A3).
 NmiRng6:
     inc $12
+    lda $0726
+    bne @no_hud_tmr
+    lda $0736
+    cmp #$0B
+    beq @do_sr_tick
+    cmp #$05
+    bne @no_hud_tmr
+@do_sr_tick:
+    inc SPEEDRUN_FRAMES
+    lda SPEEDRUN_FRAMES
+    cmp #60
+    bcs @hud_tmr_hop
+    lda $0736
+    cmp #$0B
+    bne @no_hud_tmr
+    lda OPT_FLAGS
+    and #$02
+    beq @chk_hud_erase
+    lda HUD_TMR_DRAWN
+    beq @chk_buf
+    lda SPEEDRUN_FRAMES+1
+    cmp HUD_TMR_LAST_SEC
+    beq @no_hud_tmr
+    bne @chk_buf
+@chk_hud_erase:
+    lda HUD_TMR_DRAWN
+    beq @no_hud_tmr
+@chk_buf:
+    lda $0301
+    ora $0725
+    bne @no_hud_tmr
+@hud_tmr_hop:
+    jsr HudTimerHop6
+@no_hud_tmr:
+    lda SD_ACTIVE
+    beq @no_sd_hud
+    lda SD_HUD_DRAWN
+    bne @no_sd_hud
+    jsr SdHudHop6
+@no_sd_hud:
     lda $051A
     eor $051B
     lsr
@@ -168,6 +186,15 @@ NmiRng6:
 .else
     jmp $C1A3
 .endif
+
+; Hop to BANK13 to draw "FL-X" at PPU $2055..$2058 once per room.
+SdHudHop6:
+    lda #>(SdHudDraw13 - 1)
+    pha
+    lda #<(SdHudDraw13 - 1)
+    pha
+    lda #$0D
+    jmp $FFCC
 .segment "LAUGH_DELAY"
 VblankOverrun6:
     lda IRQ_COUNT
@@ -202,9 +229,10 @@ CopyOamShadow6:
     bcs CopyNormalOamShadow6
     lda BossFastMode6,y
     beq CopyNormalOamShadow6
+    sta $02
     jmp CopyBossOamShadow6
 BossFastMode6:
-    .byte 1, 0, 1, 0, 1, 0, 1
+    .byte $01, $CF, $01, $DD, $01, $00, $01
 .endif
 CopyNormalOamShadow6:
     ldx #$00
@@ -236,6 +264,7 @@ CopyNormalOamShadow6:
     beq :+
     jmp @loop
 :
+.ifndef LINK_MODE
 ; Barba's third head column is native OAM $C4, behind every enemy and the
 ; trail, so it lost lines near tall enemies. In side-view play (except when a
 ; villager shout swaps $C4/$00 itself), move that column ahead of enemies into
@@ -270,10 +299,17 @@ HeadColumnFirst6:
     jmp HeadMoveToY6
 HeadDone6:
     lda #$FC
-    sta CLOUD_OAM_START
     sta HALO_OAM_START
+    sta OAM_CURSOR
     jmp PrioritizeRoomOam6
+.else
+    lda #$FC
+    sta HALO_OAM_START
+    sta OAM_CURSOR
+    rts
+.endif
 
+.ifndef LINK_MODE
 ; Dispatch to Bank 2 DrawSceneSprites2 (trail + downstab tail + town smoke in 1 hop),
 ; or fall back to Bank 3 EncounterTorsoFrom6 + DrawDownstabTailHop6 when slow.
 EncounterTorsoHop6:
@@ -283,6 +319,194 @@ EncounterTorsoHop6:
     pha
     lda #$03
     jmp $FFCC
+.endif
+
+ParticleTickHop6:
+    lda #>(ParticleTickFrom6_10 - 1)
+    pha
+    lda #<(ParticleTickFrom6_10 - 1)
+    pha
+    lda #$0A
+    jmp $FFCC
+
+.segment "PALACE_SHAKE"
+HudTimerHop6:
+    lda #>(HudSpeedTimer12 - 1)
+    pha
+    lda #<(HudSpeedTimer12 - 1)
+    pha
+    lda #$0C
+    jmp $FFCC
+.segment "BANK6"
+
+; OAM Lane 4: emit active Unified Particle Pool entries into the highest free $6500 slots.
+ParticleEmitOam6:
+    lda PTCL_ACTIVE
+    beq @done_near
+    lda $0736
+    cmp #$0B
+    beq :+
+@done_near:
+    rts
+:
+    ldx #PTCL_COUNT - 1
+    ldy OAM_CURSOR
+    cpy #$F8
+    bcc :+
+    ldy #$F4
+:
+    cpy #$68
+    bcs :+
+    jmp @done
+:
+@loop:
+    lda PTCL_KIND,x
+    bne :+
+    jmp @next
+:
+    lda PTCL_TMR,x
+    cmp #$04
+    bcs @no_flicker
+    lsr
+    bcc @no_flicker
+    jmp @next
+@no_flicker:
+    lda PTCL_Y,x
+    lsr
+    lsr
+    lsr
+    lsr
+    sty IRQ_TMP0
+    tay
+    lda SMOKE_BANDS,y
+    ldy IRQ_TMP0
+    cmp #$05
+    bcs @next
+@find_slot:
+    lda $6500,y
+    cmp #$F0
+    bcs @emit
+    dey
+    dey
+    dey
+    dey
+    cpy #$68
+    bcc @save_done
+    bcs @find_slot
+@emit:
+    lda PTCL_X_LO,x
+    sec
+    sbc $072C
+    sta IRQ_TMP1
+    lda PTCL_X_HI,x
+    sbc $072A
+    bne @next
+    lda PTCL_Y,x
+    sta $6500,y
+    lda PTCL_ATTR_TILE,x
+    ora #$01                ; enforce odd A12=1 sprite tile
+    sta $6501,y
+    sty IRQ_TMP0
+    ldy PTCL_KIND,x
+    lda PtclKindAttr6-1,y
+    ldy IRQ_TMP0
+    sta $6502,y
+    lda PTCL_VX,x
+    beq @no_hflip
+    bmi @no_hflip
+    lda $6502,y
+    ora #$40                ; H-flip debris when moving right
+    sta $6502,y
+@no_hflip:
+    lda PTCL_ATTR_TILE,x
+    cmp #$89
+    bne @no_vflip
+    lda PTCL_TMR,x
+    and #$02
+    beq @no_vflip
+    lda $6502,y
+    ora #$80                ; 2-frame tumbling V-flip
+    sta $6502,y
+@no_vflip:
+    lda IRQ_TMP1
+    sta $6503,y
+    dey
+    dey
+    dey
+    dey
+    cpy #$68
+    bcc @save_done
+@next:
+    dex
+    bmi @save_done
+    jmp @loop
+@save_done:
+    sty OAM_CURSOR
+@done:
+    rts
+
+ChkPalaceR1_6:
+    lda ROOM_HAS_LAVA
+    bne @go_surface
+    lda FX_FALSE_NEAR
+    beq @go_base
+    lda $12
+    cmp #48                 ; 48-frame (~0.8s) slow ripple once every 256 frames (~4.3s)
+    bcs @go_base
+    lsr
+    lsr
+    lsr
+    lsr                     ; 16 frames (~0.27s) per step: 0, 1, 2
+    clc
+    adc #$01                ; -> variant 1, 2, 3
+    jmp SceneryCyclePhaseX6
+@go_surface:
+    jmp SceneryCycleSurface6
+@go_base:
+    jmp SceneryChrBase6
+
+PtclKindAttr6:
+    .byte $01, $01, $01, $03, $01, $01, $03, $02
+PtclCloudBit6:
+    .byte $01, $02, $04, $08, $10, $20, $40, $80
+
+; #15 Foul water OAM priority: in Saria street rooms ($0707=1, $056B=2, $0561=$06..$08),
+; when Barba sinks below street level ($29 >= $A2), set behind-BG priority ($20) on
+; Barba's lower shadow OAM sprites (Y >= $B2).
+FoulWaterPriority6:
+    lda $0707
+    cmp #$01
+    bne @done
+    lda $056B
+    cmp #$02
+    bne @done
+    lda $0561
+    sec
+    sbc #$06
+    cmp #$03
+    bcs @done
+    lda $29
+    cmp #$A2
+    bcc @done
+    ldx #$00
+@loop:
+    lda $6500,x
+    cmp #$F0
+    bcs @next
+    cmp #$B2
+    bcc @next
+    lda $6502,x
+    ora #$20
+    sta $6502,x
+@next:
+    inx
+    inx
+    inx
+    inx
+    cpx #$60
+    bcc @loop
+@done:
+    rts
 
 CopyAndFinishScene6:
     jsr CopySceneOam6
@@ -301,6 +525,18 @@ CopyAndFinishScene6:
 .endif
 @finish:
     jsr FinishSceneOam6
+.ifndef LINK_MODE
+    jsr FoulWaterPriority6
+.endif
+    lda PTCL_ACTIVE
+    beq :+
+    jsr ParticleTickHop6
+:
+    jsr ParticleEmitOam6
+.ifdef LINK_MODE
+@skip:
+    rts
+.else
 .ifdef WALDO_PORTAL
     lda $0707
     cmp #$01
@@ -308,6 +544,7 @@ CopyAndFinishScene6:
     lda $056B
     bne @not_arc_oam
     lda $0561
+    and #$FE
     cmp #$1C
     beq @tail8
 @not_arc_oam:
@@ -334,7 +571,9 @@ CopyAndFinishScene6:
     jmp $FFCC
 @skip:
     rts
+.endif
 
+.ifndef LINK_MODE
 .segment "BANK6_OAM"
 HeadMoveToY6:
     lda $65C4
@@ -354,10 +593,12 @@ PrioritizeRoomOam6:
     jmp ShoutOamPriority6
 :
     rts
+.endif
 
 .segment "PALACE_SHAKE"
 FinishSceneOam6:
     jsr DrawPalaceClouds6
+.ifndef LINK_MODE
     bit $0100                 ; title has its own Barba sprite table
     bvc @done_scene
     lda $0736
@@ -385,8 +626,22 @@ FinishSceneOam6:
     jsr EncounterTorsoHop6
     jsr DrawDownstabTailHop6
     jmp FinishBossOam6
+.else
+    lda $0736
+    cmp #$0B
+    bne @done_scene
+    lda $0726
+    bne @done_scene
+    lda $074C
+    cmp #$03
+    bcs @done_scene
+    jsr TownSmokeHop6
+@done_scene:
+    jmp FinishBossOam6
+.endif
 
 .segment "BANK6_EXTRA"
+.ifndef LINK_MODE
 DrawDownstabTailHop6:
     lda $0736
     cmp #$05
@@ -402,6 +657,7 @@ DrawDownstabTailHop6:
     pha
     lda #$02
     jmp $FFCC
+.endif
 
 .segment "BANK6_HAZE"
 ; Town smoke without the downstab tail: hop straight to Bank 2, which
@@ -426,6 +682,7 @@ TownSmokeHop6:
 
 .segment "BANK6"
 TitleEndNmi6:
+.ifndef LINK_MODE
     jsr RaTelemetryInit6
     jsr CopyNormalOamShadow6
     lda $6560
@@ -454,12 +711,19 @@ TitleEndNmi6:
     pha
     lda #<(TitleLavaParticles2 - 1)
     pha
-    lda #$02
+    lda #$0B
     jmp $FFCC           ; update title lava particles, then restore Bank 5
+.else
+    jsr CopyNormalOamShadow6
+    bit $2002
+    lda #$05
+    jmp $FFCC
+.endif
 
 .segment "PALACE_SHAKE"
 CopySceneOam6:
     jsr CopyOamShadow6
+.ifndef LINK_MODE
     jsr ShakeLavaOam6
     lda $0736
     cmp #$0F
@@ -550,6 +814,9 @@ DrawExtendedFall6:
     sta $650B,x
 @done:
     rts
+.else
+    rts
+.endif
 
 .segment "BANK6"
 
@@ -586,6 +853,9 @@ IrqSetup6:
     jmp ArmStage0_6
 
 @check_title:
+.ifdef LINK_MODE
+    rts
+.else
     lda $0726
     bne @disarm
     lda ROAR_TIMER
@@ -593,6 +863,7 @@ IrqSetup6:
 .ifdef SAMPLED_ROAR
     lda ROAR_REQUEST
     bmi @arm_letterbox_only
+.endif
 .endif
 @disarm:
     rts
@@ -623,7 +894,7 @@ IrqSetup6:
 
     lda $0707
     beq @encounter_setup
-    jsr IsSpriteCloudRoom6
+    jsr CheckSpriteCloudRoom6
     sta IS_CLOUD_ROOM
     lda $0707
     cmp #$03
@@ -636,8 +907,14 @@ IrqSetup6:
     jsr AdvanceCloudDrift6
 :
     jsr FullCamx6
+.ifndef LINK_MODE
     jsr ShakeLavaCamera6
-    jmp CheckDarkBarbaLetterbox6
+.endif
+.ifdef SOULS_BOSS_METER
+    jmp CheckSoulsBossIrq6
+.else
+    jmp FinishSetup6
+.endif
 
 ; Encounter sky moves at half camera speed plus a slow idle wind drift.
 ; Skip the sky split while the pause/level-up pane ($0524) owns the nametable.
@@ -659,7 +936,9 @@ IrqSetup6:
 @encounter_ground:
     jsr CaveEmph6
     jsr FullCamx6
+.ifndef LINK_MODE
     jsr ShakeLavaCamera6
+.endif
     jmp FinishSetup6
 
 ; Palaces ($0707 >= 3):
@@ -670,9 +949,16 @@ IrqSetup6:
     jsr AdvanceCloudDrift6
 :
     jsr UpdateLavaRoomFlag6
+    jsr CaveEmph6
     jsr FullCamx6
+.ifndef LINK_MODE
     jsr ShakeLavaCamera6
-    jmp CheckDarkBarbaLetterbox6
+.endif
+.ifdef SOULS_BOSS_METER
+    jmp CheckSoulsBossIrq6
+.else
+    jmp FinishSetup6
+.endif
 
 FullCamx6:
     lda $FD
@@ -684,49 +970,23 @@ FullCamx6:
     rts
 
 CheckDarkBarbaLetterbox6:
+.ifndef LINK_MODE
     lda $0707
     cmp #$05
-.ifdef SOULS_BOSS_METER
-    bne @souls_check
-    lda $B6
-    cmp #$01
-    bne @souls_check
-    lda $A1
-    cmp #$23
-    bne @souls_check
-    lda $63             ; wait until Dark Barba appears after the color swaps
-    cmp #$03
-    bne @souls_check
-    lda $0505           ; Dark Barba entrance pause timer
-    beq @souls_check
-.else
-    bne FinishSetup6
-    lda $B6
-    cmp #$01
-    bne FinishSetup6
-    lda $A1
-    cmp #$23
-    bne FinishSetup6
-    lda $63             ; wait until Dark Barba appears after the color swaps
-    cmp #$03
-    bne FinishSetup6
-    lda $0505           ; Dark Barba entrance pause timer
-    beq FinishSetup6
+    bne @done
+    ldx #$03
+    jsr HopBank9_6
+@done:
 .endif
-@add_letterbox:
-    lda #212
-    jsr SetDeltaLine6
-    jsr FullCamx6
-    lda #$00
-    sta IRQ_MASK-1,y
 .ifdef SOULS_BOSS_METER
-    jmp FinishSetup6
-@souls_check:
     jmp CheckSoulsBossIrq6
+.else
+    jmp FinishSetup6
 .endif
 
 FinishSetup6:
     sty IRQ_COUNT
+    jsr DrunkIrqHop6
 ArmStage0_6:
     lda IRQ_LINES
     sta $C000
@@ -771,12 +1031,26 @@ AdvanceCloudDrift6:
 @drift_done:
     rts
 @drift_right:
-    ; Borrow into the nametable bit even on a one-page map so the sky
-    ; scroll stays continuous as the offset goes from 0 to -1.
     dec CLOUD_DRIFT_X
     lda CLOUD_DRIFT_X
     cmp #$FF
     beq @wrap
+    rts
+
+DrunkSoundDriver6:
+    jsr SplatSoundDriver6
+    lda DRUNK_TIMER
+    ora DRUNK_WAS_ON
+    beq DrunkHopDone6
+    ldx #$01
+HopBank9_6:
+    lda #>(DrunkDispatch9 - 1)
+    pha
+    lda #<(DrunkDispatch9 - 1)
+    pha
+    lda #$09
+    jmp $FFCC
+DrunkHopDone6:
     rts
 
 ; Compute (camX/2 + CLOUD_DRIFT) into IRQ_TMP1 (low) and IRQ_TMP2 (nt bit 0). Returns A = IRQ_TMP1.
@@ -804,19 +1078,22 @@ SetupEncounterScenery6:
     bne @exit
     lda $073D
     bne @exit
-    lda $0707
-    beq @hop2
-    jsr IsSpriteCloudRoom6
-    sta IS_CLOUD_ROOM
-@hop2:
-    lda #>(SetupEncounterScenery3 - 1)
-    pha
-    lda #<(SetupEncounterScenery3 - 1)
-    pha
-    lda #$03
-    jmp $FFCC
+    jsr SaveExtCheck6
+    ldx #$02
+    jmp HopBank9_6
 @exit:
     rts
+
+.segment "BANK6"
+CheckSpriteCloudRoom6:
+    ldx SD_ACTIVE
+    beq @vanilla
+    lda SD_ROOM_FLAGS
+    and #$01
+    eor #$01
+    rts
+@vanilla:
+    jmp IsSpriteCloudRoom6
 
 .segment "BANK6_CLOUD"
 ; A = world ($0707). Returns A=0 (Z set) iff the room uses behind-BG sprite clouds:
@@ -879,15 +1156,47 @@ VblankHudReset6:
     sta $2005
 @done:
     rts
-.segment "TOWN"
+.segment "BANK12"
 SetupEncounterScenery3:
     lda #$00
+    sta PAL_DIRTY
+    sta PAL_LAYER_FLAGS
+    sta MODAL_DEPTH
+    sta MODAL_DIRTY_BOT
+    sta MODAL_FLAGS
+    sta PTCL_ACTIVE
+    sta FX_CLOUD_POOF
+    sta FX_PREV_AIR
+    sta FX_AIR_FRAMES
+    ldx #PTCL_COUNT - 1
+@clr_ptcl:
+    sta PTCL_KIND,x
+    dex
+    bpl @clr_ptcl
     sta OW_PARALLAX_LINE
     sta OW_HAS_GRASS
     sta OW_FOL_ACTIVE
     sta CLOUD_DRIFT_SUB
     sta CLOUD_DRIFT_X
     sta CLOUD_DRIFT_NT
+    sta HUD_TMR_DRAWN
+    sta SD_HUD_DRAWN
+    sta CAVE_GLOW_ON
+    sta CAVE_PAL_PEND
+    sta CAVE_LIGHT_DISP
+    lda SD_ACTIVE
+    beq @no_sd_dark
+    lda SD_DARK_ROOM
+    beq @no_sd_dark
+    lda $0785
+    bne @no_sd_dark
+    lda #$01
+    sta CAVE_PAL_PEND
+@no_sd_dark:
+    lda #$FF
+    sta MODAL_DIRTY_TOP
+    sta HUD_TMR_LAST_SEC
+    sta LAST_LAVA_RM
     lda $0707
     beq @check_ow
     lda IS_CLOUD_ROOM
@@ -897,6 +1206,8 @@ SetupEncounterScenery3:
 :
     jmp StripAndSmoke3
 @check_ow:
+    lda #$01
+    sta IS_CLOUD_ROOM
     lda $0561
     bne @scan_map
     lda $0706           ; room 0 is North Castle only in West Hyrule
@@ -1028,7 +1339,7 @@ ScanOwScenery3:
     lda #$06
     jmp $FFCC
 
-.segment "BANK3_PAD"
+.segment "BANK12"
 OwPageLo3:
     .byte $00, $D0, $A0, $70
 OwPageHi3:
@@ -1044,7 +1355,7 @@ PruneEncounterTile3:
 @done:
     rts
 
-.segment "BANK3_DLG"
+.segment "BANK12"
 ; A = row offset, X = 0 for sky/clouds or 1 for sky/sprigs. C clear iff the
 ; whole row matches. X bit 7 records a sprig, Y ends at the next row.
 CheckSceneryRow3:
@@ -1071,7 +1382,7 @@ CheckSceneryRow3:
 @row_end:
     rts
 
-.segment "TOWN"
+.segment "BANK12"
 CheckSceneryTile3:
     cmp #$40
     beq @match
@@ -1087,13 +1398,8 @@ CheckSceneryTile3:
 @sprig:
     cmp #$8A            ; road/desert surface has transparent top tiles
     beq @match
-    cmp #$4B            ; East Hyrule tree trunk can stand on a grass row
-    bne :+
-    lda $0706
-    cmp #$02
+    cmp #$4B            ; tree trunk can stand on a grass row
     beq @match
-    bne @miss
-:
     cmp #$81            ; single/double weed or grass sprig background
     bcc @miss
     cmp #$84
@@ -1125,21 +1431,16 @@ UpdateLavaRoomFlag6:
     sta LAST_LAVA_WLD
     lda #$00
     sta ROOM_HAS_LAVA
-    lda #$92            ; Bank 3 (Palaces 1/2/5) lava metatile
-    ldx $0707
-    cpx #$03
-    beq @have_lava_id
-    lda #$83            ; Bank 4/5 (Palaces 3/4/6 & Great Palace) lava metatile
-@have_lava_id:
-    ldx #$1F
+    lda #$83            ; Bank 4/5 (Palaces 1-6 & Great Palace) lava surface metatile
+    ldx #$2F            ; scan rows 10..12 ($60A0..$60CF) for W5 row-10 and W3/4 row-11 lava
 @scan_row:
-    cmp $60B0,x
+    cmp $60A0,x
     beq @found_lava
-    cmp $6180,x
+    cmp $6170,x
     beq @found_lava
-    cmp $6250,x
+    cmp $6240,x
     beq @found_lava
-    cmp $6320,x
+    cmp $6310,x
     beq @found_lava
     dex
     bpl @scan_row
@@ -1151,7 +1452,7 @@ UpdateLavaRoomFlag6:
 
 .segment "BANK6"
 
-.segment "BANK3_SIGN"
+.segment "BANK12"
 ; Strip static background cloud metatiles ($C2-$C4 in palaces, $C4-$C6 in towns)
 ; and scan outdoor town chimneys during Mode 9 room setup.
 StripAndSmoke3:
@@ -1222,6 +1523,7 @@ RoomCacheKey6:
     ora $0706
     rts
 
+.ifndef LINK_MODE
 .segment "BANK6_EXTRA"
 ; Keep all of Barba at $6500-$6528, then the villager's glyphs at $652C-$6544.
 ; The NES resolves both overlapping sprite pixels and the scanline limit
@@ -1312,7 +1614,9 @@ ComboOamFirst6:
     rts
 ComboHighSlots6:
     .byte $94, $AC, $D8, $DC, $E0, $E4, $E8, $EC, $F0, $F4, $00
+.endif
 
+.segment "BANK6"
 ; Draw behind-background parallax clouds on outdoor town and palace rooms
 ; BEFORE Barba's trail, storing the updated slot cursor in CLOUD_OAM_START
 ; so behind-BG clouds sit at the highest OAM indices (behind the foreground tail).
@@ -1351,10 +1655,12 @@ DrawPalaceClouds6:
 @exit:
     rts
 @active:
+.ifndef LINK_MODE
     lda $646E                   ; COMBO_TIER (0 outside towns)
     beq :+
     jsr ComboOamFirst6          ; banner ahead of every cloud in OAM order
 :
+.endif
     ; Scratch ($00-$07 are free at the end of the NMI):
     ;   $00 OAM Y, $01 screen X of the current tile, $02 attribute,
     ;   $03-$05 left/middle/right tiles, $06 nonzero while the tile is off
@@ -1385,19 +1691,41 @@ DrawPalaceClouds6:
 :
     sta $02
     jsr ComputeHalfCamx6        ; IRQ_TMP1 = scrollX_lo, IRQ_TMP2 = scrollX_hi (0..1)
-    ldx CLOUD_OAM_START         ; scan OAM shadow backward ($FC..$68) past trail
+    ldx OAM_CURSOR              ; scan OAM shadow backward ($F4..$68) past trail
     cpx #$68
     bcs :+
     rts
 :
     ldy #$00
+    sty IRQ_TMP0                ; cloud index 0..7
 @cloud:
     lda @clouds,y               ; Y coordinate (0 = end of table)
     bne :+
-    stx CLOUD_OAM_START
+    stx OAM_CURSOR
     rts
 :
     sta $00
+    tya
+    pha
+    ldy IRQ_TMP0
+    inc IRQ_TMP0
+    lda PtclCloudBit6,y
+    and FX_CLOUD_POOF
+    bne @skip_popped
+    lda PtclCloudBit6+4,y
+    and FX_CLOUD_POOF
+    beq @not_poofed
+    lda $12
+    lsr
+    bcc @not_poofed            ; flicker off on odd frames while destabilizing
+@skip_popped:
+    pla
+    tay
+    jmp @next_cloud
+@not_poofed:
+    pla
+    tay
+    lda $00
     cmp #$38                    ; yield Row 1 banner band during town combos
     bcs @y_ok
     lda $646E                   ; COMBO_TIER (0 outside towns)
@@ -1425,7 +1753,7 @@ DrawPalaceClouds6:
 @find_slot:
     cpx #$68
     bcs :+
-    stx CLOUD_OAM_START
+    stx OAM_CURSOR
     rts
 :
     lda $6500,x
@@ -1436,7 +1764,7 @@ DrawPalaceClouds6:
     tax
     cmp #$68
     bcs :-
-    stx CLOUD_OAM_START
+    stx OAM_CURSOR
     rts
 @slot_ok:
     lda $00
@@ -1479,7 +1807,7 @@ DrawPalaceClouds6:
     .repeat 3, i
     cpx #$68
     bcs :+
-    stx CLOUD_OAM_START
+    stx OAM_CURSOR
     rts
 :
     lda $6500,x
@@ -1490,7 +1818,7 @@ DrawPalaceClouds6:
     tax
     cmp #$68
     bcs :-
-    stx CLOUD_OAM_START
+    stx OAM_CURSOR
     rts
 :
     lda $00
@@ -1523,6 +1851,7 @@ DrawPalaceClouds6:
     .byte 72,  80, 1            ; (X=336, Y=73)
     .byte 0
 
+.ifndef LINK_MODE
 ; DECOY countdown digit: DrawDecoy8 queues a one-shot R4 bank (a digit variant
 ; while the digit shows, the area's normal bank once it hides). Apply it in
 ; VBlank alongside the OAM it was chosen for, then fall into the scenery swaps
@@ -1562,6 +1891,7 @@ RestorePauseR4_6:
     sta DECOY_R4_WANT
 @done:
     rts
+.endif
 
 .segment "BANK6_HAZE"
 
@@ -1590,7 +1920,9 @@ UpdateSceneryChr6:
     jmp OwFoliageHop6
 @chr_active:
     jsr UpdateCastleFlameChr6
+.ifndef LINK_MODE
     jsr RestorePauseR4_6
+.endif
     lda $0707
     beq @encounter_surfaces
     lda IS_CLOUD_ROOM
@@ -1617,9 +1949,13 @@ UpdateSceneryChr6:
     lda #26                 ; vanilla R4 (Town CHR bank 6) for intact pause key items & Little Kids
     bne @town_set_r4
 @town_restore_r4:
+.ifdef LINK_MODE
+    lda #26                 ; vanilla R4 (Town CHR bank 6)
+.else
     lda IS_CLOUD_ROOM
     beq @town_r4_ok         ; outdoor town already set R4 = 229 above
     lda #183                ; indoor town: town-only R4 (bank 6 $80-$BF + combo glyphs)
+.endif
 @town_set_r4:
     ldx #$04
     jsr WriteChrReg6
@@ -1637,8 +1973,8 @@ UpdateSceneryChr6:
     cmp #$0A
     bcc SceneryChrDone6
     cmp #$1A
-    bcc @cycle_surface
-    rts
+    bcs SceneryChrDone6
+    jmp ChkPalaceR1_6
 @encounter_surfaces:
     jsr UpdateGrassChr6
     lda $076E
@@ -1648,14 +1984,14 @@ UpdateSceneryChr6:
     cmp #$04
     bne SceneryChrDone6
 :
-@cycle_surface:
-    ; The variants differ only in liquid patterns $98/$99. Cycle even when
-    ; the room cache misses a liquid tile, including submerged swamp fill.
+SceneryCycleSurface6:
+    ; The variants differ only in liquid patterns $98/$99 and false bricks $9C/$9D.
     lda $12
     lsr
     lsr
     and #$03
     beq SceneryChrBase6
+SceneryCyclePhaseX6:
     tax
     lda $076E
     and #$FE
@@ -1780,7 +2116,7 @@ OwFoliageHop6:
     pha
     lda #<(OwFoliageTick2 - 1)
     pha
-    lda #$02
+    lda #$0C
     jmp $FFCC
 
 .segment "BANK6"
@@ -1795,6 +2131,9 @@ WriteChrReg6:
 ; All three Saria street rooms use the same native town graphics ($076E=$06).
 ; The $7F liquid metatile picks palette 1 as each nametable column is drawn.
 TownFoulWaterChr6:
+.ifdef LINK_MODE
+    jmp SceneryChrBase6
+.else
     lda #182                ; town-only R3 (bank 6 $40-$7F + ShoutTile_1/2/H/X)
     ldx #$03
     jsr WriteChrReg6
@@ -1808,25 +2147,15 @@ TownFoulWaterChr6:
 .else
     dey                     ; Y = $0707 from UpdateSceneryChr6
     bne @not_saria
-    lda $056B
-    cmp #$02
-    bne @not_saria
-    lda $0561
-    sec
-    sbc #$06
-    cmp #$03
-    bcs @not_saria
-    lda $12
-    lsr
-    lsr
-    lsr
-    and #$03
-    tax
-    lda FoulWaterBanks6,x
+    ldx #$04
+    jsr HopBank9_6
+    txa
+    beq @not_saria
     jmp SceneryChrWrite6
 .endif
 @not_saria:
     jmp SceneryChrBase6
+.endif
 
 ; The trail now always sits behind villagers and enemies
 ; (DrawEncounterTrailSprites1), so the Saria streets need no tip swap.
@@ -1882,6 +2211,11 @@ RunBossMeter4From6:
 .ifdef SOULS_BOSS_METER
 .segment "BANK6_HAZE"
 CheckSoulsBossIrq6:
+.ifdef LINK_MODE
+    lda OPT_FLAGS
+    and #$08
+    beq @clear
+.endif
     lda $0728
     beq @clear
     lda VANQ_STATE
@@ -2034,7 +2368,7 @@ CopyBossOverrunPop6:
     rts
 
 .segment "BANK6"
-; Combined OAM shadow copy + boss R5 tile remap for bosses 0/2/4/6 (frames 1+).
+; Combined OAM shadow copy + boss R5 tile remap for bosses 0/1/2/3/4/6 (frames 1+).
 ; Unrolled 4x in Bank 6 (0 bank swaps, skipping RemapBossSpr1).
 CopyBossOamShadow6:
     bit $2002
@@ -2068,7 +2402,27 @@ CopyBossOamShadow6:
 @go_loop:
     jmp @loop
 :
+    lda $02
+    cmp #$01
+    beq @done_boss
+    ldx #$20
+@odd_fix:
+    lda $6501,x
+    cmp $02
+    bne :+
+    lda #$EF
+    sta $6501,x
+:   inx
+    inx
+    inx
+    inx
+    bne @odd_fix
+@done_boss:
+.ifdef LINK_MODE
+    rts
+.else
     jmp HeadColumnFirst6
+.endif
 
 BossRebRemap6:
     .byte $00,$02,$04,$06,$C1,$C3,$C5,$C7,$C9,$CB,$CD,$CF,$D1,$D3,$D5,$D7

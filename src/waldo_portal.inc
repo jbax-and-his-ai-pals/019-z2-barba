@@ -16,7 +16,7 @@ MELT_DIR         = $6480
 PORTAL_GAME      = $648A
 WALDO_HAT        = $648B
 WALDO_HAT_MAGIC  = $57
-DOWNSTAB_HAT_WANT = $6759 ; bit 0: map R2 = DOWNSTAB_HAT_BANK in the next VBlank (one-shot)
+; DOWNSTAB_HAT_WANT ($6759) is defined in src/wram_layout.inc.
 DOWNSTAB_HAT_BANK = 254   ; bank 155 + hat-painted downstab head at $38/$3A, cone tip at $3C
 SUBGAME_REWARDS  = $63B0   ; 16 bytes ($63B0-$63BF): per-slot completion flags
 ARCADE_DLG_BUF   = $63C0   ; 64 bytes ($63C0-$63FF): dynamic booth enter / return dialogue
@@ -148,6 +148,7 @@ SceneTail8:
     lda $056B
     bne @not_arcade
     lda $0561
+    and #$FE
     cmp #$1C
     bne @not_arcade
     lda #$F8
@@ -317,7 +318,7 @@ BarbaWaldoPortal8:
     lda WALDO_ENTER_MSG
     beq @clear_deb
     jsr PollUpKey8
-    beq @clear_enter_flag
+    beq @clear_enter_deb
 @on_door:
     lda PORTAL_DEBOUNCE
     bne @clear_enter_flag
@@ -382,6 +383,9 @@ BarbaWaldoPortal8:
     jsr ArcadeStageDlg8
     lda #$06
     jmp $FFCC
+@clear_enter_deb:
+    lda #$00
+    sta PORTAL_DEBOUNCE
 @clear_enter_flag:
     lda #$00
     sta WALDO_ENTER_MSG
@@ -404,10 +408,12 @@ GetEffectiveHead6:
     and #$03
     rts
 
-; Swap MMC3 R2 ($1000-$13FF) to Waldo-hat (155) or restore vanilla R2 via Bank 8.
+; Swap MMC3 R2 ($1000-$13FF) to Waldo-hat (155), Hockey-mask (67), or restore vanilla R2 via Bank 8.
 UpdateWaldoHatChr6:
     jsr GetEffectiveHead6
     cmp #$01
+    beq @hop
+    cmp #$02
     beq @hop
     lda DOWNSTAB_HAT_WANT
     beq @skip
@@ -838,7 +844,7 @@ IsSlotCleared8:
     lda SUBGAME_REWARDS,y
     rts
 RewardTblOff:
-    .byte $01, $02, $03, $04, $05, $07, $08, $09, $0A
+    .byte $01, $02, $03, $04, $05, $07, $08, $09, $0A, $0B
 
 ; Automatically mark slot X discovered when Barba visits its Hyrule spot.
 DiscoverHyruleSpot8:
@@ -848,6 +854,7 @@ DiscoverHyruleSpot8:
     lda $056B
     bne @not_arcade
     lda $0561
+    and #$FE
     cmp #$1C
     bne @not_arcade
     rts
@@ -918,14 +925,15 @@ CheckPortalDoor8:
     lda $056B
     bne @hyrule_loop
     lda $0561
+    and #$FE
     cmp #$1C
     bne @hyrule_loop
-    ; Inside Rauru's Barba's Arcade (R$1C): check Arcade booths
+    ; Inside Rauru's Barba's Arcade (R$1C / R$1D): check Arcade booths
 @arcade_chk:
     lda PortalTblTown,x
     bne @arcade_next
     lda PortalTblRoom,x
-    cmp #$1C
+    cmp $0561
     bne @arcade_next
     lda $3B
     cmp PortalTblPage,x
@@ -1028,10 +1036,10 @@ PollUpRaw8:
 .export PortalTblSignLo, PortalTblSignHi
 .export ArcadeName00, ArcadeName01, ArcadeName02, ArcadeName03
 .export ArcadeName04, ArcadeName05, ArcadeName07
-.export ArcadeName08, ArcadeName09, ArcadeName10
+.export ArcadeName08, ArcadeName09, ArcadeName10, ArcadeName11
 .export ArcadeSign00, ArcadeSign01, ArcadeSign02, ArcadeSign03
 .export ArcadeSign04, ArcadeSign05, ArcadeSign07
-.export ArcadeSign08, ArcadeSign09, ArcadeSign10
+.export ArcadeSign08, ArcadeSign09, ArcadeSign10, ArcadeSign11
 PortalTblWram:   .res MAX_PORTAL_SLOTS, $A3
 PortalTbl5FF0:   .res MAX_PORTAL_SLOTS, $00
 PortalTbl5FF1:   .res MAX_PORTAL_SLOTS, $00
@@ -1086,6 +1094,9 @@ ArcadeSign09:
 ArcadeSign10:
     ArcadeSignLine " PUNCH  "
     ArcadeSignLine " OUT!!  "
+ArcadeSign11:
+    ArcadeSignLine " BARBA  "
+    ArcadeSignLine " SNAKE  "
 ArcadeSignDefault:
     ArcadeSignLine "ARCADE  "
     ArcadeSignLine " BOOTH  "
@@ -1105,12 +1116,13 @@ ClearSignRow1Tbl:
     ArcadeSignLine " WHEEL  "  ; 8: wheel
     ArcadeSignLine "LEGEND  "  ; 9: zelda
     ArcadeSignLine "PUNCH!  "  ; 10: mtpo
+    ArcadeSignLine "B.SNAKE "  ; 11: snake
 ClearSignRow1Lo:
-    .repeat 10, idx
+    .repeat 11, idx
     .byte <(ClearSignRow1Tbl + idx*8)
     .endrep
 ClearSignRow1Hi:
-    .repeat 10, idx
+    .repeat 11, idx
     .byte >(ClearSignRow1Tbl + idx*8)
     .endrep
 ClearSignRow2Town:
@@ -1121,11 +1133,11 @@ ClearSignRow2Ow:
 ; Frame BG palette (0..2) per game_id (1..10):
 ;   0 = Brown/White/Tan, 1 = Green/White/Yellow-Green, 2 = Red/White/Blue (brick wall is 3)
 SignPalByGameId:
-    .byte 2, 1, 2, 1, 2, 1, 2, 1, 2, 1
+    .byte 2, 1, 2, 1, 2, 1, 2, 1, 2, 1, 1
 DoorPalByGameId:
-    .byte 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+    .byte 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 RugPalByGameId:
-    .byte 1, 2, 1, 2, 1, 2, 1, 2, 1, 2
+    .byte 1, 2, 1, 2, 1, 2, 1, 2, 1, 2, 2
 ; Full-byte fill for attribute quadrants belonging to the sign (pal * $55)
 SignAttrFull:
     .byte $00, $55, $AA
@@ -1141,9 +1153,9 @@ SignBitMask:
 
 .include "arcade_booths_gen.inc"
 ArcadeMul8Tbl:
-    .byte 0, 8, 16, 24, 32, 40, 48, 56, 64, 72
+    .byte 0, 8, 16, 24, 32, 40, 48, 56, 64, 72, 80
 ArcadeMul12Tbl:
-    .byte 0, 12, 24, 36, 48, 60, 72, 84, 96, 108
+    .byte 0, 12, 24, 36, 48, 60, 72, 84, 96, 108, 120
 
 .export ArcadeTownChr8
 ArcadeFoulWaterBanks8:
@@ -1164,6 +1176,7 @@ IsArcadeThemedRoom8:
     lda $056B
     bne @chk_hyrule
     lda $0561
+    and #$FE
     cmp #$1C
     bne @chk_hyrule
     lda #$00
@@ -1452,8 +1465,19 @@ UpdateWaldoHatChr8:
     and #$03
 @have_head:
     cmp #$01
+    beq @need_hat
+    cmp #$02
     bne @restore_hat
-@need_swap:
+@need_mask:
+    ldy $0736
+    cpy #$0B
+    bne @restore_hat
+    lda $076C
+    cmp #$04
+    beq @restore_hat
+    lda #CHR_BANK_WALDO_MASK_R2
+    bne @apply_r2
+@need_hat:
     ldy $0736
     cpy #$0B
     bne @restore_hat
@@ -1464,7 +1488,9 @@ UpdateWaldoHatChr8:
     lsr DOWNSTAB_HAT_WANT
     bcc :+
     lda #DOWNSTAB_HAT_BANK
-:   ldx #$02
+:
+@apply_r2:
+    ldx #$02
     stx $64D5
     stx $8000
     sta $8001
@@ -1630,7 +1656,7 @@ UpdateArcadeSigns8:
     lda PortalTblTown,x
     bne @next_hop
     lda PortalTblRoom,x
-    cmp #$1C
+    cmp $0561
     bne @next_hop
     lda PortalTblPage,x
     sta $0B
@@ -2379,6 +2405,7 @@ UpdateArcadeAd8:
     rts
 :
     lda $0561
+    and #$FE
     cmp #$1C
     beq :+
     rts
@@ -2633,6 +2660,7 @@ BarbaTownBurn8:
     lda $056B
     bne @burn_ok
     lda $0561
+    and #$FE
     cmp #$1C
     beq @skip               ; Barba's Arcade tiles are fireproof
 @burn_ok:
@@ -2678,12 +2706,12 @@ BarbaTownBurn8:
     cmp #$C7
     bcc @skip
 @do_burn:
-    pha                     ; metatile ID for BarbaTownBurn6_Do
-    lda #>(BarbaTownBurn6_Do-1)
+    pha                     ; metatile ID for BarbaTownBurn12_Do
+    lda #>(BarbaTownBurn12_Do-1)
     pha
-    lda #<(BarbaTownBurn6_Do-1)
+    lda #<(BarbaTownBurn12_Do-1)
     pha
-    lda #$06
+    lda #$0C
     jmp $FFCC
 @check_ground_below:
     lda $39
@@ -2754,6 +2782,9 @@ ArcadeName10:
     WaldoLine "BARBA'S", $FD
     WaldoLine "PUNCH OUT!!", $FD
     WaldoLine "INSERT COIN!", $FF
+ArcadeName11:
+    WaldoLine "BARBA SNAKE", $FD
+    WaldoLine "INSERT COIN!", $FF
 ArcadeNameDefault:
     WaldoLine "SOMETHING'S", $FD
     WaldoLine "NOT RIGHT...", $FF
@@ -2806,13 +2837,17 @@ WinReturnText10:
     WaldoLine "PUNCH OUT!!", $FD
     WaldoLine "CLEARED! GOT", $FD
     WaldoLine "HEAVY AND BELT", $FF
+WinReturnText11:
+    WaldoLine "BARBA SNAKE", $FD
+    WaldoLine "CLEARED! GOT", $FD
+    WaldoLine "SERPENT FANG!", $FF
 
 WinReturnTextLo:
     .byte <WinReturnText01, <WinReturnText02, <WinReturnText03, <WinReturnText04, <WinReturnText05
-    .byte <WinReturnText06, <WinReturnText07, <WinReturnText08, <WinReturnText09, <WinReturnText10
+    .byte <WinReturnText06, <WinReturnText07, <WinReturnText08, <WinReturnText09, <WinReturnText10, <WinReturnText11
 WinReturnTextHi:
     .byte >WinReturnText01, >WinReturnText02, >WinReturnText03, >WinReturnText04, >WinReturnText05
-    .byte >WinReturnText06, >WinReturnText07, >WinReturnText08, >WinReturnText09, >WinReturnText10
+    .byte >WinReturnText06, >WinReturnText07, >WinReturnText08, >WinReturnText09, >WinReturnText10, >WinReturnText11
 
 PortalTramp8:
     pla
@@ -3000,7 +3035,7 @@ RestZpAfter8:
 
     lda RA_LAST_WIN_GAME
     beq @silent_return
-    cmp #11
+    cmp #12
     bcs @silent_return
     ; Milestone win return: victory chime + flash + context-aware unlock UX
     tay
@@ -3422,6 +3457,7 @@ WaldoDialogCheck:
     cmp #$01
     bne @native
     lda $0561
+    and #$FE
     cmp #$1C
     bne @native
     lda #<ARCADE_DLG_BUF
@@ -3449,6 +3485,7 @@ ArcadeNpcTick8:
     lda $056B
     bne @done
     lda $0561
+    and #$FE
     cmp #$1C
     beq @in_arcade
     ; Outside room $1C in Rauru: stage BarbaArcadeEnemies in $73E0
@@ -3522,6 +3559,7 @@ ArcadeStageDlg8:
     lda $056B
     bne @dlg_done
     lda $0561
+    and #$FE
     cmp #$1C
     bne @dlg_done
     lda $074C
@@ -3619,17 +3657,31 @@ BaguCabinArea:
     .byte $F0, $1F, $64, $29, $80, $99, $83, $01, $84, $00
 @end:
 
-.segment "TOWN"
-.export BarbaArcadeArea
-; 4-page interior hall (Rauru room $1C) housing 5 spaced arcade booths across pages 0..3.
+.segment "BANK3_PAD"
+.export BarbaArcadeArea, BarbaArcadeEastArea
+; West Wing (Rauru room $1C): 4-page hall housing 4 booths (1 per page at $80 = 256 px apart).
+; Right edge exits to East Wing (room $1D page 0).
 BarbaArcadeArea:
     .byte @end - BarbaArcadeArea, $60, $18, $30
-    ; Page 0: left exit to Rauru ($F0 $00), ceiling ($F1 $3E -> x=1), brick wall ($52 $8C -> x=3, col 6), booth 0 ($83 -> x=6, col 12)
-    .byte $F0, $00, $F1, $3E, $52, $8C, $83, $00
-    ; Page 1: jump page 1 ($E1 $00), ceiling ($F0 $3F), wall ($50 $8F), booths 1..2 ($10, $C0)
-    .byte $E1, $00, $F0, $3F, $50, $8F, $81, $00, $8B, $00
-    ; Page 2: jump page 2 ($E2 $00), ceiling ($F0 $3F), wall ($50 $8F), booth 3 ($70)
-    .byte $E2, $00, $F0, $3F, $50, $8F, $87, $00
-    ; Page 3: jump page 3 ($E3 $00), ceiling ($F0 $3F), wall ($50 $8F), booth 4 ($20), right wall ($D0)
-    .byte $E3, $00, $F0, $3F, $50, $8F, $82, $00, $FB, $03
+    ; Page 0: left exit to Rauru ($F0 $00), ceiling ($F1 $3E -> x=1), brick wall ($52 $8C -> x=3), booth 0 ($80)
+    .byte $F0, $00, $F1, $3E, $52, $8C, $85, $00
+    ; Page 1: jump page 1 ($E1 $00), ceiling ($F0 $3F), wall ($50 $8F), booth 1 ($80)
+    .byte $E1, $00, $F0, $3F, $50, $8F, $88, $00
+    ; Page 2: jump page 2 ($E2 $00), ceiling ($F0 $3F), wall ($50 $8F), booth 2 ($80)
+    .byte $E2, $00, $F0, $3F, $50, $8F, $88, $00
+    ; Page 3: jump page 3 ($E3 $00), ceiling ($F0 $3F), wall ($50 $8F), booth 3 ($80), open right exit to $1D
+    .byte $E3, $00, $F0, $3F, $50, $8F, $88, $00
 @end:
+; East Wing (Rauru room $1D): 4-page hall housing 4 booths (1 per page at $80 = 256 px apart).
+; Left edge returns to West Wing (room $1C page 3); right edge is a solid wall ($D0).
+BarbaArcadeEastArea:
+    .byte @east_end - BarbaArcadeEastArea, $60, $18, $30
+    ; Page 0: left exit to $1C p3 ($F0 $00), ceiling ($F1 $3E -> x=1), brick wall ($52 $8C -> x=3), booth 4 ($80)
+    .byte $F0, $00, $F1, $3E, $52, $8C, $85, $00
+    ; Page 1: jump page 1 ($E1 $00), ceiling ($F0 $3F), wall ($50 $8F), booth 5 ($80)
+    .byte $E1, $00, $F0, $3F, $50, $8F, $88, $00
+    ; Page 2: jump page 2 ($E2 $00), ceiling ($F0 $3F), wall ($50 $8F), booth 6 ($80)
+    .byte $E2, $00, $F0, $3F, $50, $8F, $88, $00
+    ; Page 3: jump page 3 ($E3 $00), ceiling ($F0 $3F), wall ($50 $8F), booth 7 ($80), right wall ($D0)
+    .byte $E3, $00, $F0, $3F, $50, $8F, $88, $00, $F5, $03
+@east_end:

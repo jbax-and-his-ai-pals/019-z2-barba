@@ -48,6 +48,21 @@ RoarGemEnd:
 .ifdef SAMPLED_ROAR
     sta ROAR_REQUEST
 .endif
+    txa
+    pha
+    lda #>(@after_split - 1)
+    pha
+    lda #<(@after_split - 1)
+    pha
+    lda #>(RecordPalaceSplit12 - 1)
+    pha
+    lda #<(RecordPalaceSplit12 - 1)
+    pha
+    lda #$0C
+    jmp $FFCC
+@after_split:
+    pla
+    tax
     ldy #0
     jmp $9B4C              ; native refill and XP sequence
 @fanfare:
@@ -88,11 +103,13 @@ LavaLinkIntro:
     bne @playing
     lda $3B
     cmp #1
-    bcc @hold
+    bcc @hold_near
     bne @reached
     lda $4D
     cmp #LAIR_CENTER_X
-    bcc @hold
+    bcs @reached
+@hold_near:
+    jmp @hold
 @reached:
     lda #LAIR_CENTERED
     sta $AF,x
@@ -141,12 +158,20 @@ LavaLinkIntro:
     lda ROAR_TIMER
     beq @roarDone
 .endif
-    lda $056B
+    lda SD_ACTIVE
+    cmp #$02
+    bne :+
+    lda BR_STAGE
+    cmp #$06
+    beq @do_shake
+    bne @hold
+:   lda $056B
     cmp #6
     bne @hold
     lda $0561
     cmp #$3A
     bne @hold
+@do_shake:
     tya
     pha
     ldy $AF,x

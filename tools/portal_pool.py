@@ -21,7 +21,8 @@ class CandidateDoor:
     note: str
 
 
-# 5 spaced arcade booths inside Barba's Arcade (Rauru interior room $1C, pages 0..3).
+# 8 arcade booths across Barba's Arcade West Wing (Rauru $1C, pages 0..3) and East Wing (Rauru $1D, pages 0..3).
+# One booth sits centered at $80 on each 256 px page (16 metatiles apart = 1 full screen), eliminating marquee competition.
 CANDIDATE_DOORS: list[CandidateDoor] = [
     CandidateDoor(
         id='arcade_waldo',
@@ -29,49 +30,79 @@ CANDIDATE_DOORS: list[CandidateDoor] = [
         town_name="Barba's Arcade",
         room=0x1C,
         page=0x00,
-        x_lo=0x58,
-        x_hi=0x70,
-        note="Barba's Arcade page 0 booth 0 (There's Barba!)",
+        x_lo=0x78,
+        x_hi=0x90,
+        note="Barba's Arcade West ($1C) page 0 booth 0 (There's Barba!)",
+    ),
+    CandidateDoor(
+        id='arcade_snake',
+        town_id=0x00,
+        town_name="Barba's Arcade",
+        room=0x1C,
+        page=0x01,
+        x_lo=0x78,
+        x_hi=0x90,
+        note="Barba's Arcade West ($1C) page 1 booth 1 (Barba Snake)",
     ),
     CandidateDoor(
         id='arcade_feud',
         town_id=0x00,
         town_name="Barba's Arcade",
         room=0x1C,
-        page=0x01,
-        x_lo=0x08,
-        x_hi=0x20,
-        note="Barba's Arcade page 1 booth 1 (Barba's Beef / Family Feud)",
+        page=0x02,
+        x_lo=0x78,
+        x_hi=0x90,
+        note="Barba's Arcade West ($1C) page 2 booth 2 (Barba's Beef / Family Feud)",
     ),
     CandidateDoor(
         id='arcade_dk',
         town_id=0x00,
         town_name="Barba's Arcade",
         room=0x1C,
-        page=0x01,
-        x_lo=0xB8,
-        x_hi=0xD0,
-        note="Barba's Arcade page 1 booth 2 (Barba Kong)",
+        page=0x03,
+        x_lo=0x78,
+        x_hi=0x90,
+        note="Barba's Arcade West ($1C) page 3 booth 3 (Barba Kong)",
     ),
     CandidateDoor(
         id='arcade_duck',
         town_id=0x00,
         town_name="Barba's Arcade",
-        room=0x1C,
-        page=0x02,
-        x_lo=0x68,
-        x_hi=0x80,
-        note="Barba's Arcade page 2 booth 3 (Barba's Hunt)",
+        room=0x1D,
+        page=0x00,
+        x_lo=0x78,
+        x_hi=0x90,
+        note="Barba's Arcade East ($1D) page 0 booth 4 (Barba's Hunt)",
+    ),
+    CandidateDoor(
+        id='arcade_smb',
+        town_id=0x00,
+        town_name="Barba's Arcade",
+        room=0x1D,
+        page=0x01,
+        x_lo=0x78,
+        x_hi=0x90,
+        note="Barba's Arcade East ($1D) page 1 booth 5 (Super Barba Bros.)",
     ),
     CandidateDoor(
         id='arcade_wheel',
         town_id=0x00,
         town_name="Barba's Arcade",
-        room=0x1C,
+        room=0x1D,
+        page=0x02,
+        x_lo=0x78,
+        x_hi=0x90,
+        note="Barba's Arcade East ($1D) page 2 booth 6 (Wheel of Barba)",
+    ),
+    CandidateDoor(
+        id='arcade_f13',
+        town_id=0x00,
+        town_name="Barba's Arcade",
+        room=0x1D,
         page=0x03,
-        x_lo=0x18,
-        x_hi=0x30,
-        note="Barba's Arcade page 3 booth 4 (Wheel of Barba)",
+        x_lo=0x78,
+        x_hi=0x90,
+        note="Barba's Arcade East ($1D) page 3 booth 7 (Friday the 13th: Barba Edition)",
     ),
 ]
 CANDIDATE_DOORS_BY_ID: dict[str, CandidateDoor] = {d.id: d for d in CANDIDATE_DOORS}
@@ -141,6 +172,11 @@ HYRULE_SPOTS_BY_SUBGAME: dict[str, HyruleSpot] = {
         id='hyrule_old_kasuto_house',
         world=0x02, sub_id=0x07, room=0x23, page=0x02, x_lo=0x68, x_hi=0x80,
         note='Old Kasuto — Empty ruined interior R$23 p2 (via open door R$16 p1 col 7)',
+    ),
+    'snake': HyruleSpot(
+        id='hyrule_darunia_snake',
+        world=0x02, sub_id=0x05, room=0x3C, page=0x00, x_lo=0x68, x_hi=0x80,
+        note='Darunia — Mini-Arcade (entered via West Darunia street R$0F p0 col 11)',
     ),
 }
 
@@ -326,6 +362,22 @@ SUBGAME_POOL: list[SubgameSpec] = [
         name_label='ArcadeName10',
         status='candidate',
     ),
+    SubgameSpec(
+        id='snake',
+        name='Barba Snake',
+        mapper_class='mmc3',
+        wram_bank=0xA3,
+        reg_5ff0=0x09,
+        reg_5ff1=0x50,
+        reg_5ff2=0x20,
+        r6_bank=0x00,
+        boot_addr=0x8000,
+        default_door_id='arcade_snake',
+        game_id=11,
+        reward_addr=0x63BB,
+        name_label='ArcadeName11',
+        status='greenlit',
+    ),
 ]
 SUBGAME_POOL_BY_ID: dict[str, SubgameSpec] = {s.id: s for s in SUBGAME_POOL}
 
@@ -378,9 +430,11 @@ def build_portal_assignments(
         if include_f13:
             ids.append('f13')
         if roms_dir is not None:
-            for sid in ('feud', 'dk', 'duck', 'wheel'):
+            for sid in ('feud', 'dk', 'smb', 'duck', 'wheel'):
                 if (roms_dir / f'{sid}.nes').is_file() and (TOOLS_DIR / f'pack_{sid}.py').is_file():
                     ids.append(sid)
+            if (TOOLS_DIR / 'pack_snake.py').is_file():
+                ids.append('snake')
     else:
         ids = list(selected_ids)
 

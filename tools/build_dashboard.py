@@ -31,11 +31,16 @@ import arcade_rugs_dashboard  # noqa: E402
 import barrel_dashboard  # noqa: E402
 import capture_subgame_previews  # noqa: E402
 import double_fire_dashboard  # noqa: E402
+import false_walls_dashboard  # noqa: E402
 import fe_catalog  # noqa: E402
 import feud_puzzles_dashboard  # noqa: E402
 import ow_tiles_dashboard  # noqa: E402
+import lava_fx_dashboard  # noqa: E402
+import particles_dashboard  # noqa: E402
+import snake_tiles_dashboard  # noqa: E402
 import title_dashboard  # noqa: E402
 import wheel_puzzles_dashboard  # noqa: E402
+import wind_dashboard  # noqa: E402
 import z2_strings_dashboard  # noqa: E402
 
 ROOT = _TOOLS_DIR.parent
@@ -109,6 +114,11 @@ DEV_TABS: tuple[tuple[str, str, bool], ...] = (
     ("doublefire", "Double Fireball Lab", True),
     ("z2strings", "Z2 String Review", True),
     ("owtiles", "Overworld Tiles Lab", False),
+    ("particles", "Poof & Dust Lab", False),
+    ("wind", "Wind Lab", False),
+    ("lavafx", "Lava & Steam Lab", False),
+    ("falsewalls", "False Walls Lab", False),
+    ("snaketiles", "Barba Snake Lab", False),
     ("waldo", "Where's Barba? Tile Tagger", True),
     ("feud", "Family Feud Cast", True),
     ("duck", "Barba's Hunt Tiles", True),
@@ -256,6 +266,7 @@ LOCAL_STATE_BAR_HTML = """\
 
 LOCAL_SCRIPTS_HTML = """\
   <script src="local_state.js"></script>
+  <script src="nes_ppu.js"></script>
   <script src="local_z2_strings_data.js"></script>
   <script src="z2_strings_ui.js"></script>
   <script src="local_ow_tiles_data.js"></script>
@@ -266,6 +277,14 @@ LOCAL_SCRIPTS_HTML = """\
   <script src="barrel_ui.js"></script>
   <script src="local_double_fire_data.js"></script>
   <script src="double_fire_ui.js"></script>
+  <script src="local_particles_data.js"></script>
+  <script src="particles_ui.js"></script>
+  <script src="local_wind_data.js"></script>
+  <script src="wind_ui.js"></script>
+  <script src="local_lava_fx_data.js"></script>
+  <script src="lava_fx_ui.js"></script>
+  <script src="local_false_walls_data.js"></script>
+  <script src="false_walls_ui.js"></script>
   <script src="waldo_tagger.js"></script>
   <script src="feud_cast_data.js"></script>
   <script src="feud_cast_ui.js"></script>
@@ -276,7 +295,9 @@ LOCAL_SCRIPTS_HTML = """\
   <script src="local_arcade_marquee_data.js"></script>
   <script src="arcade_marquee_ui.js"></script>
   <script src="duck_tiles_data.js"></script>
-  <script src="duck_tiles_ui.js"></script>"""
+  <script src="duck_tiles_ui.js"></script>
+  <script src="local_snake_tiles_data.js"></script>
+  <script src="snake_tiles_ui.js"></script>"""
 
 LOCAL_STATE_RENDER_JS = """\
     // Internal Local Build State Bar
@@ -587,7 +608,7 @@ def _render_patch_dl_button(
         url = html.escape(_release_asset_url(repo, tag, fname))
         return (
             f'<a class="{cls}" href="{url}" title="{html.escape(fname)}">'
-            f'<span class="release-dl-title">{html.escape(label)} &darr;</span>'
+            f'<span class="release-dl-title">Download {html.escape(label)} &darr;</span>'
             f"{meta_html}"
             f"{note_html}"
             "</a>"
@@ -964,10 +985,15 @@ def build_flavors(
             written.append(ow_tiles_dashboard.write_ow_tiles_data_js(out_dir=target_dir))
             written.append(double_fire_dashboard.write_double_fire_data_js(out_dir=target_dir))
             written.append(barrel_dashboard.write_barrel_data_js(out_dir=target_dir))
+            written.append(particles_dashboard.write_particles_data_js(out_dir=target_dir))
+            written.append(wind_dashboard.write_wind_data_js(out_dir=target_dir))
+            written.append(lava_fx_dashboard.write_lava_fx_data_js(out_dir=target_dir))
+            written.append(false_walls_dashboard.write_false_walls_data_js(out_dir=target_dir))
             written.append(arcade_rugs_dashboard.write_arcade_rugs_data_js(out_dir=target_dir))
             written.append(feud_puzzles_dashboard.write_feud_puzzles_data_js(out_dir=target_dir))
             written.append(wheel_puzzles_dashboard.write_wheel_puzzles_data_js(out_dir=target_dir))
             written.append(arcade_marquee_dashboard.write_arcade_marquee_data_js(out_dir=target_dir))
+            written.append(snake_tiles_dashboard.write_snake_tiles_data_js(out_dir=target_dir))
     template = TEMPLATE_PATH.read_text(encoding="utf-8")
 
     if flavor in ("public", "all"):

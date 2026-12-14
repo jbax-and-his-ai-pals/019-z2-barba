@@ -843,7 +843,7 @@ DarkWyrmlingTick:
     lda #$00
     sta $057E
 @draw_only:
-    jmp DarkWyrmlingDraw
+    jmp DarkWyrmlingDrawHop2
 @not_hurt:
     lda $0505
     beq @active
@@ -851,7 +851,7 @@ DarkWyrmlingTick:
     sta $71
     sta $057E
     sta $03E7
-    jmp DarkWyrmlingDraw
+    jmp DarkWyrmlingDrawHop2
 @active:
     lda #$01
     sta $62

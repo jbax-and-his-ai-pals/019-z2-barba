@@ -1,6 +1,6 @@
 param(
     [Parameter(Mandatory = $true)]
-    [ValidateSet('dk', 'duck', 'feud', 'waldo', 'wheel')]
+    [ValidateSet('dk', 'duck', 'f13', 'feud', 'smb', 'snake', 'waldo', 'wheel')]
     [string]$Game,
     [ValidateSet('176', 'mmc3')]
     [string]$Mapper = '176',
@@ -53,6 +53,10 @@ try {
         if (!(Test-Path -LiteralPath $playRom)) { throw "ROM missing: $playRom" }
     } else {
         switch ($Game) {
+            'f13' {
+                $buildScript = Join-Path $PSScriptRoot 'f13_build.py'
+                $builtRom = Join-Path $taskRoot 'build\f13_barba.nes'
+            }
             'waldo' {
                 $buildScript = Join-Path $PSScriptRoot 'build_waldo.py'
                 $builtRom = Join-Path $taskRoot 'build\waldo_barba.nes'
@@ -79,7 +83,8 @@ try {
             Get-ChildItem -LiteralPath $bpsDir -Filter "$romStem-b*.bps" -ErrorAction SilentlyContinue | Remove-Item -Force
             Get-ChildItem -LiteralPath $bpsDir -Filter "$romStem.bps" -ErrorAction SilentlyContinue | Remove-Item -Force
             $bpsOut = Join-Path $bpsDir "$romStem-b$buildNum.bps"
-            & python -c "import pathlib, sys; sys.path.insert(0, r'$PSScriptRoot'); import bps; base = pathlib.Path(r'$taskRoot\roms\$Game.nes').read_bytes(); target = pathlib.Path(r'$playRom').read_bytes(); pathlib.Path(r'$bpsOut').write_bytes(bps.encode(base, target))"
+            $bpsBaseName = if ($Game -eq 'snake') { 'z2' } else { $Game }
+            & python -c "import pathlib, sys; sys.path.insert(0, r'$PSScriptRoot'); import bps; base = pathlib.Path(r'$taskRoot\roms\$bpsBaseName.nes').read_bytes(); target = pathlib.Path(r'$playRom').read_bytes(); pathlib.Path(r'$bpsOut').write_bytes(bps.encode(base, target))"
             if ($LASTEXITCODE -ne 0) { throw "BPS generation failed for $Game." }
             $romAction = 'Built'
         } else {

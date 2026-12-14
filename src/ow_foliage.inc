@@ -43,7 +43,7 @@ PPU_SCROLL_R  = $2005
 PPU_ADDR_R    = $2006
 PPU_DATA_R    = $2007
 
-.segment "BANK2_SMOKE"
+.segment "BANK12"
 
 OwFolNextRng2:
     lda OW_FOL_RNG
@@ -528,6 +528,6 @@ FolSeqTiles:
     .byte $A4, $68, $68, $00    ; 4: forest-TL B7 pulse + 30% rest
     .byte $AA, $6A, $6A, $00    ; 5: forest-TR B7 pulse + 30% rest
 
-.segment "BANK2_OW2"
+.segment "BANK12"
 WaterBank2:
     .byte 124, 230, 232, 230, 124, 234, 236, 234

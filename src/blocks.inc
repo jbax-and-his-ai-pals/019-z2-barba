@@ -207,34 +207,49 @@ BarbaTownBurn:
     jmp $FFCC
 .else
 BarbaTownBurn:
-    lda #>(BarbaTownBurn6-1)
+    lda #>(BarbaTownBurn12-1)
     pha
-    lda #<(BarbaTownBurn6-1)
+    lda #<(BarbaTownBurn12-1)
     pha
-    jmp SwapToBank6
+    lda #$0C
+    jmp $FFCC
 .endif
 
 BarbaScorchTick:
-    lda #>(BarbaScorchTick6-1)
+    lda #>(BarbaScorchTick12-1)
     pha
-    lda #<(BarbaScorchTick6-1)
+    lda #<(BarbaScorchTick12-1)
     pha
-    jmp SwapToBank6
+    lda #$0C
+    jmp $FFCC
 
-.segment "BANK6"
+.segment "BANK12"
 .ifdef WALDO_PORTAL
-BarbaTownBurn6_Do:
+.export BarbaTownBurn12_Do
+BarbaTownBurn12_Do:
     pla
     jsr BarbaTownBurnBody
     jmp $FFC5
 .else
-BarbaTownBurn6:
+BarbaTownBurn12:
     jsr BarbaTownBurnBody
     jmp $FFC5
 .endif
-BarbaScorchTick6:
+BarbaScorchTick12:
     jsr BarbaScorchTickBody
     jmp $FFC5
+
+CastleZeldaShout:
+    lda SHOUT_READY
+    beq @cz_done
+    lda #$FF
+    sta SHOUT_SLOT
+    lda #$0A
+    sta SHOUT_WORD
+    lda #SHOUT_WORD_TIME
+    sta SHOUT_WORD_TIMER
+@cz_done:
+    rts
 
 BarbaTownBurnBody:
 .ifndef WALDO_PORTAL

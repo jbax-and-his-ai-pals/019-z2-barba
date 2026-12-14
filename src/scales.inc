@@ -25,17 +25,19 @@ ScalesTick:
     bne @on
     lda SCALES_SEEN
     beq @off
-    ; Shield just ended (side-view init cleared $070F): red outline and orange body back, and
-    ; a 1-frame sprite flash re-uploads the palette (the native path only
-    ; uploads while $074B is counting).
-    lda #SCALES_LINE_OFF
-    sta $69D2
-    lda #SCALES_BODY_OFF
-    sta $69D8
-    lda $074B
-    bne :+
-    inc $074B
-:
+    ; Shield just ended (side-view init cleared $070F): restore active Barba palette
+    ; from PALETTE_SEL and trigger a 1-frame sprite flash to re-upload it.
+    lda #>(@scales_pal_done - 1)
+    pha
+    lda #<(@scales_pal_done - 1)
+    pha
+    lda #>(ApplyBarbaPalScales12 - 1)
+    pha
+    lda #<(ApplyBarbaPalScales12 - 1)
+    pha
+    lda #$0C
+    jmp $FFCC
+@scales_pal_done:
     lda #$00
 @off:
     sta SCALES_SEEN

@@ -383,9 +383,18 @@ def build_z2_strings_payload(root: Path = ROOT) -> dict[str, Any]:
         ("TownFearBarbaLoose", "Towns (General)", "Panicking Villager", "Villager Panic #6 (Barba Is Loose)"),
         ("TownFearBarbaSight", "Towns (General)", "Panicking Villager", "Villager Panic #7 (Really Barba?!)"),
         ("TownFearBarbaBurn", "Towns (General)", "Panicking Villager", "Villager Panic #8 (Burn Town Down)"),
-        ("TownWiseManText", "Towns (General)", "Wise Man", "Wise Man — Spare My Life"),
-        ("TownHealerText", "Towns (General)", "Healer", "Healer — Heal Your Wounds"),
-        ("TownMagicText", "Towns (General)", "Magic Man", "Magic Man — Fill Magic Bar"),
+        ("TownWiseManRauru", "Rauru", "Wise Man", "Rauru Wise Man (Scales)"),
+        ("TownWiseManRuto", "Ruto", "Wise Man", "Ruto Wise Man (Jump)"),
+        ("TownWiseManSaria", "Saria", "Wise Man", "Saria Wise Man (Life)"),
+        ("TownWiseManMido", "Mido", "Wise Man", "Mido Wise Man (Wyrmling)"),
+        ("TownWiseManNabooru", "Nabooru", "Wise Man", "Nabooru Wise Man (Meteor)"),
+        ("TownWiseManDarunia", "Darunia", "Wise Man", "Darunia Wise Man (Reflect)"),
+        ("TownWiseManNewKasuto", "New Kasuto", "Wise Man", "New Kasuto Wise Man (Spell)"),
+        ("TownWiseManOldKasuto", "Old Kasuto", "Wise Man", "Old Kasuto Wise Man (Inferno)"),
+        ("TownHealerOut", "Towns (General)", "Healer", "Healer — Outside Door"),
+        ("TownHealerIn", "Towns (General)", "Healer", "Healer — Inside House"),
+        ("TownMagicOut", "Towns (General)", "Magic Lady", "Magic Lady — Outside Door"),
+        ("TownMagicIn", "Towns (General)", "Magic Lady", "Magic Lady — Inside House"),
         ("SignChar", "Towns (General)", "Burned Sign", "Burned Sign #1 (Completely Charred)"),
         ("SignBurned", "Towns (General)", "Burned Sign", "Burned Sign #2 (Burned to Ash)"),
         ("SignAshPile", "Towns (General)", "Burned Sign", "Burned Sign #3 (Smoking Pile)"),
@@ -395,7 +404,7 @@ def build_z2_strings_payload(root: Path = ROOT) -> dict[str, Any]:
         ("ErrorAshText", "Ruto", "Error", "Error's Ash Pile"),
     ]
     for lbl, area, char, nice_label in town_dlg_meta:
-        pkind = "town_box_indoor" if lbl in ("TownWiseManText", "TownHealerText", "TownMagicText") else "town_box_outdoor"
+        pkind = "town_box_indoor" if (lbl.startswith("TownWiseMan") or lbl in ("TownHealerIn", "TownMagicIn")) else "town_box_outdoor"
         entries.append(
             _make_entry(
                 sid=f"town_{lbl.lower()}",

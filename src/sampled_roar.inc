@@ -43,7 +43,7 @@ RoarFallStart:
     lda #FALL_ROAR_ACTIVE
     sta ROAR_REQUEST
     ldx #ROAR_LENGTH
-    bne RoarStart
+    jmp RoarFallStart6
 RoarGameAudio:
     lda ROAR_COOLDOWN
     beq :+
@@ -65,7 +65,7 @@ RoarGameAudio:
 :
     lda ROAR_REQUEST
     and #$04
-    bne @hurt
+    bne RoarHurtCheck
     ; Lava Link's request is still native Link hurt (E9 bit 0). It has priority.
     lda $E9
     and #$01
@@ -97,6 +97,8 @@ RoarGameAudio:
     rts
 :
 @full:
+    jmp RoarMuteCheckFull6
+RoarFullOk:
     lda ROAR_REQUEST
     and #$0A           ; keep the raised-head pose and item marker
     ora #$80
@@ -104,7 +106,9 @@ RoarGameAudio:
     jsr RoarStartShake6
     ldx #ROAR_LENGTH
     bne RoarStart
-@hurt:
+RoarHurtCheck:
+    jmp RoarMuteCheckHurt6
+RoarHurtOk:
     lda ROAR_REQUEST
     and #$40
     ora #$A0           ; bit 5: injury-only downward pitch tail
@@ -469,19 +473,60 @@ RoarItemFanfareStart:
 RoarItemFanfareEnd:
     lda ITEM_HOLD
     lsr
-    bcc @resume        ; only ITEM_HOLD == 1 starts the post-fanfare roar
+    bcc RoarItemResume ; only ITEM_HOLD == 1 starts the post-fanfare roar
     lda $07FB
     cmp #$10
-    bne @resume
+    bne RoarItemResume
     lda ROAR_REQUEST
     and #$18           ; leave a palace or ending ceremony's state alone
-    beq @roar
-    lda #$00
+    bne :+
+    jmp RoarItemRoar6
+:   lda #$00
     sta ITEM_HOLD
-@resume:
+RoarItemResume:
     lda $0707          ; displaced world load for native music restart
     rts
-@roar:
+
+.segment "BANK6"
+RoarFallStart6:
+    lda OPT_FLAGS
+    and #$08
+    bne :+
+    rts
+:   jmp RoarStart
+
+RoarMuteCheckFull6:
+    lda OPT_FLAGS
+    and #$08
+    beq @muted
+    jmp RoarFullOk
+@muted:
+    lda ROAR_REQUEST
+    and #$08
+    beq @clr
+    lda #$10
+@clr:
+    sta ROAR_REQUEST
+    rts
+
+RoarMuteCheckHurt6:
+    lda OPT_FLAGS
+    and #$08
+    beq @muted
+    jmp RoarHurtOk
+@muted:
+    lda #$00
+    sta ROAR_REQUEST
+    rts
+
+RoarItemRoar6:
+    lda OPT_FLAGS
+    and #$08
+    bne @do_roar
+    lda #$00
+    sta ITEM_HOLD
+    jmp RoarItemResume
+@do_roar:
     lda #$80
     sta ITEM_HOLD
     lda #$4A           ; full voice + raised head + no ceremony completion latch

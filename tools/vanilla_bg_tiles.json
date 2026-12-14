@@ -108,10 +108,10 @@
     },
     "src/scales.inc ScalesTick: approved cast/hit-flash outline/body on/off colours": {
       "keys": [
-        "P:1B4CC",
-        "P:1B4D1",
-        "P:1B4F0",
-        "P:1B4F5"
+        "P:1B05F",
+        "P:1B064",
+        "P:1B083",
+        "P:1B088"
       ],
       "sha256": "b84da406e9656f1f41996dfbe69cd0335bc4e7e2ad972290bcc6ab95f0eca50d"
     },
@@ -166,7 +166,7 @@
         "P:02A00",
         "P:02A06"
       ],
-      "sha256": "d62471ea7a1167ad05b1f30e0023e7288166802fad17a8247bca90855751d958"
+      "sha256": "d92038762f2bcfdabaefc255cf99021a894302638df4edffabd6507027e71439"
     },
     "tools/build.py opaque title border and lava-bank shore art, cloned into every title phase": {
       "keys": [
@@ -1501,20 +1501,20 @@
       "why": "Existing tools/assets.py compile_souls_bar_chr authored bottom boss-bar/Vanquished glyph layout, not a position-preserving vanilla clone"
     },
     "157:1E": {
-      "sha256": "f01e464d7088ed0f1cd2422427bfc90b80d4f209ddfe404c37111267b20d87de",
-      "why": "Existing tools/assets.py compile_souls_bar_chr authored bottom boss-bar/Vanquished glyph layout, not a position-preserving vanilla clone"
+      "sha256": "9af36f392de8daca1e7512c8b827b26b01903a28b4abdc8fc3ffbfb844afe9fd",
+      "why": "2px center-gap boss bar tiles in compile_souls_bar_chr"
     },
     "157:1F": {
-      "sha256": "4c66825c4fc9a47d56ada3a0f330b6d89318c22f0dd2437104f248468fd81cb6",
-      "why": "Existing tools/assets.py compile_souls_bar_chr authored bottom boss-bar/Vanquished glyph layout, not a position-preserving vanilla clone"
+      "sha256": "85864c71d1e732a03ddabc6818904464f04412e4e8adbd8ef05c6d862b4e6669",
+      "why": "2px center-gap boss bar tiles in compile_souls_bar_chr"
     },
     "157:20": {
-      "sha256": "ae9bab454b4b95e0de2a6ba520033b98733a9c1ccc75a0aee1cf252dd91299f1",
-      "why": "Existing tools/assets.py compile_souls_bar_chr authored bottom boss-bar/Vanquished glyph layout, not a position-preserving vanilla clone"
+      "sha256": "06509a902f905de11a52667a28b0948c5a707b82a7c499e6dbf7b1b5560c218b",
+      "why": "2px center-gap boss bar tiles in compile_souls_bar_chr"
     },
     "157:21": {
-      "sha256": "5853173d0fc4b9520a7c00c7dae846c8ae3a5443dbc86247b93e9cc2945a1cc7",
-      "why": "Existing tools/assets.py compile_souls_bar_chr authored bottom boss-bar/Vanquished glyph layout, not a position-preserving vanilla clone"
+      "sha256": "4f94b3e101cd8a14d761445a5229743cff43dea9d10108ccab1f9ee3af0f14de",
+      "why": "2px center-gap boss bar tiles in compile_souls_bar_chr"
     },
     "157:22": {
       "sha256": "23d4bb4a7473f055360a75ecc53cff7033134624b86a28bb031c55ddd46b6504",
@@ -1525,8 +1525,8 @@
       "why": "Existing tools/assets.py compile_souls_bar_chr authored bottom boss-bar/Vanquished glyph layout, not a position-preserving vanilla clone"
     },
     "157:24": {
-      "sha256": "86b96d4fb4f72d840f4bd1453abd65686eb3a67c9b8ed5a58a3ceedac8125707",
-      "why": "Existing tools/assets.py compile_souls_bar_chr authored bottom boss-bar/Vanquished glyph layout, not a position-preserving vanilla clone"
+      "sha256": "8a460900ea2eae2b607d56fef4c46e47f6d16d0ccdbe22f7404b6a1862af0b14",
+      "why": "2px center-gap boss bar tiles in compile_souls_bar_chr"
     },
     "157:25": {
       "sha256": "02c24081a21a545e156ff04379a7d3ad570ef673c8948b64ca6ab7336ffc3068",
@@ -3529,8 +3529,8 @@
       "why": "tools/build.py SCALES white-belly cast colour ($69DE/$070F), src/scales.inc"
     },
     "P:010DA": {
-      "sha256": "5feceb66ffc86f38d952786c6d696c79c2dbc239dd4e91b46729d73a27fb57e9",
-      "why": "tools/build.py deliberate dragon cast-flash/restore palette constants"
+      "sha256": "3ad4e44a4306fb62b2df0ab7069c67b9a0f8c8eff9f1cba8e7f851199df720c9",
+      "why": "tools/build.py Preserve custom Barba color 3 ($69DE) on side-view init"
     },
     "P:0284A": {
       "sha256": "7cb7c4547cf2653590d7a9ace60cc623d25148adfbc88a89aeb0ef88da7839ba",
@@ -3992,19 +3992,11 @@
       "sha256": "5feceb66ffc86f38d952786c6d696c79c2dbc239dd4e91b46729d73a27fb57e9",
       "why": "Intentional existing palette recipe: Dragon palette at 17C19"
     },
-    "P:1B4CC": {
-      "sha256": "7cb7c4547cf2653590d7a9ace60cc623d25148adfbc88a89aeb0ef88da7839ba",
-      "why": "src/scales.inc ScalesTick: approved cast/hit-flash outline/body on/off colours"
-    },
-    "P:1B4D1": {
-      "sha256": "265fda17a34611b1533d8a281ff680dc5791b0ce0a11c25b35e11c8e75685509",
-      "why": "src/scales.inc ScalesTick: approved cast/hit-flash outline/body on/off colours"
-    },
-    "P:1B4F0": {
+    "P:1B083": {
       "sha256": "4bf5122f344554c53bde2ebb8cd2b7e3d1600ad631c385a5d7cce23c7785459a",
       "why": "src/scales.inc ScalesTick: approved cast/hit-flash outline/body on/off colours"
     },
-    "P:1B4F5": {
+    "P:1B088": {
       "sha256": "bb7208bc9b5d7c04f1236a82a0093a5e33f40423d5ba8d4266f7092c3ba43b62",
       "why": "src/scales.inc ScalesTick: approved cast/hit-flash outline/body on/off colours"
     },

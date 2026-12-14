@@ -14,7 +14,7 @@ OW_SPK_DY     = $643E ; 1 byte: frame scroll delta Y
 OW_SPK_TMP    = $643F ; 1 byte: bit 7 = spawn tried this frame, bits 0..1 = slot
 OW_SPK_KIND   = $648C ; 3 bytes: 0 = desert/grass glint, 1 = water, 2 = swamp, 3 = mtn/lava, 4 = graveyard wisp
 
-.segment "BANK4_SPK"
+.segment "BANK12"
 
 OwSparkle4:
     lda $0726
@@ -131,7 +131,7 @@ OwSpkTrySpawn4:
     ; Spawn succeeded: fall through to draw on the first frame.
     jmp OwSpkActive4
 
-.segment "BANK4_SPK"
+.segment "BANK12"
 ; Render slot Y by OW_SPK_KIND,y into OAM slot X (runs in BANK4_SPK).
 OwSpkDrawKind4:
     txa
@@ -171,7 +171,7 @@ OwSpkNoRise4:
 @put:
     jmp OwSpkWriteOam4
 
-.segment "BANK4_SPK2"
+.segment "BANK12"
 OwSpkActive4:
     lda OW_SPK_DX
     beq @no_dx
@@ -317,7 +317,7 @@ OwKindTile1:
 OwKindTile2:
     .byte $D1, $D5, $D3, $DF, $E1, $D1
 
-.segment "BANK4_SPK3"
+.segment "BANK12"
 ; Pick a random visible tile around Link; if Desert ($04), populate slot Y
 ; and return with Carry clear. Otherwise set short cooldown and Carry set.
 OwSparkleSpawn4:
@@ -456,7 +456,7 @@ OwTerrainKind:
     .byte $FF, $FF, $FF, $FF, $00, $05, $FF, $02
     .byte $04, $FF, $03, $03, $01, $01, $03, $FF
 
-.segment "BANK4_SPK4"
+.segment "BANK12"
 OwSpkGraveMove4:
     lda OW_SPK_TIMER,y
     and #$0F
@@ -474,11 +474,10 @@ OwSpkGraveMove4:
 @grave_rise:
     jmp OwSpkSwampRise4
 
-.segment "BANK4_SPK"
+.segment "BANK12"
 OwKindDur:
     .byte 28, 24, 44, 40, 48, 24
 
-.segment "PALACE_ROAR"
 OwSpkKind4:
     cmp #$05
     bne @chk_saria

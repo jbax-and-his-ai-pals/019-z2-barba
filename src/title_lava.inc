@@ -13,7 +13,7 @@ TITLE_PART_RNG_LO = $6411   ; 1 byte (16-bit xorshift state)
 TITLE_PART_RNG_HI = $6412   ; 1 byte
 TITLE_PART_TMP    = $6413   ; 1 byte
 
-.segment "BANK0"
+.segment "BANK11"
 .export TitleLavaChr0
 
 TitleWriteChr0:
@@ -62,7 +62,7 @@ TitleLavaChr0:
 @lava_bank:
     .byte 238, 240, 242, 244
 
-.segment "BANK2_SMOKE"
+.segment "BANK11"
 .export TitleLavaParticles2
 
 ; Advance 16-bit xorshift (7, 9, 8) PRNG (period 65535) and return high byte in A.

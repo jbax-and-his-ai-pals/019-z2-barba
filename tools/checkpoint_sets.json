@@ -1,5 +1,16 @@
 {
   "profiles": {
+    "max_sd": {
+      "levels": [8, 8, 8],
+      "magic": 8,
+      "hearts": 8,
+      "spells": 8,
+      "arcade_spells": true,
+      "items": [0, 1, 2, 3, 4, 5, 6, 7],
+      "tech": 20,
+      "placed": 6,
+      "flags": {}
+    },
     "p1": {
       "levels": [
         2,
@@ -429,6 +440,20 @@
         "1946": 72,
         "1947": 1
       }
+    },
+    "sage_test": {
+      "levels": [
+        4,
+        4,
+        4
+      ],
+      "magic": 8,
+      "hearts": 8,
+      "spells": 0,
+      "items": [],
+      "tech": 0,
+      "placed": 0,
+      "flags": {}
     },
     "dark_cave": {
       "levels": [
@@ -3065,6 +3090,413 @@
           "26631": 0
         },
         "instructions": "Outside Nabooru's Mini-Arcade door (undiscovered). Press Up to enter and unlock Wheel of Barba in Barba's Arcade."
+      }
+    ],
+    "clouds": [
+      {
+        "id": "cloud-rauru",
+        "name": "Rauru town street (West)",
+        "profile": "all_spells",
+        "world": 1,
+        "region": 0,
+        "number": 0,
+        "room": 0,
+        "page": 1,
+        "town": true,
+        "instructions": "West Hyrule outdoor town (sprite clouds drifting left). Jump + Up + Z to burn clouds; cast JUMP for extra reach."
+      },
+      {
+        "id": "cloud-nabooru",
+        "name": "Nabooru town street (East)",
+        "profile": "all_spells",
+        "world": 2,
+        "region": 2,
+        "number": 4,
+        "room": 12,
+        "page": 1,
+        "town": true,
+        "instructions": "East Hyrule outdoor town (sprite clouds drifting right). Jump + Up + Z to burn clouds."
+      },
+      {
+        "id": "cloud-p1-entrance",
+        "name": "Palace 1 entrance (West)",
+        "profile": "all_spells",
+        "world": 3,
+        "region": 0,
+        "number": 1,
+        "room": 0,
+        "page": 0,
+        "position": {
+          "x": 64,
+          "y": 176
+        },
+        "instructions": "West Hyrule outdoor palace entrance (sprite clouds drifting left). Jump + Up + Z to burn clouds."
+      },
+      {
+        "id": "cloud-p3-courtyard",
+        "name": "Palace 3 courtyard (West)",
+        "profile": "all_spells",
+        "world": 4,
+        "region": 0,
+        "number": 3,
+        "room": 6,
+        "page": 0,
+        "instructions": "West Hyrule outdoor palace courtyard (sprite clouds drifting left). Jump + Up + Z to burn clouds."
+      },
+      {
+        "id": "cloud-p6-entrance",
+        "name": "Palace 6 entrance (East)",
+        "profile": "all_spells",
+        "world": 4,
+        "region": 2,
+        "number": 6,
+        "room": 36,
+        "page": 0,
+        "position": {
+          "x": 64,
+          "y": 176
+        },
+        "instructions": "East Hyrule outdoor palace entrance (sprite clouds drifting right). Jump + Up + Z to burn clouds."
+      },
+      {
+        "id": "cloud-gp-entrance",
+        "name": "Great Palace entrance (East)",
+        "profile": "all_spells",
+        "world": 5,
+        "region": 2,
+        "number": 7,
+        "room": 0,
+        "page": 0,
+        "position": {
+          "x": 64,
+          "y": 176
+        },
+        "instructions": "Great Palace outdoor entrance (sprite clouds drifting right). Jump + Up + Z to burn clouds."
+      },
+      {
+        "id": "cloud-west-grass",
+        "name": "West Hyrule grass encounter",
+        "profile": "all_spells",
+        "world": 0,
+        "region": 0,
+        "number": 0,
+        "room": 34,
+        "page": 0,
+        "entry": {
+          "1379": 5,
+          "1864": 255,
+          "1897": 1
+        },
+        "instructions": "Overworld BG clouds drifting left. Jump + Up + Z (or cast JUMP first) to erase sky clouds and trigger poof particles."
+      },
+      {
+        "id": "cloud-west-bridge",
+        "name": "West Hyrule water bridge",
+        "profile": "all_spells",
+        "world": 0,
+        "region": 0,
+        "number": 0,
+        "room": 1,
+        "page": 0,
+        "entry": {
+          "1801": 0,
+          "1864": 19,
+          "1897": 1,
+          "1865": 11
+        },
+        "instructions": "Long open bridge with BG clouds drifting left. Test Up + Z cloud burning while running and jumping."
+      },
+      {
+        "id": "cloud-east-grass",
+        "name": "East Hyrule grass encounter",
+        "profile": "all_spells",
+        "world": 0,
+        "region": 2,
+        "number": 0,
+        "room": 34,
+        "page": 0,
+        "entry": {
+          "1379": 5,
+          "1864": 255,
+          "1897": 2
+        },
+        "instructions": "Overworld BG clouds drifting right. Jump + Up + Z to erase sky clouds in East Hyrule."
+      },
+      {
+        "id": "cloud-valley-death",
+        "name": "Valley of Death encounter",
+        "profile": "all_spells",
+        "world": 0,
+        "region": 2,
+        "number": 0,
+        "room": 2,
+        "page": 0,
+        "frames": 130,
+        "entry": {
+          "1864": 2,
+          "1897": 2,
+          "1865": 13
+        },
+        "instructions": "Elevated ledges with East Hyrule BG clouds drifting right. Jump from high ledges + Up + Z to burn clouds."
+      }
+    ],
+    "superdungeon": [
+      {
+        "id": "sd-overworld",
+        "name": "Superdungeon Overworld Entrance (Max Stats & Spells)",
+        "profile": "max_sd",
+        "mode": 5,
+        "frames": 90,
+        "world": 0,
+        "region": 0,
+        "number": 0,
+        "room": 0,
+        "page": 0,
+        "entry": {
+          "115": 52,
+          "116": 23,
+          "1801": 1,
+          "1802": 0,
+          "1846": 0,
+          "1897": 1
+        },
+        "instructions": "West Hyrule Overworld 1 step east of the Superdungeon entrance with max stats (8/8/8), all 18 spells, and all items. Press Left to enter!"
+      },
+      {
+        "id": "sd-entrance",
+        "name": "Superdungeon FL-0 Entrance (Max Stats & Spells)",
+        "profile": "max_sd",
+        "world": 3,
+        "region": 0,
+        "number": 4,
+        "room": 0,
+        "page": 0,
+        "entry": {
+          "1388": 3
+        },
+        "instructions": "Inside the Superdungeon FL-0 Entrance with max stats (8/8/8), all 18 spells, and all items. Walk right to the elevator and ride Down into FL-1!"
+      },
+      {
+        "id": "sd-overworld-nocandle",
+        "name": "Superdungeon Overworld Entrance (Max Stats, No Candle)",
+        "profile": "max_sd",
+        "mode": 5,
+        "frames": 90,
+        "world": 0,
+        "region": 0,
+        "number": 0,
+        "room": 0,
+        "page": 0,
+        "entry": {
+          "115": 52,
+          "116": 23,
+          "1801": 1,
+          "1802": 0,
+          "1846": 0,
+          "1897": 1,
+          "1925": 0
+        },
+        "instructions": "West Hyrule Overworld 1 step east of the Superdungeon entrance with max stats (8/8/8), all 18 spells, and NO Candle. Press Left to enter!"
+      },
+      {
+        "id": "sd-entrance-nocandle",
+        "name": "Superdungeon FL-0 Entrance (Max Stats, No Candle)",
+        "profile": "max_sd",
+        "world": 3,
+        "region": 0,
+        "number": 4,
+        "room": 0,
+        "page": 0,
+        "entry": {
+          "1388": 3,
+          "1925": 0
+        },
+        "instructions": "Inside the Superdungeon FL-0 Entrance with max stats (8/8/8), all 18 spells, and NO Candle. Walk right to the elevator and ride Down!"
+      },
+      {
+        "id": "sd-fl6-unlit-nocandle",
+        "name": "Superdungeon FL-6 Unlit Room (Max Stats, No Candle)",
+        "profile": "max_sd",
+        "frames": 150,
+        "world": 3,
+        "region": 0,
+        "number": 1,
+        "room": 1,
+        "page": 0,
+        "entry": {
+          "1925": 0,
+          "26512": 1,
+          "26513": 6,
+          "26515": 1,
+          "26522": 23,
+          "26523": 1
+        },
+        "instructions": "FL-6 unlit room with max stats (8/8/8), all 18 spells, and NO Candle. Starts blue-and-black; breathe fireballs to light up the room!"
+      },
+      {
+        "id": "sd-fl11-unlit-nocandle",
+        "name": "Superdungeon FL-11 Unlit World 4 Room (Max Stats, No Candle)",
+        "profile": "max_sd",
+        "frames": 150,
+        "world": 4,
+        "region": 0,
+        "number": 5,
+        "room": 1,
+        "page": 0,
+        "entry": {
+          "1925": 0,
+          "26512": 1,
+          "26513": 11,
+          "26515": 1,
+          "26522": 11,
+          "26523": 1
+        },
+        "instructions": "FL-11 unlit World 4 room with max stats (8/8/8), all 18 spells, and NO Candle. Starts blue-and-black; breathe fireballs to light up the room!"
+      }
+    ],
+    "bossrush": [
+      {
+        "id": "br-overworld",
+        "name": "Boss Rush Overworld Entrance (Max Stats & Spells)",
+        "profile": "max_sd",
+        "mode": 5,
+        "frames": 90,
+        "world": 0,
+        "region": 0,
+        "number": 0,
+        "room": 0,
+        "page": 0,
+        "entry": {
+          "115": 51,
+          "116": 24,
+          "1801": 1,
+          "1802": 0,
+          "1846": 0,
+          "1897": 1
+        },
+        "instructions": "West Hyrule Overworld 1 tile east of the Boss Rush Palace (north of North Castle) with max stats (8/8/8), all 18 spells, and all items. Press Left to enter!"
+      },
+      {
+        "id": "br-lobby",
+        "name": "Boss Rush BR-0 Lobby (Max Stats & Spells)",
+        "profile": "max_sd",
+        "world": 3,
+        "region": 0,
+        "number": 1,
+        "room": 0,
+        "page": 0,
+        "entry": {
+          "115": 51,
+          "116": 23,
+          "1388": 4
+        },
+        "instructions": "Inside Boss Rush BR-0 Lobby with max stats (8/8/8), all 18 spells, and all items. Walk right and drop into the pit to plunge into Stage 1 (Horsehead)!"
+      }
+    ],
+    "sages": [
+      {
+        "id": "sage-rauru",
+        "name": "Rauru Sage (Scales)",
+        "profile": "sage_test",
+        "world": 1,
+        "region": 0,
+        "number": 0,
+        "room": 36,
+        "page": 1,
+        "position": { "x": 320, "y": 176 },
+        "town": true,
+        "instructions": "Walk left to the Rauru Wise Man to learn Scales and read his custom dialogue."
+      },
+      {
+        "id": "sage-ruto",
+        "name": "Ruto Sage (Jump)",
+        "profile": "sage_test",
+        "world": 1,
+        "region": 0,
+        "number": 1,
+        "room": 37,
+        "page": 1,
+        "position": { "x": 320, "y": 176 },
+        "town": true,
+        "instructions": "Walk left to the Ruto Wise Man to learn Jump and read his custom dialogue."
+      },
+      {
+        "id": "sage-saria",
+        "name": "Saria Sage (Life)",
+        "profile": "sage_test",
+        "world": 1,
+        "region": 0,
+        "number": 2,
+        "room": 38,
+        "page": 1,
+        "position": { "x": 320, "y": 176 },
+        "town": true,
+        "instructions": "Walk left to the Saria Wise Man to learn Life and read his custom dialogue."
+      },
+      {
+        "id": "sage-mido",
+        "name": "Mido Sage (Wyrmling)",
+        "profile": "sage_test",
+        "world": 1,
+        "region": 0,
+        "number": 3,
+        "room": 39,
+        "page": 1,
+        "position": { "x": 320, "y": 176 },
+        "town": true,
+        "instructions": "Walk left to the Mido Wise Man to learn Wyrmling and read his custom dialogue."
+      },
+      {
+        "id": "sage-nabooru",
+        "name": "Nabooru Sage (Meteor)",
+        "profile": "sage_test",
+        "world": 2,
+        "region": 2,
+        "number": 4,
+        "room": 40,
+        "page": 1,
+        "position": { "x": 320, "y": 176 },
+        "town": true,
+        "instructions": "Walk left to the Nabooru Wise Man to learn Meteor and read his custom dialogue."
+      },
+      {
+        "id": "sage-darunia",
+        "name": "Darunia Sage (Reflect)",
+        "profile": "sage_test",
+        "world": 2,
+        "region": 2,
+        "number": 5,
+        "room": 41,
+        "page": 1,
+        "position": { "x": 320, "y": 176 },
+        "town": true,
+        "instructions": "Walk left to the Darunia Wise Man to learn Reflect and read his custom dialogue."
+      },
+      {
+        "id": "sage-new-kasuto",
+        "name": "New Kasuto Sage (Spell)",
+        "profile": "sage_test",
+        "world": 2,
+        "region": 2,
+        "number": 6,
+        "room": 42,
+        "page": 1,
+        "position": { "x": 320, "y": 176 },
+        "town": true,
+        "instructions": "Walk left to the New Kasuto Wise Man to learn Spell and read his custom dialogue."
+      },
+      {
+        "id": "sage-old-kasuto",
+        "name": "Old Kasuto Sage (Inferno)",
+        "profile": "sage_test",
+        "world": 2,
+        "region": 2,
+        "number": 7,
+        "room": 43,
+        "page": 1,
+        "position": { "x": 320, "y": 176 },
+        "town": true,
+        "instructions": "Walk left to the Old Kasuto Wise Man to learn Inferno and read his custom dialogue."
       }
     ]
   }

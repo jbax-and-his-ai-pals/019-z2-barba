@@ -10,7 +10,10 @@
 
 These values identify the clean source ROM. The current combined output uses
 NES 2.0 Mapper 176. See the [build guide](BUILD.md) for the output layout and
-the other build inputs.
+the other build inputs, [Z2-NES-REFERENCE.md](Z2-NES-REFERENCE.md) for the
+shared vanilla Zelda II bank/table/format reference (used by both `019-z2-barba`
+and `026-z2-gb`), and [SHARED-GOTCHAS.md](SHARED-GOTCHAS.md) for cross-project
+gotchas and verification lessons.
 
 ## Disassembly evaluation
 

@@ -79,7 +79,9 @@ action rechecks eligibility in `src/town.inc`.
   important/indoor dialogue keeps its original timing.
   The native conversation engine handles text, cancellation and movement lock.
   The guarded dialogue hook preserves native selection for other NPCs, except
-  the custom wise-man/healer/magic service lines (native timing retained).
+  per-town wise-man spell lines (`$056B` 0..7 -> `TownWiseManRauru`..`TownWiseManOldKasuto`
+  when `$05 != 0`) and outside/inside healer (`$17`: `TownHealerOut`/`TownHealerIn`)
+  and magic (`$18`: `TownMagicOut`/`TownMagicIn`) service lines (native timing retained).
   Message-box padding rule: the expanded town box (`src/dialog_box.inc`, 18×12
   tiles) fits up to 14 characters per line and 4 lines per box, leaving at least
   a 1-tile blank border on all four sides (1 top, 1 left, >= 1 right, >= 2

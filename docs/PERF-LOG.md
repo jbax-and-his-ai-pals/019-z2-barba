@@ -258,3 +258,19 @@ drawn or hit. With all six on-page (b1255 code): idle `26,373 avg / 27,029 peak`
 697/900 frames above 27,000, 15 sprites/line every frame, and 3 overrun frames (1623, 2007, 2391: every 384 frames,
 `~58,4xx` cycles = one NMI spilling a frame). Pass rule: overrun frames <= 4 (an overrun is a frame with no NMI or
 one NMI > 29,700 cycles). Producer accepts lag in this extreme case (release bar 2026-12-04).
+
+## 2026-12-09: Superdungeon area sweep, boss OAM fast path, and Horsehead flicker (#1405)
+
+Baseline vs post-fix on `#1405` (`superdungeon` 22-scene sweep in `build/sd-area-sweep.txt`, 360f per scene unless noted):
+
+- **Horsehead sprite flicker (360f probe vs vanilla `roms/z2.nes`):** Vanilla P1 had `0/360 (0.0%)` dropped frames (`maxLine=8`, `hhDropLinesAvg=0.00`). Pre-fix `#1405`-base P1 had `127/360 (35.3%)` (`hhDropLinesAvg=3.60`, `maxLine=14`, `visToggles=58`) because `TrailOddPlace2` wrote Barba's 4 trail pieces to `$6550..$655C`, evicting Horsehead's upper sprites. Skipping `TrailOddPlace2` when `$0728 != 0` reduced P1 to `71/360 (19.7%)` (`hhDropLinesAvg=3.00`, `visToggles=55`, `0` drops idle/walking) and Superdungeon FL-5 to `37/360 (10.3%)` (`hhDropLinesAvg=0.77`, `maxLine=12`, `0` drops idle/walking).
+- **Superdungeon area & boss rooms (before -> after on `#1405`):**
+  - `fl1_r1_s1` (W3): `lag=10 -> 0`, `>27k=67 -> 6`, `avg=20322 p95=25136 max=28508`.
+  - `fl2_r0_s1` (W3): `lag=1 -> 0`, `>27k=34 -> 0`, `avg=24572 -> 20807`.
+  - `fl4_r1_s2` (W3): `lag=1 -> 0`, `>27k=6`, `avg=18925`.
+  - `fl5_horse` (FL-5 boss): `lag=1 -> 0`, `>27k=82 -> 21`, `dE=35 -> 0`, `avg=25402 -> 24106`.
+  - `fl10_helmet` (FL-10 boss, `BossFastMode6[1]=$CF`): `lag=10 -> 5`, `hud=1 -> 0`, `avg=27076 -> 26679`, `>27k=206 -> 177`.
+  - `fl21_r1_w5` (W5): `lag=60..112 -> 12`, `avg=26883 -> 25406`, `enemy=13075 -> 7653`, `eshot=1320`.
+  - `fl25_carock` (FL-25 boss, `BossFastMode6[3]=$DD`): `lag=0`, `avg=22393 -> 21733`, `p95=25873 -> 24606`, `>27k=4 -> 1`, `dE=81 -> 21`.
+  - `fl35_tbird` (FL-35 boss): `lag=16 -> 0`, `>27k=91 -> 0`, `avg=24924 -> 22841`, `max=29508 -> 26097`.
+- **Core `perf_volley.lua` (`#1405`):** `RESULT PASS` — idle `300f` `lagFrames=0`, `nmiAvg=14869`, `nmiMax=17258`; volley `900f` `lagFrames=0`, `nmiAvg=18037`, `nmiMax=24665`, `nearBudget(>27000)=0`.

@@ -1,9 +1,9 @@
--- Cross-game cosmetic trophies & Gear Bar test (2.0 subgame set):
--- 2.0 ships only HAT (Waldo -> DECOY). The archived/removed gear
--- (MASK/F13 AXE, HELM/MM2 BLADE, TIE/DK, BELT/MTPO HEAVY) is inactive in
--- ArcadeSpellActiveTbl / GearSpellIdTbl, so their slots stay unavailable even when
--- the legacy trophy bytes ($63B1/$63B3/$63B7/$63BA) are set. Verifies Select -> Gear Bar focus,
--- cursor staying on HAT, A toggle off, no $7B necktie OAM even if bit 4 is set, and BLADE blocked.
+-- Cross-game cosmetic trophies & Gear Bar test:
+-- Ships HAT (Waldo -> DECOY) and MASK (F13 -> AXE). The remaining archived/removed gear
+-- (HELM/MM2 BLADE, TIE/DK, BELT/MTPO HEAVY) stays unavailable even when legacy trophy
+-- bytes ($63B3/$63B7/$63BA) are set. Verifies Select -> Gear Bar focus, Right moving from
+-- HAT -> MASK and wrapping back to HAT (skipping cut slots), equipping MASK ($82), A toggle
+-- off on HAT, no $79/$7B/$7D OAM even on legacy saves, and BLADE blocked.
 dofile(TEST_DIR .. '/newgame.lua')
 local mem = emu.memType.nesMemory
 local ppu = emu.memType.nesPpuMemory
@@ -97,15 +97,26 @@ emu.addEventCallback(function()
         if dt == 8 then
             check(read(0x6699) == 1, string.format('Gear focus starts on HAT (SPELL_GEAR_SEL=%d)', read(0x6699)))
         end
-        if dt >= 10 and dt < 13 then currentInput = {right = true} end -- should skip all cut slots and stay on HAT
+        if dt >= 10 and dt < 13 then currentInput = {right = true} end -- HAT (1) -> MASK (2)
         if dt == 18 then
-            check(read(0x6699) == 1, string.format('Right skips cut MASK/HELM/TIE/BELT and stays on HAT (SPELL_GEAR_SEL=%d)', read(0x6699)))
+            check(read(0x6699) == 2, string.format('Right advances HAT -> MASK (SPELL_GEAR_SEL=%d)', read(0x6699)))
         end
-        if dt >= 20 and dt < 23 then currentInput = {start = true} end -- close menu
-        if dt == 56 then
+        if dt >= 20 and dt < 23 then currentInput = {right = true} end -- skip cut HELM/TIE/BELT, wrap to HAT (1)
+        if dt == 28 then
+            check(read(0x6699) == 1, string.format('Right skips cut HELM/TIE/BELT and wraps to HAT (SPELL_GEAR_SEL=%d)', read(0x6699)))
+        end
+        if dt >= 30 and dt < 33 then currentInput = {right = true} end -- focus MASK (2) again
+        if dt >= 35 and dt < 38 then currentInput = {a = true} end     -- equip MASK
+        if dt == 42 then
+            check((read(0x648F) & 0x83) == 0x82, string.format('A on MASK equips Hockey Mask (BARBA_GEAR=$%02X)', read(0x648F)))
+        end
+        if dt >= 44 and dt < 47 then currentInput = {left = true} end  -- back to HAT (1)
+        if dt >= 49 and dt < 52 then currentInput = {a = true} end     -- equip HAT again for unequip_hat phase
+        if dt >= 54 and dt < 57 then currentInput = {start = true} end -- close menu
+        if dt == 90 then
             local g = read(0x648F)
             check(read(0x0524) == 0, 'menu closed cleanly')
-            check(g == 0x00, string.format('BARBA_GEAR=$%02X defaults to HAT ($00)', g))
+            check(g == 0x81, string.format('BARBA_GEAR=$%02X has HAT equipped ($81)', g))
             check(findGearOam(0x7B) == nil and findGearOam(0x79) == nil and findGearOam(0x7D) == nil,
                 'No cut HELM ($79), TIE ($7B), or BELT ($7D) sprites')
             writeFile('gear-hat-only.png', emu.takeScreenshot())

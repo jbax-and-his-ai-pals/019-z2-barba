@@ -119,7 +119,7 @@ emu.addEventCallback(function()
             error('Timed out entering Barba Arcade R$1C')
         end
     elseif phase == 'walk_booth' then
-        if r(0x3B) == 0 and math.abs(r(0x4D) - 0x68) <= 4 and r(0x29) == 0xB0 then
+        if r(0x3B) == 0 and math.abs(r(0x4D) - 0x80) <= 4 and r(0x29) == 0xB0 then
             w(0x70, 0)
             phase = 'enter'
             enterStart = frame

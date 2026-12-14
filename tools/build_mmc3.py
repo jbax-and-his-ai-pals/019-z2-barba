@@ -20,7 +20,10 @@ DEFAULT_OUT_DIR = ROOT / 'play' / 'compat' / 'nes'
 MMC3_GAMES: tuple[str, ...] = (
     'dk',
     'duck',
+    'f13',
     'feud',
+    'smb',
+    'snake',
     'waldo',
     'wheel',
 )
@@ -44,6 +47,10 @@ def build_game_mmc3(game: str, out_dir: Path = DEFAULT_OUT_DIR) -> Path:
         elif game == 'duck':
             import pack_duck
             pack_duck.build_standalone(out_path, ROOT / 'roms/duck.nes', ROOT / 'roms/z2.nes', mapper='mmc3', build_number=bnum)
+        elif game == 'f13':
+            import f13_build
+            built = f13_build.build(count_build=False, build_number=bnum, write_play=False)
+            out_path.write_bytes(built.read_bytes())
         elif game == 'feud':
             import pack_feud
             pack_feud.build_standalone(
@@ -54,6 +61,12 @@ def build_game_mmc3(game: str, out_dir: Path = DEFAULT_OUT_DIR) -> Path:
                 mapper='mmc3',
                 build_number=bnum,
             )
+        elif game == 'smb':
+            import pack_smb
+            pack_smb.build_standalone(out_path, ROOT / 'roms/smb.nes', ROOT / 'roms/z2.nes', mapper='mmc3', build_number=bnum)
+        elif game == 'snake':
+            import pack_snake
+            pack_snake.build_standalone(out_path, ROOT / 'roms/z2.nes', mapper='mmc3', build_number=bnum)
         elif game == 'waldo':
             import build_waldo
             out_path.write_bytes(build_waldo.patch_waldo(build_number=bnum))
@@ -74,8 +87,9 @@ def build_game_mmc3(game: str, out_dir: Path = DEFAULT_OUT_DIR) -> Path:
         if out_dir.resolve() == DEFAULT_OUT_DIR.resolve()
         else None
     )
+    base_rom_name = 'z2.nes' if game == 'snake' else f'{game}.nes'
     write_bps(
-        ROOT / 'roms' / f'{game}.nes',
+        ROOT / 'roms' / base_rom_name,
         out_path,
         out_bps_path=bps_path,
         metadata=f'{game}-compat | Barba Edition (MMC3)',

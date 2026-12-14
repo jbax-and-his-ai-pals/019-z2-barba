@@ -154,7 +154,7 @@ DarkBarbaVictory:
     eor #$10
     bne @hold
     sta ROAR_REQUEST
-    jmp $9BBA          ; native transition into Zelda's awakening
+    jmp StatDarkBarba7 ; increment STAT_BOSSES and transition into Zelda's awakening
 @fanfare:
     lda $07FB          ; active music
     ora $EB            ; music request before the driver starts it

@@ -389,8 +389,7 @@ end, emu.eventType.endFrame)
         "name": "Friday the 13th: Camp Barba",
         "original": "Friday the 13th (LJN / Atlus)",
         "visibility": "local",
-        "archived": True,
-        "summary": "Archived post-2.0. CAMP BARBA jagged crimson/gold/white logo with 2x roaring Barba on left, build number top-right.",
+        "summary": "CAMP BARBA jagged crimson/gold/white logo with 2x roaring Barba on left, build number top-right.",
         "screens": [
             {
                 "id": "title",
@@ -416,8 +415,7 @@ end, emu.eventType.endFrame)
         "name": "Super Barba Bros.",
         "original": "Super Mario Bros. (Nintendo)",
         "visibility": "local",
-        "archived": True,
-        "summary": "Archived post-2.0. SUPER BARBA BROS. beveled title sign, BARBA HUD, Wyrmling on the demo stage, and top-right build number.",
+        "summary": "SUPER BARBA BROS. beveled title sign, BARBA HUD, Wyrmling on the demo stage, and top-right build number.",
         "screens": [
             {
                 "id": "title",

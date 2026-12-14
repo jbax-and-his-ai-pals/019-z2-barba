@@ -5,20 +5,7 @@
 ; holds steady crisp white at the apex, and fades out slowly, then releases
 ; $DDEC so the key drops and palace music resumes.
 
-VANQ_STATE     = $6742  ; 0=idle, 1=init_ppu, 2=fade_in, 3=hold, 4=fade_out, $FF=release
-VANQ_TIMER     = $6743  ; frame/step counter
-VANQ_FADE      = $6744  ; brightness 0..3
-VANQ_BOSS      = $6745  ; boss index 0..6
-VANQ_BAND_H    = $6746  ; active band height in scanlines (6..34)
-VANQ_SAVED_PAL = $6747  ; 4 bytes ($6747..$674A): saved $3F00..$3F03 (reverse order)
-VANQ_PAL_VALID = $674B  ; non-zero once VANQ_SAVED_PAL is captured
-VANQ_PAL_DIRTY = $674C  ; unused (kept for layout compatibility)
-VANQ_CUR_PAL   = $674D  ; 4 bytes ($674D..$6750): [col3, col2, col1, $0F]
-VANQ_ENTER_Y   = $6751  ; band_y = 17 - (VANQ_BAND_H >> 1) for S+4..E+1 center-out reveal
-VANQ_EXIT_Y    = $6752  ; 40 + IRQ_LINES[1] + IRQ_LINES[2] (exact E+4 scanline; must stay VANQ_ENTER_Y + 1)
-VANQ_ENTER_VLO = $6753  ; (VANQ_ENTER_Y & $38) << 2 (X=0, NT=1)
-VANQ_EXIT_VLO  = $6754  ; ((VANQ_EXIT_Y & $38) << 2) | ($FD >> 3) (must stay VANQ_ENTER_VLO + 1)
-VANQ_WORD      = $6755  ; defeat word index (0..7 random, 8 = EVICTED for P6)
+; VANQ_STATE..VANQ_WORD ($6742..$6755) are defined in src/wram_layout.inc.
 
 .export VANQ_STATE, VANQ_TIMER, VANQ_FADE, VANQ_BAND_H, VANQ_BOSS, VANQ_WORD
 .export VANQ_SAVED_PAL, VANQ_PAL_VALID, VANQ_PAL_DIRTY
@@ -592,7 +579,9 @@ VanqPalCol1: .byte $0F, $10, $20, $30
 .define VQ8_D $E9
 .define VQ8_E $EA
 .define VQ8_F $EB
+.define VQ8_I $EE
 .define VQ8_K $F0
+.define VQ8_L $F1
 .define VQ8_M $F2
 .define VQ8_N $F3
 .define VQ8_O $F4
@@ -600,18 +589,30 @@ VanqPalCol1: .byte $0F, $10, $20, $30
 .define VQ8_S $F8
 .define VQ8_T $F9
 
+.ifdef LINK_MODE
+VanqDarkBarba1:
+    .byte VQ8_D,VQ8_A,VQ8_R,VQ8_K,VQ_SP,VQ8_L,VQ8_I,VQ8_N,VQ8_K,VQ_SP
+    .byte VQ8_D,VQ8_E,VQ8_F,VQ8_E,VQ8_A,VQ8_T,VQ8_E,VQ8_D,VQ_SP,VQ8_T,VQ8_O,VQ8_O,0
+VanqDarkBarba2:
+    .byte VQ8_F,VQ8_O,VQ8_R,VQ_SP,VQ8_S,VQ8_O,VQ8_M,VQ8_E,VQ_SP,VQ8_R,VQ8_E,VQ8_A,VQ8_S,VQ8_O,VQ8_N,0
+.else
 VanqDarkBarba1:
     .byte VQ8_D,VQ8_A,VQ8_R,VQ8_K,VQ_SP,VQ8_B,VQ8_A,VQ8_R,VQ8_B,VQ8_A,VQ_SP
     .byte VQ8_D,VQ8_E,VQ8_F,VQ8_E,VQ8_A,VQ8_T,VQ8_E,VQ8_D,VQ_SP,VQ8_T,VQ8_O,VQ8_O,0
 VanqDarkBarba2:
     .byte VQ8_F,VQ8_O,VQ8_R,VQ_SP,VQ8_S,VQ8_O,VQ8_M,VQ8_E,VQ_SP,VQ8_R,VQ8_E,VQ8_A,VQ8_S,VQ8_O,VQ8_N,0
+.endif
 
 VanqBoss0: .byte VQ_H,VQ_O,VQ_R,VQ_S,VQ_E,VQ_H,VQ_E,VQ_A,VQ_D,0
 VanqBoss1: .byte VQ_H,VQ_E,VQ_L,VQ_M,VQ_E,VQ_T,VQ_H,VQ_E,VQ_A,VQ_D,0
 VanqBoss2: .byte VQ_R,VQ_E,VQ_B,VQ_O,VQ_N,VQ_A,VQ_C,VQ_K,0
 VanqBoss3: .byte VQ_C,VQ_A,VQ_R,VQ_O,VQ_C,VQ_K,0
 VanqBoss4: .byte VQ_G,VQ_O,VQ_O,VQ_M,VQ_A,0
+.ifdef LINK_MODE
+VanqBoss5: .byte VQ_B,VQ_A,VQ_R,VQ_B,VQ_A,0
+.else
 VanqBoss5: .byte VQ_L,VQ_I,VQ_N,VQ_K,0
+.endif
 VanqBoss6: .byte VQ_T,VQ_H,VQ_U,VQ_N,VQ_D,VQ_E,VQ_R,VQ_B,VQ_I,VQ_R,VQ_D,0
 
 VanqWord0: .byte VQ_V,VQ_A,VQ_N,VQ_Q,VQ_U,VQ_I,VQ_S,VQ_H,VQ_E,VQ_D,0
@@ -629,8 +630,13 @@ VanqBossPtrLo:
     .byte <VanqBoss0,<VanqBoss1,<VanqBoss2,<VanqBoss3,<VanqBoss4,<VanqBoss5,<VanqBoss6
 VanqBossPtrHi:
     .byte >VanqBoss0,>VanqBoss1,>VanqBoss2,>VanqBoss3,>VanqBoss4,>VanqBoss5,>VanqBoss6
+.ifdef LINK_MODE
+VanqBossLen:
+    .byte 9, 10, 8, 6, 5, 5, 11
+.else
 VanqBossLen:
     .byte 9, 10, 8, 6, 5, 4, 11
+.endif
 
 VanqWordPtrLo:
     .byte <VanqWord0,<VanqWord1,<VanqWord2,<VanqWord3,<VanqWord4,<VanqWord5,<VanqWord6,<VanqWord7,<VanqWord8
@@ -641,6 +647,13 @@ VanqWordLen:
 
 ; Called from VanquishedGate0 (Bank 0 -> Bank 2). Preserves X, writes $02 = 1 (hold) or 0 (drop).
 VanquishedGate2:
+.ifdef LINK_MODE
+    lda OPT_FLAGS
+    and #$08
+    bne :+
+    jmp @normal
+:
+.endif
     lda $0736
     cmp #$0B
     bne @normal
@@ -655,15 +668,47 @@ VanquishedGate2:
     bne @hold
     lda #$01
     sta VANQ_STATE
+    lda PAL_LAYER_FLAGS
+    ora #$02
+    sta PAL_LAYER_FLAGS
     lda #$00
     sta VANQ_TIMER
+    lda SD_ACTIVE
+    beq @vanilla_boss
+    cmp #$02
+    beq @br_boss
+    ldy SD_BOSS_IDX
+    lda SdBossVanqIdx2,y
+    tay
+    cpy #$05
+.ifdef LINK_MODE
+    beq @set_boss
+.else
+    beq @link_boss
+.endif
+    bne @set_boss
+@br_boss:
+    ldy BR_STAGE
+    dey
+    cpy #$05
+.ifdef LINK_MODE
+    beq @set_boss
+.else
+    beq @link_boss
+.endif
+    bne @set_boss
+@vanilla_boss:
     ldy $056B
     dey
-    cpy #$05                ; Palace 6: $3A = Link ("LINK EVICTED"), $2C/$35 = Rebonack
+    cpy #$05                ; Palace 6: $3A = Link/Barba, $2C/$35 = Rebonack
     bne @set_boss
     lda $0561
     cmp #$3A
     bne @p6_rebonack
+.ifdef LINK_MODE
+    beq @set_boss
+.endif
+@link_boss:
     sty VANQ_BOSS
     lda #$08
     bne @set_word
@@ -683,12 +728,17 @@ VanquishedGate2:
 @release:
     lda #$00
     sta VANQ_STATE
+    lda PAL_LAYER_FLAGS
+    and #$FD
+    sta PAL_LAYER_FLAGS
 @normal:
     lda #$00
 @ret0:
     sta $02
     lda #$00
     jmp $FFCC
+SdBossVanqIdx2:
+    .byte 0, 1, 2, 4, 3, 5, 6
 
 .segment "BANK0"
 VanquishedGate0:
@@ -774,7 +824,9 @@ SoulsVanqIrq7:
     pla
     tay
     lda #$0E
-    jmp $C199
+    bit $00                 ; +3 cyc to match former jmp $C199 timing
+    sta $2001
+    jmp $C11A
 
 ; Fixed-bank Vanquished Enter/Exit IRQ handler (zero PRG bank swaps, HBlank-aligned).
 ; Stage 1 (IRQ_STAGE=1, Enter) / Stage 2 (IRQ_STAGE=2, Exit).
@@ -863,7 +915,9 @@ VanquishedIrq7:
     tay
     lda VanqMaskTbl7,x
     ldx $64D6
-    jmp $C199
+    bit $00                 ; +3 cyc to match former jmp $C199 timing
+    sta $2001
+    jmp $C11A
 VanqMaskTbl7:
     .byte $0E, $BE          ; Enter: $0E (BG on, sprites off -> banner covers all sprites); Exit: $BE (dimmed room + sprites)
 

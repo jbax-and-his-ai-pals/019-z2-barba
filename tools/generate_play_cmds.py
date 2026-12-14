@@ -12,7 +12,11 @@ ROOT = Path(__file__).resolve().parent.parent
 SUBGAMES: tuple[tuple[str, str, bool, str | None], ...] = (
     ('dk', 'Donkey Kong', True, None),
     ('duck', 'Duck Hunt', True, None),
+    ('f13', 'Friday the 13th', True, 'create_f13_pack.py'),
     ('feud', 'Family Feud', True, 'create_feud_pack.py'),
+    ('smb', 'Super Mario Bros', True, None),
+    ('sml', 'Super Mario Land', True, None),
+    ('snake', 'Barba Snake', True, None),
     ('waldo', 'Wheres Barba', True, 'create_waldo_pack.py'),
     ('wheel', 'Wheel of Fortune', True, None),
 )
@@ -44,7 +48,11 @@ Z2_TEST_CMDS: tuple[tuple[str, str | None], ...] = (
     ('zelda 2 - overworld & terrain.cmd', 'overworld'),
     ('zelda 2 - palaces.cmd', 'palaces'),
     ('zelda 2 - progression & gear.cmd', 'gear'),
+    ('zelda 2 - boss rush.cmd', 'bossrush'),
+    ('zelda 2 - spell sages.cmd', 'sages'),
+    ('zelda 2 - burn clouds.cmd', 'clouds'),
     ('zelda 2 - saria quicksand.cmd', 'saria'),
+    ('zelda 2 - superdungeon.cmd', 'superdungeon'),
     ('zelda 2 - towns & npcs.cmd', 'town_npcs'),
     ('zelda 2 - towns and world.cmd', 'world'),
     ('zelda 2 - tricky movement.cmd', 'movement'),
@@ -120,6 +128,13 @@ def expected_cmds(root: Path = ROOT) -> dict[Path, str]:
         r'..\..\..\tools\launch.ps1',
         '-NoRebuild -Compat -TestPack -CheckpointSet core',
     )
+
+    flavor_cmd_dir = play / 'flavors' / 'cmd'
+    for flavor_id, flavor_title in (('mmc3x', 'MMC3x'), ('mmcx', 'MMCX')):
+        out[flavor_cmd_dir / f'Play Barba {flavor_title}.cmd'] = _py_cmd(
+            r'..\..\..\tools\build_flavors.py',
+            f'--launch {flavor_id}',
+        )
 
     return out
 

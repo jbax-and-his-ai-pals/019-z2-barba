@@ -23,41 +23,6 @@
       "why": "Rebased DMA OAM shadow; composed by Barba"
     },
     {
-      "start": "6680",
-      "end": "66F7",
-      "why": "Arcade spells and pause menu state"
-    },
-    {
-      "start": "66FD",
-      "end": "66FF",
-      "why": "DECOY target and menu attribute cursor"
-    },
-    {
-      "start": "6700",
-      "end": "6759",
-      "why": "Smoke histogram, spell attributes, cave light and vanquished/IRQ state"
-    },
-    {
-      "start": "6760",
-      "end": "6781",
-      "why": "Player card snapshot and view"
-    },
-    {
-      "start": "6800",
-      "end": "683F",
-      "why": "Frozen RA telemetry"
-    },
-    {
-      "start": "73E0",
-      "end": "73E8",
-      "why": "Arcade staged NPC enemy list"
-    },
-    {
-      "start": "66F8",
-      "end": "66FC",
-      "why": "BARREL2 fall/stage and burst coordinates; src/arcade_spells.inc:23-26 (doc gap)"
-    },
-    {
       "start": "6600",
       "end": "6611",
       "why": "18-byte DLG_ROW0 row buffer; src/dialog_box.inc:4,13"
@@ -76,6 +41,106 @@
       "start": "6640",
       "end": "665D",
       "why": "Six rows of five saved dialogue attributes; src/dialog_box.inc:9,15"
+    },
+    {
+      "start": "6680",
+      "end": "66F7",
+      "why": "Arcade spells and pause menu state"
+    },
+    {
+      "start": "66F8",
+      "end": "66FC",
+      "why": "BARREL2 fall/stage and burst coordinates; src/arcade_spells.inc:23-26"
+    },
+    {
+      "start": "66FD",
+      "end": "66FF",
+      "why": "DECOY target and menu attribute cursor"
+    },
+    {
+      "start": "6700",
+      "end": "6759",
+      "why": "Smoke histogram, spell attributes, cave light and vanquished/IRQ state"
+    },
+    {
+      "start": "675A",
+      "end": "675A",
+      "why": "Atomic active 16KB PRG bank shadow updated by SwapPRG ($FFCC) for lag-NMI restore"
+    },
+    {
+      "start": "675B",
+      "end": "675F",
+      "why": "Boss Rush saved Hyrule item bytes 0..4"
+    },
+    {
+      "start": "6760",
+      "end": "6781",
+      "why": "Player card snapshot and view"
+    },
+    {
+      "start": "6782",
+      "end": "678F",
+      "why": "Boss Rush stage, room flags, gate, timer and scratch state"
+    },
+    {
+      "start": "6800",
+      "end": "683F",
+      "why": "Frozen RA telemetry"
+    },
+    {
+      "start": "6840",
+      "end": "689F",
+      "why": "Versioned post-2.0 Save Block (magic, checksum, options, palettes, trophies, run stats, Boss Rush)"
+    },
+    {
+      "start": "68A0",
+      "end": "68DF",
+      "why": "Unified 8-slot ambient/FX particle pool (8 parallel 8-byte arrays)"
+    },
+    {
+      "start": "68E0",
+      "end": "690F",
+      "why": "Unified table-driven scanline split queue (MAX_IRQ_SPLITS = 5)"
+    },
+    {
+      "start": "6910",
+      "end": "693F",
+      "why": "Centralized layered Palette Arbiter (base snapshot, dirty mask, layer flags)"
+    },
+    {
+      "start": "6940",
+      "end": "6947",
+      "why": "Unified modal/overlay dirty-row tracker for clean nametable/attribute restore"
+    },
+    {
+      "start": "6948",
+      "end": "694F",
+      "why": "Phase 1 gameplay particle state (airborne, turn, wade, cloud poof, ambient timer)"
+    },
+    {
+      "start": "6950",
+      "end": "6951",
+      "why": "Side-view HUD speedrun timer display state (drawn flag and last rendered second)"
+    },
+    {
+      "start": "6952",
+      "end": "6956",
+      "why": "Boss Rush saved Hyrule item bytes 5..7 and scratch"
+    },
+    {
+      "start": "6957",
+      "end": "695D",
+      "why": "Secret Bar drunk timer, wave phase, and APU period-low shadow bytes"
+    },
+    {
+      "start": "6790",
+      "end": "67FF",
+      "why": "Superdungeon active/floor/room flags, saved entry state, enemy/arena/bargain tracking, and 64-byte column map"
+    },
+    {
+      "start": "73E0",
+      "end": "73E8",
+      "why": "Arcade staged NPC enemy list"
     }
   ],
   "shared": [

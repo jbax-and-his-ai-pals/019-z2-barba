@@ -19,6 +19,7 @@ import build_dashboard  # noqa: E402
 import capture_subgame_previews  # noqa: E402
 import fe_catalog  # noqa: E402
 import feud_puzzles_dashboard  # noqa: E402
+import particles_dashboard  # noqa: E402
 import title_dashboard  # noqa: E402
 import wheel_puzzles_dashboard  # noqa: E402
 import z2_strings_dashboard  # noqa: E402
@@ -87,6 +88,10 @@ class TestDashboardBuilder(unittest.TestCase):
             'id="view-feudpuzzles"',
             'id="view-wheelpuzzles"',
             'id="view-arcademarquee"',
+            'id="view-particles"',
+            'id="view-wind"',
+            'id="view-falsewalls"',
+            'id="view-snaketiles"',
             'id="view-duck"',
             'id="view-z2strings"',
             "waldo_tagger.js",
@@ -94,6 +99,10 @@ class TestDashboardBuilder(unittest.TestCase):
             "feud_puzzles_ui.js",
             "wheel_puzzles_ui.js",
             "arcade_marquee_ui.js",
+            "particles_ui.js",
+            "wind_ui.js",
+            "false_walls_ui.js",
+            "snake_tiles_ui.js",
             "duck_tiles_ui.js",
             "z2_strings_ui.js",
             "local_state.js",
@@ -104,6 +113,10 @@ class TestDashboardBuilder(unittest.TestCase):
             "local_feud_puzzles_data.js",
             "local_wheel_puzzles_data.js",
             "local_arcade_marquee_data.js",
+            "local_particles_data.js",
+            "local_wind_data.js",
+            "local_false_walls_data.js",
+            "local_snake_tiles_data.js",
             'id="cli-cmd"',
             'id="seed-input"',
             'id="flagstring"',
@@ -123,6 +136,10 @@ class TestDashboardBuilder(unittest.TestCase):
             'id="view-feudpuzzles"',
             'id="view-wheelpuzzles"',
             'id="view-arcademarquee"',
+            'id="view-particles"',
+            'id="view-wind"',
+            'id="view-falsewalls"',
+            'id="view-snaketiles"',
             'id="view-duck"',
             'id="view-z2strings"',
             "waldo_tagger.js",
@@ -130,6 +147,10 @@ class TestDashboardBuilder(unittest.TestCase):
             "feud_puzzles_ui.js",
             "wheel_puzzles_ui.js",
             "arcade_marquee_ui.js",
+            "particles_ui.js",
+            "wind_ui.js",
+            "false_walls_ui.js",
+            "snake_tiles_ui.js",
             "duck_tiles_ui.js",
             "z2_strings_ui.js",
             "local_state.js",
@@ -140,6 +161,10 @@ class TestDashboardBuilder(unittest.TestCase):
             "local_feud_puzzles_data.js",
             "local_wheel_puzzles_data.js",
             "local_arcade_marquee_data.js",
+            "local_particles_data.js",
+            "local_wind_data.js",
+            "local_false_walls_data.js",
+            "local_snake_tiles_data.js",
             'id="cli-cmd"',
             'id="seed-input"',
             'id="flagstring"',
@@ -332,6 +357,11 @@ class TestDashboardBuilder(unittest.TestCase):
                 "arcademarquee",
                 "arcaderugs",
                 "owtiles",
+                "particles",
+                "wind",
+                "lavafx",
+                "falsewalls",
+                "snaketiles",
                 "sub-unfgame",
                 "barrel",
                 "doublefire",
@@ -633,6 +663,7 @@ class TestTitleBuildResolution(unittest.TestCase):
         self.assertIn("d8dfacbfec34cdc871d73c901811551fe1706923", pending_html)
         self.assertNotIn("What&apos;s in This Dashboard", pending_html)
         self.assertNotIn("releases/download/v2.0.0/", pending_html)
+        self.assertNotIn("Download Combined .bps", pending_html)
 
         published_manifest = dict(sample_manifest, published=True)
         live_html = build_dashboard.render_flavor(template, "public", release_manifest=published_manifest)
@@ -640,6 +671,9 @@ class TestTitleBuildResolution(unittest.TestCase):
         self.assertIn("https://github.com/jbax-and-his-ai-pals/019-z2-barba/releases/download/v2.0.0/barba-b825.bps", live_html)
         self.assertIn("https://github.com/jbax-and-his-ai-pals/019-z2-barba/releases/download/v2.0.0/dk-b27.bps", live_html)
         self.assertIn("https://github.com/jbax-and-his-ai-pals/019-z2-barba/releases/download/v2.0.0/dk-compat-b27.bps", live_html)
+        self.assertIn("Download Combined .bps (barba-b825.bps) &darr;", live_html)
+        self.assertIn("Download .bps (dk-b27.bps) &darr;", live_html)
+        self.assertIn("Download Compat .bps (dk-compat-b27.bps) &darr;", live_html)
         self.assertLess(live_html.index("release-combined-card"), live_html.index("release-game-row"))
         self.assertLess(live_html.index("release-game-row"), live_html.index("release-zips-grid"))
         self.assertNotIn("Pending Upload", live_html)
@@ -719,9 +753,9 @@ class TestArcadeMarqueeDashboard(unittest.TestCase):
         summary = payload["summary"]
         self.assertEqual(summary["ticker_count"], 16)
         self.assertEqual(summary["entry_point_count"], 16)
-        self.assertEqual(summary["booth_count"], 12)
-        self.assertEqual(summary["clear_count"], 10)
-        self.assertEqual(summary["total_count"], 38)
+        self.assertEqual(summary["booth_count"], 13)
+        self.assertEqual(summary["clear_count"], 11)
+        self.assertEqual(summary["total_count"], 40)
         self.assertEqual(summary["invalid_count"], 0)
 
 

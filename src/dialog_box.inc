@@ -491,9 +491,11 @@ DlgSaveAttr:
     sta DLG_ATTR,x
     rts
 
+.ifndef LINK_MODE
 SignGo8:
     lda #>(SignDispatch8 - 1)
     pha
     lda #<(SignDispatch8 - 1)
     pha
     jmp Bank3To8
+.endif

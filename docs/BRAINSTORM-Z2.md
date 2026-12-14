@@ -15,7 +15,7 @@
 - **Spell Mastery / Evolved Hyrule Spells:** Unlocks **automatically on NG+** (not at Magic Level 8) — tasteful, subtle upgrade, nothing overpowered.
 - **Elemental crystal pedestal ceremony:** 6 distinct geometric/runic conduit shapes (one per palace) built from rearranged center-stripe BG tiles, lighting trail segments behind the crystal with rising elemental chime and color pulse.
 - **Sleeping Zelda wake-up & 100% True Ending:** Full comedic re-staging of Zelda's wake-up reaction to Barba, plus a separate **100% True Ending** epilogue.
-- **Options / Preferences menu:** Accessible from **both File Select and Pause**; defaults preserve vanilla difficulty (`Palace Continues OFF`, `Timer OFF`, `Quick-Swap ON`, `Sampled Roar ON`).
+- **Options / Preferences menu:** Accessible from **both File Select and Pause**; defaults (`Palace Continues ON`, `Timer OFF`, `Quick-Swap ON`, `Sampled Roar ON`).
 - **Boss phase shifts (including Lava Link & Dark Barba):** Tasteful & readable at 50% HP — brief flash/roar + 1 signature wrinkle per boss (tighter cadence, extra shot, Lava Link sword-beam/thrust, Dark Barba throne aura).
 - **Cracked secret walls, burn secrets & Dragon Shrines reward pool:** Strictly major world/progression discoveries — e.g., hidden Sage with **Teleport**, hidden Arcade subgame, the sealed Superdungeon entrance (discoverable early, unsealed once conditions are met), or similar high-value finds. **No** filler pickups (no 1-UPs/refills/P-Bags), **no** key/seal/clue macguffins, **no** cosmetics.
 - **Hyrule Map & Teleport fast-travel:** Learned from a hidden sage (behind an overworld secret or cracked wall). Dual-use: on the **Overworld**, open the Pause Hyrule Map and select a visited town to warp; in **side-view** (towns/caves/palaces), casting `TELEPORT` warps out to the overworld or opens the town warp picker.
@@ -35,22 +35,22 @@
 
 ### Phase 1 — Quick Wins & Crisp Feel *(Lowest Complexity)*
 Small, self-contained hooks with fast visual/audio payoff and minimal architectural risk:
-- **Low-MP cast fizzle** — smoke puff + dry dragon cough when trying to cast without enough MP
-- **Impact sparks & selective hitstop** — sparks on all stone/shield hits; subtle 2–3 frame micro-hitstop on charged shots and boss hits only
-- **Heavy landing / stomp dust** — dust puffs + subtle thump on high drops / downstabs
-- **Palace bridge falling dust** — spawn small falling OAM dust/crumb sprites (piggybacking on `$041A` step-on bridge slots) that drift downward below disintegrating bridge tiles
-- **Ground & air dust/wind particles** — subtle OAM dust puffs on ground movement/turns and drifting wind/dust motes in the air
-- **Fireball cloud poof** — fireballs hitting clouds cause them to poof with particles and disappear over a few frames
-- **Steam & sizzle on water** — steam puffs when fireballs hit water/swamps; Barba steams while wading
-- **Lava bubbles & rising sparks** — sprite bubbles/embers over Palace 6 and Great Palace lava pits
-- **False-wall & fake-floor shimmer** — subtle visual tell/ripple on fake walls and hidden drop pits
-- **Locked door unlock flourish** — brief glowing keyhole dissolve / latch burst on unlock
-- **Treasure-pedestal aura** — shimmer/glow on palace key-item pedestals before pickup
-- **Secret-room chime** — faint audio cue on entering a room with a secret wall or shrine
-- **Boss meter phase notch** — tiny divider pip on the boss HP bar *(prepares for Phase 6 boss phases)*
-- **Palace-entrance continues (toggleable)** — Game Over inside a palace restarts at that palace's entrance (default `OFF`)
-- **Gooma screen-edge ball-and-chain fix** — fix vanilla `LB5AE` (`prg4.asm`) aborting Gooma's entire throw whenever `$C9 != 0` or the extended arm/ball X overflows `0..255` (e.g. far-right corner); clip individual OAM tiles instead (and check Horsehead's `$C9` club guard)
-- **Foul water OAM priority fix** — Barba sinks into/behind the foul water instead of rendering over it
+- [x] **Low-MP cast fizzle** — smoke puff + dry dragon cough when trying to cast without enough MP
+- *(Parked)* **Impact sparks & selective hitstop** — sparks on all stone/shield hits; subtle 2–3 frame micro-hitstop on charged shots and boss hits only
+- [x] **Heavy landing / stomp dust** — dust puffs + subtle thump on high drops / downstabs
+- [x] **Palace bridge falling dust** — spawn small falling OAM dust/crumb sprites (piggybacking on `$041A` step-on bridge slots) that drift downward below disintegrating bridge tiles
+- [x] **Ground & air dust/wind particles** — subtle OAM dust puffs on ground movement/turns and drifting wind/dust motes in the air
+- [x] **Fireball cloud poof** — fireballs hitting clouds cause them to poof with particles and disappear over a few frames
+- [x] **Steam & sizzle on water** — steam puffs when fireballs hit water/swamps (Barba wading steam parked for later)
+- [x] **Lava bubbles & rising sparks** — sprite bubbles/embers over Palace 6 and Great Palace lava pits
+- [x] **False-wall & fake-floor shimmer** — subtle visual tell/ripple on fake walls and hidden drop pits
+- *(Parked)* **Locked door unlock flourish** — brief glowing keyhole dissolve / latch burst on unlock
+- [x] **Treasure-pedestal aura** — shimmer/glow on palace key-item pedestals before pickup
+- *(Parked)* **Secret-room chime** — faint audio cue on entering a room with a secret wall or shrine
+- [x] **Boss meter dual split** — single continuous boss HP bar with a 2 px center gap at 50% HP *(exhausting the right half triggers Phase 2)*
+- [x] **Palace-entrance continues (toggleable)** — Game Over inside a palace restarts at that palace's entrance (default `ON`)
+- [x] **Gooma screen-edge ball-and-chain fix** — fix vanilla `LB5AE` (`prg4.asm`) aborting Gooma's entire throw whenever `$C9 != 0` or the extended arm/ball X overflows `0..255` (e.g. far-right corner); clip individual OAM tiles instead (and check Horsehead's `$C9` club guard)
+- [x] **Foul water OAM priority fix** — Barba sinks into/behind the foul water instead of rendering over it
 
 ### Phase 2 — Atmosphere & Environmental Juice *(Low–Medium Complexity)*
 CHR-bankswitching, palette, and sprite ambient layers building on our existing MMC3 IRQ/scenery engine:
@@ -85,12 +85,12 @@ Signature Zelda II moments turned into memorable Barba Edition showpieces:
 UI upgrades and player-facing systems that tie into the Phase 0 SRAM block:
 - **Expressive HUD portrait** — tiny reactive Barba face on the status bar (snarls, low-HP sweat, wears gear)
 - **HUD spell icon** — small icon for the currently queued spell
-- **In-game Options / Preferences menu** — accessible from both File Select and Pause; vanilla-faithful defaults (`Palace Continues OFF`, `Timer OFF`, `Quick-Swap ON`, `Sampled Roar ON`)
-- **Manual Barba palette picker** — pick unlocked Barba palettes directly alongside seeded shuffle
+- *(5A)* **In-game Options / Preferences menu** — accessible from Pause (`B` in Spells; File Select entry in 5B); defaults (`Palace Continues ON`, `Timer OFF`, `Quick-Swap ON`, `Sampled Roar ON`)
+- [x] **Manual Barba palette picker** — pick unlocked Barba palettes directly alongside seeded shuffle
 - **Upgraded File Select** — crystal progress, hearts/magic, equipped cosmetics, and clear badges per slot
 - **Upgraded Level-Up screen** — next-level stat preview showing actual Attack/Magic/Life gains
 - **Upgraded Game Over / Continue screen** — progress recap alongside Continue, Palace Restart, and Save
-- **Built-in speedrun timer & splits + mid-run stats peek** — unobtrusive timer, per-palace splits, and pause-menu stat peek
+- *(5A/5C)* **Built-in speedrun timer & splits + mid-run stats peek** — per-palace splits, pause-menu stat/split peek (`SPEEDRUN_FRAMES`, `PALACE_SPLITS`, `STAT_DEATHS/BURNS/BOSSES`), and live `SPEED TIMER` HUD overlay (`$2037–$203E`, `OPT_FLAGS & $02`) done
 - **End-credits run stats** — villagers toasted, forests burned, bosses felled, deaths, clear time, and splits
 
 ### Phase 6 — Boss Overhaul *(High Complexity — `[Playtest]`)*
@@ -131,6 +131,8 @@ Major post-game modes, meta-progression hubs, and new dungeon/boss content:
 - **Elevator & shaft parallax** *(maybe)* — passing stone masonry, speed cues, and subtle rumble on palace lifts and long drops
 - **Key item visual effects** *(maybe)* — Boots sea ripples, Cross Moa reveal pulse, Glove block-break sparks
 - **Built-in remix / randomizer seed** *(yes, separate project later)* — lightweight item, enemy, or palette shuffle toggle on File Select
+- **Game Boy Mode (DMG aesthetic toggle)** *(maybe / post-2.0)* — toggleable mode shifting *Barba Edition*'s palettes (4-shade DMG olive-green), graphics/aesthetics, and music/SFX arrangements to match the separate Game Boy *Zelda II* project without needing to re-inject it (see [GAMEBOY-MODE-AND-GB2NES.md](GAMEBOY-MODE-AND-GB2NES.md))
+- **`gb2nes` static translation pipeline (*Super Mario Land* target)** *(maybe / separate track)* — build-time LR35902 → 6502 static translator + 2bpp CHR converter + native OAM/scroll/MMC3-IRQ/2A03 shims, targeting *Super Mario Land* (64 KB MBC1) as the first DMG subgame benchmark (see [GAMEBOY-MODE-AND-GB2NES.md](GAMEBOY-MODE-AND-GB2NES.md))
 
 ---
 

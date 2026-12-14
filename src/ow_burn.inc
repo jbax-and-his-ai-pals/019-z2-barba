@@ -7,10 +7,13 @@
 ; 2. Live PPU attribute update (BANK4_OW + BANK4_OW2):
 ;    - OwAttrUpdate4: computes 32x32 attr byte for ($79,$7A) and appends to $0301.
 
-.segment "BANK0_OW"
+.segment "BANK12"
 
-BarbaBurnTile0:
-    sty $01             ; save original Y
+BarbaBurnTile12:
+    inc STAT_BURNS
+    bne :+
+    inc STAT_BURNS+1
+:   sty $01             ; save original Y
     lda ($0E),y
     tax
     and #$0F
@@ -69,7 +72,7 @@ BarbaBurnTile0:
     asl
     ora $0C
     sta ($0E),y
-    jmp BurnAttrHop0
+    jmp OwAttrUpdate4
 
 @can_merge_y:
     lda ($0E),y
@@ -92,10 +95,8 @@ BarbaBurnTile0:
     rts
 
 @del_hop:
-    lda #>(OwDeleteByte5 - 1)
-    ldx #<(OwDeleteByte5 - 1)
-    ldy #$05
-    bne @hop_with_end
+    jsr @prep_row4a
+    jmp OwDeleteByte5
 
 @no_merge:
     ldx #$00
@@ -109,27 +110,18 @@ BarbaBurnTile0:
     bne @split_hop
     lda #$04
     sta ($0E),y
-    jmp BurnAttrHop0
+    jmp OwAttrUpdate4
 
 @split_hop:
-    lda #>(OwSplitEntry2 - 1)
-    ldx #<(OwSplitEntry2 - 1)
-    ldy #$02
-@hop_with_end:
-    pha
-    txa
-    pha
-    tya
-    pha
+    jsr @prep_row4a
+    jmp OwSplitEntry2
+@prep_row4a:
     lda $6094
     sta $08
     lda $6095
     sta $09
-    jsr BurnFindRow4aEnd0
-    pla
-    jmp $FFCC
+    jmp BurnFindRow4aEnd0
 
-.segment "BANK0_TAIL"
 BurnFindRow4aEnd0:
     ldy #$00
     sty $0A
@@ -149,7 +141,6 @@ BurnFindRow4aEnd0:
 @f4a_done:
     rts
 
-.segment "BANK2_OW3"
 OwSplitEntry2:
     tya
     clc
@@ -176,7 +167,6 @@ OwSplitEntry2:
     sta $0B             ; $0B = dst_hi
     jmp OwSplitShift2
 
-.segment "BANK2_OW"
 ; Split RLE run: shift right by $05, update row pointers, write [left][$04][right],
 ; then hop to Bank 4 OwAttrUpdate4.
 OwSplitShift2:
@@ -236,7 +226,6 @@ OwSplitShift2:
 @write_runs:
     jmp OwSplitWrite2
 
-.segment "BANK2_OW2"
 OwSplitWrite2:
     ldy $01
     lda $03
@@ -251,12 +240,7 @@ OwSplitWrite2:
     iny
     jsr @pack_orig
 @to_attr:
-    lda #>(OwAttrUpdate4 - 1)
-    pha
-    lda #<(OwAttrUpdate4 - 1)
-    pha
-    lda #$04
-    jmp $FFCC
+    jmp OwAttrUpdate4
 @pack_orig:
     sec
     sbc #$01
@@ -268,7 +252,6 @@ OwSplitWrite2:
     sta ($0E),y
     rts
 
-.segment "BANK5_OW"
 ; Entry: Y = row-$4A end index, $08/$09 = row-$4A base (from BurnFindRow4aEnd0).
 OwDeleteByte5:
     tya
@@ -329,14 +312,8 @@ OwDeleteByte5:
     inc $09
     jmp @del_loop
 @done_del:
-    lda #>(OwAttrUpdate4 - 1)
-    pha
-    lda #<(OwAttrUpdate4 - 1)
-    pha
-    lda #$04
-    jmp $FFCC
+    jmp OwAttrUpdate4
 
-.segment "BANK4_OW2"
 OwPalCodes4:
     .byte $02,$01,$02,$01,$03,$00,$00,$00
     .byte $01,$01,$01,$01,$03,$03,$01,$01
@@ -374,7 +351,6 @@ OwAttrSetup4:
     sta $030D
     rts
 
-.segment "BANK4_OW"
 OwAttrUpdate4:
     jsr OwAttrSetup4
     lda #$01

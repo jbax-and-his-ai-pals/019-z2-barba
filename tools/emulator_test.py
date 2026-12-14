@@ -13,6 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools'))
 SCENARIO_TIMEOUTS = {
     'subgame_rewards_e2e': 180,
+    'boss_rush': 120,
 }
 
 
@@ -28,22 +29,31 @@ def coverage_enabled(scenario: Path) -> bool:
 
 
 
-def run(scenario: Path, rom: Path, timeout: int | None = None) -> int:
+def run(scenario: Path, rom: Path, timeout: int | None = None, mesen_exe: Path | None = None) -> int:
     if timeout is None:
         timeout = SCENARIO_TIMEOUTS.get(scenario.stem, 30)
-    source_emulator = ROOT / '.tools/mesen/Mesen.exe'
+    env_mesen = os.environ.get('MESEN_EXE')
+    default_mesen = ROOT / '.tools/mesen/Mesen.exe'
+    source_emulator = mesen_exe or (Path(env_mesen) if env_mesen else default_mesen)
     if not source_emulator.exists():
-        raise SystemExit('Portable Mesen is missing. See docs/BUILD.md.')
+        raise SystemExit(f'Portable Mesen is missing at {source_emulator}. See docs/BUILD.md.')
     output = ROOT / 'build'
     output.mkdir(exist_ok=True)
     # .tools may be a read-only shared junction in an isolated worktree.
     # Mesen writes settings and ancillary files beside its executable.
-    emulator_dir = output / 'mesen'
+    is_custom = source_emulator.resolve() != default_mesen.resolve()
+    emulator_dir = output / ('mesen-custom' if is_custom else 'mesen')
     emulator_dir.mkdir(exist_ok=True)
     for source in source_emulator.parent.iterdir():
-        if source.is_file() and source.name != 'settings.json':
-            dest = emulator_dir / source.name
-            if not dest.exists() or dest.stat().st_size != source.stat().st_size:
+        if source.name == 'settings.json':
+            continue
+        dest = emulator_dir / source.name
+        if source.is_dir():
+            shutil.copytree(source, dest, dirs_exist_ok=True)
+        elif source.is_file():
+            if (not dest.exists()
+                    or dest.stat().st_size != source.stat().st_size
+                    or int(dest.stat().st_mtime) != int(source.stat().st_mtime)):
                 shutil.copy2(source, dest)
     emulator = emulator_dir / 'Mesen.exe'
     settings = emulator_dir / 'settings.json'
@@ -121,5 +131,6 @@ if __name__ == '__main__':
     parser.add_argument('scenario', type=Path)
     parser.add_argument('--rom', type=Path, default=ROOT / 'build/barba.nes')
     parser.add_argument('--timeout', type=int, default=None)
+    parser.add_argument('--mesen', type=Path, default=None, help='Path to custom Mesen.exe')
     args = parser.parse_args()
-    raise SystemExit(run(args.scenario, args.rom, timeout=args.timeout))
+    raise SystemExit(run(args.scenario, args.rom, timeout=args.timeout, mesen_exe=args.mesen))

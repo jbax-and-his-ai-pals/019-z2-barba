@@ -1,9 +1,19 @@
 ; Original Barba Edition routines. CPU addresses refer to the guarded source ROM.
 .setcpu "6502"
+.ifndef LINK_MODE
 .export BarbaOverworld, BarbaOverworldA, BarbaDisplay, BarbaUpdate, BarbaInferno, ThunderHit
 .export OwTerrainPal0
 .export LavaSurface, LavaLinkPlayerUpdate
-.export EnemyFireGateway, ShieldFireGateway, ShieldReboundGateway, LagNmiInBank6, LagNmiBankFp6, DmcPadRetry0, NmiEnable0
+.endif
+.include "macros.inc"
+.include "wram_layout.inc"
+.include "chr_banks.inc"
+.ifdef LINK_MODE
+.export LinkUpdate0, LinkPlayerUpdate, LinkGemEnd, DmcPadRetry0, NmiEnable0
+.else
+.export EnemyFireGateway, ShieldFireGateway, ShieldReboundGateway, LagNmiInBank6, DmcPadRetry0, NmiEnable0
+.endif
+.export LagNmiInBank6
 
 ROAR_TIMER = $05F0 ; cleared by the original $0500..$05FF reset loop; no original references
 .ifdef SAMPLED_ROAR
@@ -18,7 +28,9 @@ OW_FIRE_DIR = $6472 ; overworld flame facing direction ($0562)
 INFERNO_AIM = $6473 ; nonzero during Inferno wave emission (dir | volley flags)
 LAIR_CONTROL_LOCK = 2 ; $0728 during the entrance, then 1 until the boss key
 LAIR_SHAKE_X = $64FA   ; signed display scroll offset during the Lava Link entrance roar
+SCROLL_RECENTER = $6475 ; nonzero while $0728 locked or awaiting screen-X return to $70..$71
 
+.ifndef LINK_MODE
 .segment "BANK0_SPELL2"
 
 ; Replaces the overworld renderer's LDX #$0E / LDY #$00 pair.
@@ -29,6 +41,7 @@ BarbaOverworld:
     lda #<(BarbaOverworld2 - 1)
     pha
     jmp Bank2Hop0
+.endif
 
 .segment "BANK0"
 NmiEnable0:
@@ -41,6 +54,7 @@ NmiEnable0:
     bne NmiEnable0
     rts
 
+.ifndef LINK_MODE
 .segment "BANK2_SMOKE"
 BarbaOverworld2:
     lda $0562
@@ -137,19 +151,15 @@ BurnFireFx0:
     ora #$40            ; Barba fireball/roar SFX
     sta $ED
     rts
-BurnAbort0:
-    lda #$00
-    sta $0301
-    lda #$FF
-    sta $0302
-    rts
-BurnAttrHop0:
-    lda #>(OwAttrUpdate4 - 1)
+.segment "BANK0_TAIL"
+BarbaBurnTile0:
+    lda #>(BarbaBurnTile12 - 1)
     pha
-    lda #<(OwAttrUpdate4 - 1)
+    lda #<(BarbaBurnTile12 - 1)
     pha
-    lda #$04
+    lda #$0C
     jmp $FFCC
+.segment "BANK0"
 BurnAfterE024_0:
     lda $75             ; facing map Y (set by $84BF overworld2)
     sta $01
@@ -188,7 +198,81 @@ BarbaOverworldB_OW:
     jsr $DFD2           ; vanilla check (reveals Hidden Kasuto if Region 2, $3E, $33)
     jmp BurnAfterE024_0
 
+.segment "BANK0_OW"
+.else
+.segment "BANK0_OW"
+.endif
+.export ContinueSaveMacro0
+ContinueSaveMacro0:
+.include "continue-save-macro.inc"
+
 .segment "BANK0"
+.ifdef LINK_MODE
+LinkPlayerUpdate:
+.ifdef SOULS_BOSS_METER
+    lda VANQ_STATE
+    bne @lock
+.endif
+    jmp $903A
+@lock:
+    lda #$00
+    sta $14
+    rts
+
+DmcPadRetry0:
+    lda $F5
+    sta $00
+    jsr $D367
+    lda $F5
+    cmp $00
+    bne DmcPadRetry0
+    rts
+
+LinkUpdate0:
+    jsr $9847           ; vanilla Check_for_Fire_Spell + full-HP sword beam
+Phase1FxHop0:
+    lda $12
+    and #$01
+    bne @fx_skip
+    lda #>(Phase1FxTick10 - 1)
+    pha
+    lda #<(Phase1FxTick10 - 1)
+    pha
+    lda #$0A
+    jmp $FFCC
+@fx_skip:
+    rts
+
+LinkGemEnd:
+    txa
+    pha
+    lda #>(@after_split - 1)
+    pha
+    lda #<(@after_split - 1)
+    pha
+    lda #>(RecordPalaceSplit12 - 1)
+    pha
+    lda #<(RecordPalaceSplit12 - 1)
+    pha
+    lda #$0C
+    jmp $FFCC
+@after_split:
+    pla
+    tax
+    ldy #$00
+    jmp $9B4C
+
+PalaceContinueCheck0:
+    lda #>(PalaceContinueCheck12 - 1)
+    pha
+    lda #<(PalaceContinueCheck12 - 1)
+    pha
+    lda #$0C
+    jmp $FFCC
+PalaceContinueDone0:
+    rts
+
+.else
 BarbaInferno:
 .ifdef SAMPLED_ROAR
     lda ROAR_REQUEST
@@ -222,7 +306,13 @@ LavaLinkPlayerUpdate:
 
 ; Other bosses also use nonzero values in the native scroll lock.
 LavaLinkRoom:
-    lda $056B
+    lda SD_ACTIVE
+    cmp #$02
+    bne :+
+    lda BR_STAGE
+    cmp #$06
+    rts
+:   lda $056B
     cmp #6
     bne @done
     lda $0561
@@ -270,6 +360,7 @@ ThunderHit:
 BarbaUpdate:
     jsr BarbaProjectiles
     jsr BarbaShouts
+    jsr Phase1FxHop0
     lda LAVA_CONTACT
     beq @roar
     dec LAVA_CONTACT
@@ -286,6 +377,29 @@ BarbaUpdate:
 .ifdef SAMPLED_ROAR
     lda #$00
     sta ROAR_TIMER
+    rts
+
+Phase1FxHop0:
+    lda $12
+    and #$01
+    bne @fx_skip
+    lda #>(Phase1FxTick10 - 1)
+    pha
+    lda #<(Phase1FxTick10 - 1)
+    pha
+    lda #$0A
+    jmp $FFCC
+@fx_skip:
+    rts
+
+PalaceContinueCheck0:
+    lda #>(PalaceContinueCheck12 - 1)
+    pha
+    lda #<(PalaceContinueCheck12 - 1)
+    pha
+    lda #$0C
+    jmp $FFCC
+PalaceContinueDone0:
     rts
 
 ; Fixed-bank player injury hook preserves the native recoil argument.
@@ -323,25 +437,39 @@ RoarPitch:
 .include "extra_fire.inc"
 .include "shield_rebound.inc"
 .include "tall_player.inc"
+.endif
 .include "stomp.inc"
+.ifndef LINK_MODE
 .include "blocks.inc"
 .include "shouts.inc"
+.endif
 .include "town.inc"
+.ifndef LINK_MODE
 .include "sign.inc"
 .include "ow_burn.inc"
+.endif
+.include "gooma_fix.inc"
 .include "town_smoke.inc"
+.ifndef LINK_MODE
 .include "title_lava.inc"
+.endif
 .include "ow_foliage.inc"
+.ifndef LINK_MODE
 .include "scales.inc"
+.endif
 .include "splat.inc"
 .include "farcall.inc"
 .include "room_guard.inc"
+.ifndef LINK_MODE
 .include "ra_telemetry.inc"
+.endif
 .include "scanline_irq.inc"
 .include "cave_light.inc"
+.ifndef LINK_MODE
 .include "death_display.inc"
 .include "ending_fire.inc"
 .include "palace_roar.inc"
+.endif
 .include "boss_meter.inc"
 .ifdef SOULS_BOSS_METER
 .include "souls_boss_bar.inc"
@@ -377,6 +505,7 @@ PauseGate2:
 @blocked:
     jmp $FFC5
 
+.ifndef LINK_MODE
 .segment "LAVA"
 ; Side-view encounters ($0707=0) and palaces ($0707>=3) use this surface path.
 ; Town groups ($0707=1,2) retain the original death state. Below-collision lets
@@ -422,6 +551,12 @@ ShieldFireGatewaySlow:
     jsr $FFC5
     jsr BarbaShieldFire
     jmp $FFC9
+.else
+.segment "LAVA"
+SwapToBank6:
+    lda #$06
+    jmp $FFCC
+.endif
 
 .segment "LAG_RET"
 LagNmiReturn:
@@ -430,6 +565,7 @@ LagNmiReturn:
     sta $8000
     rts
 
+.ifndef LINK_MODE
 .segment "TERRAIN"
 ; All four corner tiles are collected before swapping. The area's native
 ; predicate only changes A/Y, allowing one bank round-trip for the whole head.
@@ -453,12 +589,12 @@ ShieldFireGateway:
     jsr ShieldFireGatewaySlow
 @native:
     jmp $E5BA
+.endif
 
 .segment "PALACE_SHAKE"
 ; Lag-frame NMI: run audio in bank 6, then restore the interrupted PRG bank
-; (banks 0-6 by $8506 fingerprint, otherwise the area bank in $0769)
-; and the interrupted MMC3 bank-select register ($64D5 -> $8000).
-; Exact restore lets a FarCall0 target hop to any bank (RoomTile3 runs in bank 3).
+; (saved on stack from CUR_PRG_BANK) and the interrupted MMC3 bank-select
+; register ($64D5 -> $8000).
 LagNmiInBank6:
 .ifdef SOULS_BOSS_METER
     jsr LagSoulsBg6
@@ -466,16 +602,9 @@ LagNmiInBank6:
     jsr SplatSoundDriver6
 .endif
     pla
-    ldx #$06
-@fp:
-    cmp LagNmiBankFp6,x
-    beq @bank
-    dex
-    bpl @fp
-    ldx $0769
-@bank:
+    tax                 ; interrupted CUR_PRG_BANK
     pla
-    tay
+    tay                 ; interrupted $64D5
     lda #>($C070-1)
     pha
     lda #<($C070-1)
@@ -489,16 +618,248 @@ LagNmiInBank6:
     txa
     jmp $FFCC
 
-.segment "BANK6"
-; $8506 of PRG banks 0-6 (build.py checks these against the ROM).
-LagNmiBankFp6:
-    .byte $F0,$7D,$60,$2E,$91,$2F,$00
+.export SaveQuitTrampoline7, SaveQuitScreen12
+.ifdef LINK_MODE
+.segment "BANK7_EXT"
+.else
+.segment "BANK7_LIVES"
+.endif
+SaveQuitTrampoline7:
+    lda #$0C
+    jsr $FFCC
+    jsr SaveQuitScreen12
+    jmp $FFC5
+StatBoss7:
+    lda #$0D
+    jsr $FFCC
+    jmp SdBossDrop13
 
+.segment "BANK12"
+SaveQuitScreen12:
+    jsr $D15C
+    jsr $D385
+    .word SaveFlash12
+    .word $CF21
+    .word $CF05
+SaveFlashMacro12:
+    .byte $23, $D3, $01, $00, $FF
+SaveFlash12:
+    lda $07B0
+    beq @flash_done
+    dec $07B0
+    pha
+    ldx #$04
+@copy:
+    lda SaveFlashMacro12,x
+    sta $0302,x
+    dex
+    bpl @copy
+    pla
+    and #$04
+    beq @ret
+    lda #$FF
+    sta $0305
+@ret:
+    rts
+@flash_done:
+    inc $0738
+    rts
+
+.export StatDeath7, StatBoss7, StatDarkBarba7, MaskPrep7, MaskDone7
+.segment "BANK7_EXT"
+; Input: A = IRQ_MASK[X] (even; $02 = restore $FE), X = current IRQ_STAGE.
+; Arms MMC3 for stage X+1 BEFORE dot 260 (~dot 216-228) so multi-stage
+; emphasis splits have zero 1-scanline drift, then jumps to $C199 ($C197 in
+; vanilla boss-meter builds) for HBlank-aligned STA $2001.
+MaskPrep7:
+    pha                 ; (3)
+    inx                 ; (2)
+    cpx $64D7           ; (4) IRQ_COUNT
+    bcs @no_next        ; (2 nt / 3 tk)
+    lda $64D8,x         ; (4) IRQ_LINES[X+1]
+    sta $C000           ; (4) latch
+    sta $C001           ; (4) reload (completes ~dot 216, safely < 260)
+    sta $E001           ; (4) enable (~dot 228)
+    dex                 ; (2) restore X (0..2 -> N=0)
+    bpl @fin            ; (3) always taken
+@no_next:
+    dex                 ; (2)
+    lda #$07            ; (2) 16-cycle delay matching @has_next
+:   lsr                 ; (2*3)
+    bne :-              ; (3*2+2)
+@fin:
+    pla                 ; (4)
+    cmp #$02            ; (2) $02 sentinel -> restore $FE ($1E)
+    bne @emit           ; (3 / 2)
+    lda $FE             ; (3)
+@emit:
+.ifdef SOULS_BOSS_METER
+    jmp $C199           ; STA $2001 in HBlank (dot ~275-305)
+.else
+    jmp $C197
+.endif
+
+MaskDone7:
+    inc $64D6           ; IRQ_STAGE++ (next stage already armed by MaskPrep7)
+.ifdef SOULS_BOSS_METER
+    jmp $C1AB
+.else
+    jmp $C1AD
+.endif
+StatDeath7:
+    inc STAT_DEATHS
+    bne :+
+    inc STAT_DEATHS+1
+:   dec $0700
+    rts
+StatDarkBarba7:
+    inc STAT_BOSSES
+    bne :+
+    inc STAT_BOSSES+1
+:   lda SD_ACTIVE
+    lsr
+    beq :+
+    lda #$0E
+    jsr $FFCC
+    jmp BrVictory14
+:   jmp $9BBA
+
+.export SideViewPalHook7, UnblankBarbaPal7, FileSelectPalHook7
+SideViewPalHook7:
+    inc $073D
+    lda #$00
+    .byte $2C
+UnblankBarbaPal7:
+    lda #$01
+    .byte $2C
+FileSelectPalHook7:
+    lda #$02
+    pha
+    lda #$0C
+    jsr $FFCC
+    jmp PalDispatch12
+
+.ifndef LINK_MODE
 .include "dark_barba.inc"
 .include "geldarm.inc"
+.else
+.ifdef SOULS_BOSS_METER
+.segment "BANK5"
+.export DarkBarbaPreTriforce5
+DarkBarbaPreTriforce5:
+    lda #>(DarkBarbaPreTriforce2 - 1)
+    pha
+    lda #<(DarkBarbaPreTriforce2 - 1)
+    pha
+    lda #$02
+    jmp $FFCC
+
+.segment "BANK2_SMOKE"
+DarkBarbaPreTriforce2:
+    lda OPT_FLAGS
+    and #$08
+    beq @native
+    lda VANQ_STATE
+    bmi @release
+    bne @hold
+    lda $0512
+    cmp #$02
+    bne @native
+    lda #$01
+    sta VANQ_STATE
+    lda #$00
+    sta VANQ_TIMER
+    lda #$07
+    sta VANQ_BOSS
+@hold:
+    lda #$05
+    jmp $FFCC
+@release:
+    lda #$00
+    sta VANQ_STATE
+    lda #>($9B74 - 1)
+    pha
+    lda #<($9B74 - 1)
+    pha
+    lda #$05
+    jmp $FFCC
+@native:
+    lda #>($9B98 - 1)
+    pha
+    lda #<($9B98 - 1)
+    pha
+    lda #$05
+    jmp $FFCC
+.endif
+.endif
+.include "options_menu.inc"
+.include "secret_bar.inc"
+
+.segment "BANK0"
+.export SpellMenuDrawHop0, SpellMenuInputHop0
+SpellMenuDrawHop0:
+    lda SPELL_MENU_ACTIVE
+    cmp #$04
+    beq @opt_draw
+    ldx #$04
+    jmp CallBank2Spell0
+@opt_draw:
+    lda #>(OptDraw9 - 1)
+    pha
+    lda #<(OptDraw9 - 1)
+    pha
+    lda #OPT_CARD_BANK
+    jmp $FFCC
+
+SpellMenuInputHop0:
+    lda SPELL_MENU_ACTIVE
+    cmp #$04
+    beq @opt_in
+    cmp #$02
+    bne @normal
+    lda SPELL_GEAR_SEL
+    bne @normal
+    lda $0744
+    eor #$FF
+    and $F7
+    and #$40                ; B edge in 2-col Spells menu -> open Options
+    beq @normal
+    lda #>(OptOpen9 - 1)
+    pha
+    lda #<(OptOpen9 - 1)
+    pha
+    bne @opt_bank
+@opt_in:
+    lda #>(@done - 1)
+    pha
+    lda #<(@done - 1)
+    pha
+    lda #>(OptInput9 - 1)
+    pha
+    lda #<(OptInput9 - 1)
+    pha
+@opt_bank:
+    lda #OPT_CARD_BANK
+    jmp $FFCC
+@normal:
+    ldx #$05
+    jsr CallBank2Spell0
+@done:
+    lda $F7
+    sta $0744
+    rts
+
 .ifdef WALDO_PORTAL
 .include "waldo_portal.inc"
 .include "player_card.inc"
 .endif
 
+.ifndef LINK_MODE
 .include "encounter_trail.inc"
+.endif
+.include "particles.inc"
+.include "palette_arbiter.inc"
+.include "modal_restore.inc"
+.include "save_ext.inc"
+.include "superdungeon.inc"
+.include "boss_rush.inc"

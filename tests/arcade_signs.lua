@@ -24,24 +24,20 @@ local function finish()
     emu.stop(errors == 0 and 0 or 1)
 end
 
--- Booth sign_col = ((xlo + 8) & 0xF0) / 8 - 4 (signed: a booth near a page's left
--- edge starts its sign in the previous page). Booth x_lo values come from
--- tools/portal_pool.py CANDIDATE_DOORS (Rauru $1C, 4 pages, 5 booths).
+-- Booth sign_col = ((xlo + 8) & 0xF0) / 8 - 4. Booth x_lo values come from
+-- tools/portal_pool.py CANDIDATE_DOORS (Rauru $1C West Wing, 4 pages, 1 booth per page at $80).
 local boothDoors = {
-    {page = 0, xlo = 0x58, name = 'P0 Waldo',
+    {page = 0, xlo = 0x78, name = 'P0 Waldo',
      m = {0x28, 0x29, 0x29, 0x28, 0x2A, 0x2B},
      rug = {0x28, 0x29, 0x2A, 0x2B, 0x2A, 0x2B, 0x2A, 0x2B, 0x2A, 0x2B, 0x2C, 0x2D}},
-    {page = 1, xlo = 0x08, name = 'P1 Feud',
+    {page = 1, xlo = 0x78, name = 'P1 Snake',
+     m = {0x3E, 0x3E, 0x3E, 0x3E, 0x3F, 0x42},
+     rug = {0x38, 0x39, 0x3A, 0x3B, 0x3C, 0x3D, 0x3E, 0x3F, 0x3A, 0x3B, 0x42, 0x43}},
+    {page = 2, xlo = 0x78, name = 'P2 Feud',
      m = {0x51, 0x52, 0x53, 0x55, 0x5F, 0x60},
      rug = {0x38, 0x39, 0x3A, 0x3B, 0x3C, 0x3D, 0x3E, 0x3F, 0x3A, 0x3B, 0x42, 0x43}},
-    {page = 1, xlo = 0xB8, name = 'P1 DK',
+    {page = 3, xlo = 0x78, name = 'P3 DK',
      m = {0x6F, 0x6F, 0x6F, 0x6F, 0x70, 0x71},
-     rug = {0x44, 0x45, 0x46, 0x4C, 0x46, 0x4C, 0x46, 0x4C, 0x46, 0x4C, 0x4D, 0x4E}},
-    {page = 2, xlo = 0x68, name = 'P2 Duck',
-     m = {0xCA, 0xCA, 0xCA, 0xCA, 0xCB, 0xCB},
-     rug = {0x28, 0x29, 0x2A, 0x2B, 0x2A, 0x2B, 0x2A, 0x2B, 0x2A, 0x2B, 0x2C, 0x2D}},
-    {page = 3, xlo = 0x18, name = 'P3 Wheel',
-     m = {0xCA, 0xCA, 0xCA, 0xCA, 0xCB, 0xCB},
      rug = {0x44, 0x45, 0x46, 0x4C, 0x46, 0x4C, 0x46, 0x4C, 0x46, 0x4C, 0x4D, 0x4E}},
 }
 local booths = {}
@@ -153,14 +149,14 @@ emu.addEventCallback(function()
             finish()
         end
     elseif phase == 'settle_p0' then
-        if frame - phaseStart >= 5 then
+        if frame - phaseStart >= 20 then
             checkVisibleColumns('right')
             phase = 'walk_right'
             phaseStart = frame
         end
     elseif phase == 'walk_right' then
         checkVisibleColumns('right')
-        if read(0x3B) >= 3 and read(0x4D) >= 0x60 then
+        if read(0x3B) >= 3 and read(0x4D) >= 0xA8 then
             check(walkRightBadCols == 0,
                 string.format('All visible sign/rug columns present while walking right (bad=%d%s)',
                     walkRightBadCols, firstBadDetail and (', first=' .. firstBadDetail) or ''))

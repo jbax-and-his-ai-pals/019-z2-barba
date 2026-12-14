@@ -231,11 +231,14 @@ DrawEncounterTrailSprites2:
     lda #$F8
     sta $6500,x
 @place_trail:
+    lda $0728                 ; keep boss sprites ($6550+) fixed ahead of Barba's trail
+    bne @even_trail
     lda $12                   ; on odd frames, place directly at $6550-$655C
     lsr
     bcs @odd_frame
     ; Keep all visible geometry in OAM on both phases. The late slots let
     ; room sprites win crowded scanlines on even frames.
+@even_trail:
     jmp DrawTrailFast2
 @odd_frame:
     jmp TrailOddPlace2
@@ -246,7 +249,7 @@ TRAIL_FREE = $06              ; visible pieces / free-slot cursor
 TRAIL_POS = $07               ; next slot index in TRAIL_SLOTS
 
 DrawTrailFast2:
-    lda CLOUD_OAM_START
+    lda OAM_CURSOR
     cmp #$FC
     bne @slow
     lda $0C
@@ -309,7 +312,7 @@ DrawTrailPlace2:
     bpl @count
     ldy TRAIL_FREE
     beq @done
-    ldx CLOUD_OAM_START
+    ldx OAM_CURSOR
     cpx #TRAIL_FLOOR
     bcc @done
 @scan:
@@ -371,7 +374,7 @@ TrailPieceTiles2:
 ; (ahead of enemies in $6560-$65EF, behind Barba/fireballs in $6500-$654F),
 ; displacing only actually occupied slots to free slots from CLOUD_OAM_START down.
 TrailOddPlace2:
-    ldx CLOUD_OAM_START
+    ldx OAM_CURSOR
     stx TRAIL_FREE
     ldx #$50
     ldy #$00

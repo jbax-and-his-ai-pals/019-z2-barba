@@ -59,10 +59,13 @@ SPELL_BOX_XOFF      = $28  ; 40 px from left edge of screen (aligns key items at
 SPELL_ATTR_COLS     = 7
 SPELL_ATTR_ROWS     = 6
 
-.export ArcadeSideViewInit0, ArcadeSpellHook0
+.export ArcadeSideViewInit0
 .export SpellMenuInit0, LevelUpInit0, SpellMenuAttrSave0, SpellMenuDraw0
 .export SpellMenuInput0, SpellMenuRestore0, SpellMenuDone0
+.ifndef LINK_MODE
+.export ArcadeSpellHook0, StarPalRet1
 .export ArcadeDoubleXp0, ArcadeLuckyDrop0, ArcadeHeavyDmg0
+.endif
 
 .segment "BANK0"
 
@@ -74,6 +77,7 @@ ArcadeSideViewInit0:
     tya
     rts
 
+.ifndef LINK_MODE
 ArcadeHeavyDmg0:
     tya
     pha
@@ -93,12 +97,18 @@ ArcadeHeavyDmg0:
 Bank2Hop0:
     lda #$02
     jmp $FFCC
+.else
+Bank2Hop0:
+    lda #$02
+    jmp $FFCC
+.endif
 
 SpellMenuDone0:
     lda #$00
     sta SPELL_MENU_ACTIVE
     jmp $A338
 
+.ifndef LINK_MODE
 ArcadeAfterTick0:
     lda ARCADE_ACTIVE_LO
     and #$29                ; DECOY ($01) | BARREL ($08) | LOCK ($20)
@@ -141,6 +151,7 @@ ArcadeSpellHook0:
     ldx #$01                ; every frame: enemy face target, then ticks (gated in ArcadeTick2)
     jsr CallBank2Spell0
     jmp ArcadeAfterTick0               ; decoy/pop draw (if active) + vanilla active ticks + RTS
+.endif
 
 .segment "BANK0_SPELL2"
 
@@ -149,10 +160,13 @@ SpellMenuDraw0:
     bne @ours
     jmp $A2FE
 @ours:
-    ldx #$04
-    jmp CallBank2Spell0
+    jmp SpellMenuDrawHop0
 
+.ifdef LINK_MODE
+.segment "BANK0_SPELL"
+.else
 .segment "BANK0_SPELL3"
+.endif
 
 SpellMenuAttrSave0:
     lda SPELL_MENU_ACTIVE
@@ -166,6 +180,7 @@ SpellMenuAttrSave0:
 
 .segment "BANK0_SPELL"
 
+.ifndef LINK_MODE
 ArcadeDoubleXp0:
     ldx #$08
     .byte $2C               ; BIT abs (skip next 2 bytes)
@@ -176,6 +191,7 @@ ArcadeLuckyDrop0:
     tax
     lda $01
     rts
+.endif
 
 SpellMenuInit0:
     ldx #$02
@@ -196,11 +212,7 @@ SpellMenuInput0:
     bne @not_save
     jmp $A1A5
 @not_save:
-    ldx #$05
-    jsr CallBank2Spell0
-    lda $F7
-    sta $0744
-    rts
+    jmp SpellMenuInputHop0
 
 SpellMenuRestore0:
     dec $0525
@@ -299,28 +311,48 @@ CallBank2Spell0:
     jmp $FFCC
 
 Bank2SpellLo:
+.ifdef LINK_MODE
+    .byte <(LinkDummySpell2 - 1)
+    .byte <(LinkDummySpell2 - 1)
+.else
     .byte <(ArcadeCast2 - 1)
     .byte <(ArcadeTick2 - 1)
+.endif
     .byte <(SpellMenuInit2 - 1)
     .byte <(SpellMenuAttrSave2 - 1)
     .byte <(SpellMenuDraw2 - 1)
     .byte <(SpellMenuInput2 - 1)
     .byte <(SpellMenuRestore2 - 1)
     .byte <(ArcadeSideViewInit2 - 1)
+.ifdef LINK_MODE
+    .byte <(LinkDummySpell2 - 1)
+    .byte <(LinkDummySpell2 - 1)
+.else
     .byte <(ArcadeDoubleXp2 - 1)
     .byte <(ArcadeLuckyDrop2 - 1)
+.endif
     .byte <(LevelUpInit2 - 1)
 Bank2SpellHi:
+.ifdef LINK_MODE
+    .byte >(LinkDummySpell2 - 1)
+    .byte >(LinkDummySpell2 - 1)
+.else
     .byte >(ArcadeCast2 - 1)
     .byte >(ArcadeTick2 - 1)
+.endif
     .byte >(SpellMenuInit2 - 1)
     .byte >(SpellMenuAttrSave2 - 1)
     .byte >(SpellMenuDraw2 - 1)
     .byte >(SpellMenuInput2 - 1)
     .byte >(SpellMenuRestore2 - 1)
     .byte >(ArcadeSideViewInit2 - 1)
+.ifdef LINK_MODE
+    .byte >(LinkDummySpell2 - 1)
+    .byte >(LinkDummySpell2 - 1)
+.else
     .byte >(ArcadeDoubleXp2 - 1)
     .byte >(ArcadeLuckyDrop2 - 1)
+.endif
     .byte >(LevelUpInit2 - 1)
 
 .segment "BANK1_SOULS"
@@ -351,6 +383,10 @@ LevelUpInit2:
     jmp $FFC5
 
 .segment "BANK1"
+.ifdef LINK_MODE
+LinkDummySpell2:
+    jmp $FFC5
+.else
 AxeSpinAttr:
     .byte $01, $41, $C1, $81 ; 0 -> 90 -> 180 -> 270 deg clockwise spin, palette 1
 
@@ -437,11 +473,24 @@ DrawBarrel1:
     tax
     lda $04
     jmp DrawScreenSprite2
+.endif
 
 .segment "BANK1_TAIL"
 ArcadeSideViewInit2:
+.ifdef LINK_MODE
+    lda #$00
+    sta SPELL_MENU_ACTIVE
+    lda #>(ApplyBarbaPalRoom12 - 1)
+    pha
+    lda #<(ApplyBarbaPalRoom12 - 1)
+    pha
+    lda #$0C
+    jmp $FFCC
+.else
     jmp ArcadeSideViewInitFull2
+.endif
 
+.ifndef LINK_MODE
 ; Towns ($0707 = 1, 2) never drop items. Vanilla towns had no kills; Barba's burns,
 ; STAR and spells do, and a town P-bag's tile $72 is the combo "4" glyph in R3 bank 182.
 ; Returns to ArcadeLuckyDrop2 outside towns; in towns it leaves $01 = 0 (!= 6, so $E89F
@@ -477,11 +526,12 @@ ArcadeSideViewInitFull2:
 .ifdef WALDO_PORTAL
     sta DOWNSTAB_HAT_WANT
 .endif
-    lda #$16
-    sta $69D2
-    lda #$27
-    sta $69D8
-    jmp $FFC5
+    lda #>(ApplyBarbaPalRoom12 - 1)
+    pha
+    lda #<(ApplyBarbaPalRoom12 - 1)
+    pha
+    lda #$0C
+    jmp $FFCC
 
 .segment "BANK1_PAD2"
 ArcadeDoubleXp2:
@@ -540,6 +590,7 @@ LuckyDropTbl:
 
 ArcadeLuckyDrop2:
     jsr TownNoDrop1         ; no item drops in towns (returns only outside towns)
+    jsr SerpentFangHeal1    ; Barba Snake reward: heal +4 HP per non-town kill
     lda ARCADE_LUCKY_CNT
     beq @norm
     dec ARCADE_LUCKY_CNT
@@ -600,9 +651,9 @@ ArcadeHeavyDmgBank2:
     jmp $FFC5
 
 .segment "BANK1"
-; Active Arcade spells (1 = active, 0 = archived post-2.0: f13/AXE, smb/STAR, mm2/BLADE, zelda/CLOCK, mtpo/HEAVY)
+; Active Arcade spells (1 = active, 0 = archived post-2.0: mm2/BLADE, zelda/CLOCK, mtpo/HEAVY)
 ArcadeSpellActiveTbl:
-    .byte 1, 0, 1, 1, 0, 1, 0, 1, 0, 0
+    .byte 1, 1, 1, 1, 1, 1, 0, 1, 0, 0
 
 ArcadeActiveCheck1:
     stx $0F
@@ -620,11 +671,42 @@ ArcadeActiveCheck1:
     cmp #$00
     rts
 
+; Serpent Fang (Barba Snake reward $63BB): restore +4 HP on non-town enemy kill. Preserves Y.
+SerpentFangHeal1:
+    lda $63BB
+    beq @done
+    lda $0784
+    asl
+    asl
+    asl
+    asl
+    asl
+    sec
+    sbc #$01
+    sta $0F
+    lda $0774
+    clc
+    adc #$04
+    bcs @cap
+    cmp $0F
+    bcc @store
+@cap:
+    lda $0F
+@store:
+    sta $0774
+@done:
+    rts
+.endif ; !LINK_MODE
+
 .segment "BANK1_SPELLS"
 
 ; Check if spell Y (0..17) is owned. Returns A != 0 (Z=0) if owned, A = 0 (Z=1) if not.
 ; Preserves X and Y.
 CheckSpellOwned2:
+.ifdef LINK_MODE
+    lda $077B,y
+    rts
+.else
     cpy #$08
     bcs @arcade
     lda $077B,y
@@ -661,7 +743,9 @@ CheckSpellOwned2:
 @owned:
     lda #$01
     rts
+.endif
 
+.ifndef LINK_MODE
 ; Y = $0749 (8..17). Check ownership + magic cost, activate spell if affordable.
 ArcadeCast2:
     cpy #$0D                ; pressing Select on active LOCK cycles its target
@@ -726,7 +810,12 @@ ArcadeCast2:
     bcs @afford
     cmp #$FF
     beq :+
-    jmp @done
+    lda #>(LowMpFizzle10 - 1)
+    pha
+    lda #<(LowMpFizzle10 - 1)
+    pha
+    lda #$0A
+    jmp $FFCC
 :
     lda #$00
 @afford:
@@ -935,15 +1024,13 @@ ArcadeSpellTick2:           ; spell ticks (perf_arcade_spells counts entries her
     dec ARCADE_STAR_TMR
     bne @star_active
 @star_expire:
-    ; STAR expired: restore Barba's normal red/orange palette and clear active bit
-    lda #$16
-    sta $69D2
-    lda #$27
-    sta $69D8
-    lda ARCADE_ACTIVE_LO
-    and #$EF
-    sta ARCADE_ACTIVE_LO
-    jmp @star_done
+    ; STAR expired: restore Barba's selected palette and clear active bit
+    lda #>(ApplyBarbaPalStar12 - 1)
+    pha
+    lda #<(ApplyBarbaPalStar12 - 1)
+    pha
+    lda #$0C
+    jmp $FFCC
 @star_active:
     lda #$02
     sta $050C               ; contact invincibility
@@ -1011,6 +1098,7 @@ ArcadeSpellTick2:           ; spell ticks (perf_arcade_spells counts entries her
     dex
     bpl @star_loop
 @star_done:
+StarPalRet1:
     lda ARCADE_ACTIVE_LO
     and #$40                ; BLADE active?
     beq @no_blade_pal
@@ -1520,12 +1608,17 @@ StarLinePal2:
     .byte $16,$21,$2A,$14
 StarBodyPal2:
     .byte $27,$37,$28,$24
+.endif ; !LINK_MODE
 
 .segment "BANK1"
-; Ensure $0749 points to an owned spell (0..17) on menu open.
+; Ensure $0749 points to an owned spell on menu open.
 SpellMenuInit2:
     ldy $0749
+.ifdef LINK_MODE
+    cpy #$08
+.else
     cpy #$12
+.endif
     bcs @scan
     jsr CheckSpellOwned2
     bne @ok
@@ -1535,7 +1628,11 @@ SpellMenuInit2:
     jsr CheckSpellOwned2
     bne @set
     iny
+.ifdef LINK_MODE
+    cpy #$08
+.else
     cpy #$12
+.endif
     bcc @loop
     ldy #$00
 @set:
@@ -1579,6 +1676,7 @@ BoxOrigin2:
     sta $06                 ; start col (0..31)
     rts
 
+.ifndef LINK_MODE
 ; Save 6x7 room attribute bytes covering the 13-metatile x 10-metatile box into SPELL_ATTR_BUF.
 .segment "BANK1_SOULS"
 ; C=1 in Barba's Arcade once ArcadeTownChr8 has read at least one live
@@ -1590,9 +1688,10 @@ ArcadeAttrStarted2:
     beq ArcadeRoomNo2
     rts                     ; C=1
 
-; C=1 in Barba's Arcade (Rauru room $1C).
+; C=1 in Barba's Arcade (Rauru rooms $1C / $1D).
 ArcadeRoom2:
     lda $0561
+    and #$FE
     cmp #$1C
     bne ArcadeRoomNo2
     lda $056B
@@ -1668,9 +1767,11 @@ ArcadeAttrPartial2:
     lsr                     ; C=1 while rows remain
 @done:
     rts
+.endif
 .segment "BANK1_SPELLS"
 
 SpellMenuAttrSave2:
+.ifndef LINK_MODE
     ; Opening in Barba's Arcade: ArcadeTownChr8 is reading the live rows from
     ; the PPU on the quiet opening NMIs, so keep them.
     lda $0524
@@ -1679,6 +1780,7 @@ SpellMenuAttrSave2:
     jsr ArcadeAttrStarted2
     bcc @compute
     jmp $FFC5
+.endif
 @compute:
     ldx #(SPELL_ATTR_ROWS * SPELL_ATTR_COLS - 1)
     lda #$00
@@ -1769,8 +1871,12 @@ SpellMenuAttrSave2:
     asl
     asl
     asl
+.ifndef LINK_MODE
+    jsr SdMenuAttrBits2
+.else
     lda ($0E),y
     and #$C0
+.endif
     bcs @bot_row
     asl
     rol
@@ -2031,6 +2137,10 @@ BuildMenuTileRow2:
     lda #$CC
     sta SPELL_ROW_BUF0,x
     inx
+.ifdef LINK_MODE
+    jsr LinkMenuRightCol2
+    jmp @right_end
+.else
     ; Right column spell index = row + 8 (8..17)
     lda $03
     clc
@@ -2060,6 +2170,7 @@ BuildMenuTileRow2:
     jsr GetSpellCostDisp2
     jsr FormatCost3
     jmp @right_end
+.endif
 @right_blank:
     lda #$F4
     ldy #11
@@ -2141,6 +2252,7 @@ BuildMenuTileRow2:
     lda #$CC
     sta SPELL_ROW_BUF0,x
     lda $03
+.ifndef LINK_MODE
     cmp #$0E
     bne @chk_15
     jmp DrawGearRow14_1
@@ -2149,6 +2261,7 @@ BuildMenuTileRow2:
     bne @chk_17
     jmp DrawGearRow15_1
 @chk_17:
+.endif
     cmp #$11
     bne @tray_done
     lda #$96                ; Barba head
@@ -2199,6 +2312,68 @@ CopyHyruleName7:
     bne @loop
     rts
 
+.ifdef LINK_MODE
+; Fill right column (11 bytes starting at SPELL_ROW_BUF0+14) for $03 = 0..9:
+;   row 1 -> " ATK LV. # " ($0777)
+;   row 3 -> " MAG LV. # " ($0778)
+;   row 5 -> " LIF LV. # " ($0779)
+;   row 8 -> " B-OPTIONS "
+LinkMenuRightCol2:
+    lda $03
+    cmp #$08
+    beq @b_opt
+    cmp #$01
+    beq @atk
+    cmp #$03
+    beq @mag
+    cmp #$05
+    beq @lif
+    lda #$F4
+    ldy #11
+@blk:
+    sta SPELL_ROW_BUF0,x
+    inx
+    dey
+    bne @blk
+    rts
+@atk:
+    ldy #$00
+    lda $0777
+    jmp @stat
+@mag:
+    ldy #11
+    lda $0778
+    jmp @stat
+@lif:
+    ldy #22
+    lda $0779
+@stat:
+    and #$0F
+    ora #$D0
+    pha
+    jsr @copy11
+    pla
+    sta SPELL_ROW_BUF0+23
+    rts
+@b_opt:
+    ldy #33
+@copy11:
+    lda #11
+    sta $04
+@cp:
+    lda LinkRightRows2,y
+    sta SPELL_ROW_BUF0,x
+    inx
+    iny
+    dec $04
+    bne @cp
+    rts
+LinkRightRows2:
+    .byte $F4,$DA,$ED,$E4,$F4,$E5,$EF,$CF,$F4,$D0,$F4 ;  ATK LV. 0 
+    .byte $F4,$E6,$DA,$E0,$F4,$E5,$EF,$CF,$F4,$D0,$F4 ;  MAG LV. 0 
+    .byte $F4,$E5,$E2,$DF,$F4,$E5,$EF,$CF,$F4,$D0,$F4 ;  LIF LV. 0 
+    .byte $F4,$DB,$F6,$E8,$E9,$ED,$E2,$E8,$E7,$EC,$F4 ;  B-OPTIONS 
+.else
 ; Copy 6-char Arcade spell name (Y = 0..9) into SPELL_ROW_BUF0,x..x+5. Advances X by 6.
 CopyArcadeName6:
     tya
@@ -2218,6 +2393,7 @@ CopyArcadeName6:
     dec $04
     bne @loop
     rts
+.endif
 
 ; Return displayed MP cost (raw >> 1) for spell Y (0..17) in A. Preserves X and Y.
 GetSpellCostDisp2:
@@ -2381,6 +2557,7 @@ EmitNtRow2:
 
 ; Draw 1 tile row $0525 (0..19) of 2-column menu.
 SpellMenuDraw2:
+.ifndef LINK_MODE
     lda $0525
     bne @draw
     jsr ArcadeAttrPartial2
@@ -2393,6 +2570,7 @@ SpellMenuDraw2:
 @stop_reading:
     lda #SPELL_ATTR_ROWS
     sta SPELL_ATTR_NEXT
+.endif
 @draw:
     jsr BoxOrigin2
     lda $0525
@@ -2475,8 +2653,10 @@ SpellRestoreEnd2:
     beq @stop               ; caves/encounters
     cmp #$03
     bcs @stop               ; palaces
+.ifndef LINK_MODE
     jsr ArcadeRoom2
     bcs @stop
+.endif
     ldx $048B
     lda $A1,x
     cmp #$0F                ; Wise Man
@@ -2491,6 +2671,17 @@ SpellRestoreRet2:
 
 ; Handle Start, Select (Gear toggle), Up/Down, Left/Right cursor in 2-column Spell Menu.
 SpellMenuInput2:
+.ifdef LINK_MODE
+    ; Check if any Hyrule spell 0..7 is owned
+    ldy #$00
+@any_link:
+    jsr CheckSpellOwned2
+    bne @has_any
+    iny
+    cpy #$08
+    bcc @any_link
+    jmp @chk_start
+.else
 .ifdef WALDO_PORTAL
     lda SPELL_MENU_ACTIVE
     cmp #$03
@@ -2521,6 +2712,7 @@ SpellMenuInput2:
     cpy #$12
     bcc @any
     jmp @chk_start
+.endif
 @has_any:
     ; Check D-pad edge/repeat ($F7 = held, $0744 = prev)
     lda $F7
@@ -2563,6 +2755,7 @@ SpellMenuInput2:
     beq @dn_l
     jmp @moved
 @dn_r:
+.ifndef LINK_MODE
     iny
     cpy #$12
     bcc :+
@@ -2571,6 +2764,7 @@ SpellMenuInput2:
     jsr CheckSpellOwned2
     beq @dn_r
     jmp @moved
+.endif
 @dir_up:
     ldy $0749
     cpy #$08
@@ -2584,6 +2778,7 @@ SpellMenuInput2:
     beq @up_l
     jmp @moved
 @up_r:
+.ifndef LINK_MODE
     dey
     cpy #$08
     bcs :+
@@ -2592,7 +2787,11 @@ SpellMenuInput2:
     jsr CheckSpellOwned2
     beq @up_r
     jmp @moved
+.endif
 @chk_lr:
+.ifdef LINK_MODE
+    jmp @chk_start
+.else
     lda $00
     and #$03                ; Left ($02) or Right ($01)
     beq @chk_start
@@ -2641,6 +2840,7 @@ SpellMenuInput2:
     bcc @sr
 @no_dir:
     jmp @chk_start
+.endif ; !LINK_MODE
 @moved:
     cpy $0749
     beq @chk_start
@@ -2757,7 +2957,8 @@ HyruleSpellCostTbl:
     .byte $F0,$A0,$78,$3C,$20,$20,$20,$20 ; 4: METEOR
     .byte $F0,$F0,$A0,$60,$50,$40,$30,$20 ; 5: REFLECT
     .byte $F0,$E0,$C0,$A0,$60,$40,$30,$20 ; 6: SPELL
-    .byte $F0,$F0,$F0,$F0,$F0,$F0,$C8,$80 ; 7: INFERNO
+    .byte $F0,$F0,$F0,$F0,$F0,$F0,$C8,$80 ; 7: INFERNO / THUNDER
+.ifndef LINK_MODE
 ArcadeSpellCostTbl:
     .byte 32,28,24,20,18,16,14,12  ; 8:  DECOY  (16..6 MP)
     .byte 24,20,18,16,14,12,10, 8  ; 9:  AXE    (archived post-2.0)
@@ -2769,15 +2970,31 @@ ArcadeSpellCostTbl:
     .byte 48,44,40,36,32,28,24,20  ; 15: LUCKY  (24..10 MP; > 1 Blue Jar 16 raw)
     .byte 56,52,48,44,40,36,32,28  ; 16: CLOCK  (archived post-2.0)
     .byte 48,44,40,36,32,28,24,20  ; 17: HEAVY  (archived post-2.0)
+.endif
 
 .segment "BANK1_SOULS"
 MenuHeaderRow26:
+.ifdef LINK_MODE
+    .byte $CC,$F4,$F4,$F4,$EC,$E9,$DE,$E5,$E5,$EC,$F4,$F4,$F4 ; |   SPELLS   
+    .byte $CC,$F4,$F4,$EC,$ED,$DA,$ED,$EE,$EC,$F4,$F4,$F4,$CC ; |  STATUS   |
+.else
     .byte $CC,$F4,$F4,$F4,$E1,$F2,$EB,$EE,$E5,$DE,$F4,$F4,$F4 ; |   HYRULE   
     .byte $CC,$F4,$F4,$DA,$EB,$DC,$DA,$DD,$DE,$F4,$F4,$F4,$CC ; |  ARCADE   |
+.endif
 
 .segment "BANK1_SPELLS"
 ; 8 x 7 = 56 bytes (Z2 uppercase $DA..$F3, dot leader $CF)
 HyruleSpellNames:
+.ifdef LINK_MODE
+    .byte $EC,$E1,$E2,$DE,$E5,$DD,$CF ; SHIELD.
+    .byte $E3,$EE,$E6,$E9,$CF,$CF,$CF ; JUMP...
+    .byte $E5,$E2,$DF,$DE,$CF,$CF,$CF ; LIFE...
+    .byte $DF,$DA,$E2,$EB,$F2,$CF,$CF ; FAIRY..
+    .byte $DF,$E2,$EB,$DE,$CF,$CF,$CF ; FIRE...
+    .byte $EB,$DE,$DF,$E5,$DE,$DC,$ED ; REFLECT
+    .byte $EC,$E9,$DE,$E5,$E5,$CF,$CF ; SPELL..
+    .byte $ED,$E1,$EE,$E7,$DD,$DE,$EB ; THUNDER
+.else
     .byte $EC,$DC,$DA,$E5,$DE,$EC,$CF ; SCALES.
     .byte $E3,$EE,$E6,$E9,$CF,$CF,$CF ; JUMP...
     .byte $E5,$E2,$DF,$DE,$CF,$CF,$CF ; LIFE...
@@ -2786,7 +3003,9 @@ HyruleSpellNames:
     .byte $EB,$DE,$DF,$E5,$DE,$DC,$ED ; REFLECT
     .byte $EC,$E9,$DE,$E5,$E5,$CF,$CF ; SPELL..
     .byte $E2,$E7,$DF,$DE,$EB,$E7,$E8 ; INFERNO
+.endif
 
+.ifndef LINK_MODE
 ; 10 x 6 = 60 bytes (Z2 uppercase $DA..$F3, dot leader $CF)
 ArcadeSpellNames:
     .byte $DD,$DE,$DC,$E8,$F2,$CF ; DECOY.
@@ -2801,7 +3020,7 @@ ArcadeSpellNames:
     .byte $E1,$DE,$DA,$EF,$F2,$CF ; HEAVY.
 
 .segment "BANK1_SOULS"
-GearSpellIdTbl: .byte 8, 9, 14, 12, 17 ; slot 3 (TIE) archived for 2.0 (12=STAR inactive; BARREL=11 stays active)
+GearSpellIdTbl: .byte 8, 9, 14, 16, 17 ; 1=HAT(DECOY), 2=MASK(AXE); slots 2/3/4 (HELM/TIE/BELT) stay archived via inactive spells (14/16/17)
 GearRowTbl:     .byte 14, 14, 14, 15, 15
 GearCurColTbl:  .byte 2, 9, 17, 2, 9
 GearBdgColTbl:  .byte 6, 14, 22, 6, 14
@@ -5314,20 +5533,16 @@ TickBarrelStep8:
     sta $07
     rts
 
-; Return C=1 if metatile A is palace lava ($92 in P1/2/5, $83 in P3/4/6/GP), else C=0.
+; Return C=1 if metatile A is palace lava ($83 in P1-6/GP), else C=0.
 IsBarrelLava8:
     ldy $0707
     cpy #$03
     bcc @not_lava
-    beq @p125
     cmp #$83
     beq @is_lava
 @not_lava:
     clc
     rts
-@p125:
-    cmp #$92
-    bne @not_lava
 @is_lava:
     sec
     rts
@@ -5337,3 +5552,4 @@ BarrelLavaSinkTbl8:
     .byte 2, 4, 6, 7
     .byte 6, 4, 3, 2, 2, 3, 4
     .byte 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16
+.endif ; !LINK_MODE

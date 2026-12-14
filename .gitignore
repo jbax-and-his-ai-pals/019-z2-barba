@@ -41,6 +41,8 @@ __pycache__/
 /web/local_feud_puzzles_data.js
 /web/local_wheel_puzzles_data.js
 /web/local_arcade_marquee_data.js
+/web/local_wind_data.js
+/web/local_snake_tiles_data.js
 /web/local_arcade_booth_bg.png
 
 # throwaway probes

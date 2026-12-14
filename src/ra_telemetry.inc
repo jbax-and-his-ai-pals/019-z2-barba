@@ -59,4 +59,4 @@ RaTelemetryInit6:
 @set_z2:
     lda #$00
     sta ACTIVE_GAME_ID
-    rts
+    jmp SaveExtCheck6

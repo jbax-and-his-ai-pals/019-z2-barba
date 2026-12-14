@@ -34,9 +34,21 @@ PATCH_METADATA: dict[str, dict[str, str]] = {
         'mapper': 'NES 2.0 Mapper 176',
         'compat_mapper': 'Mapper 4 (MMC3)',
     },
+    'f13': {
+        'title': 'Friday the 13th: Barba Edition',
+        'base_rom': 'Friday the 13th (USA)',
+        'mapper': 'Mapper 4 (MMC3)',
+        'compat_mapper': 'Mapper 4 (MMC3)',
+    },
     'feud': {
         'title': "Barba's Beef",
         'base_rom': 'Family Feud (USA)',
+        'mapper': 'NES 2.0 Mapper 176',
+        'compat_mapper': 'Mapper 4 (MMC3)',
+    },
+    'smb': {
+        'title': 'Super Barba Bros.',
+        'base_rom': 'Super Mario Bros. (World)',
         'mapper': 'NES 2.0 Mapper 176',
         'compat_mapper': 'Mapper 4 (MMC3)',
     },
@@ -55,6 +67,12 @@ PATCH_METADATA: dict[str, dict[str, str]] = {
     'wheel': {
         'title': 'Wheel of Barba',
         'base_rom': 'Wheel of Fortune (USA)',
+        'mapper': 'NES 2.0 Mapper 176',
+        'compat_mapper': 'Mapper 4 (MMC3)',
+    },
+    'snake': {
+        'title': 'Barba Snake',
+        'base_rom': 'Zelda II: The Adventure of Link (USA PRG0)',
         'mapper': 'NES 2.0 Mapper 176',
         'compat_mapper': 'Mapper 4 (MMC3)',
     },
@@ -328,7 +346,7 @@ def audit_bps_no_third_party_literals(
         if not raw.startswith(b'BPS1'):
             continue
         base = _strip_build_suffix(path.stem)
-        own_rom = 'z2' if base.startswith('barba') else base.split('-', 1)[0]
+        own_rom = 'z2' if (base.startswith('barba') or base.split('-', 1)[0] == 'snake') else base.split('-', 1)[0]
         own_bytes = roms.get(own_rom, b'')
         lits = _extract_bps_literals(raw)
         for rname, rbytes in roms.items():

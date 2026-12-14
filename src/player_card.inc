@@ -14,8 +14,8 @@
 ;   19         bottom rail, labeled SELECT FOR SPELLS
 ; Left/Right turns the page when there are more than CARD_PER_PAGE portal slots.
 ;
-; Spells view (CARD_VIEW = 1): the five active Arcade spells, each on two rows
-; (2+3k, 3+3k): the spell name, then FROM <game> once earned, BEAT <game> while
+; Spells view (CARD_VIEW = 1): the seven active Arcade spells, each on two rows
+; (2+2k, 3+2k): the spell name, then FROM <game> once earned, BEAT <game> while
 ; the game is found but not cleared. Row 17 says spells are cast outside the
 ; Arcade. The bottom rail reads SELECT FOR CARD.
 ;
@@ -38,7 +38,7 @@ CARD_SLOT_SUB = $6771   ; 16 bytes: HyruleTblSub (town 0..7)
 CARD_VIEW     = $6781   ; 0 = player card, 1 = spells view (zeroed by CardSnap8)
 CARD_FOUND    = $40
 CARD_CLEARED  = $80
-CARD_SPELLS   = 5       ; active Arcade spells (CardSpGame)
+CARD_SPELLS   = 7       ; active Arcade spells (CardSpGame)
 
 .segment "PORTAL_BANK"
 
@@ -317,16 +317,14 @@ SpellsRow9:
     sec
     sbc #$02
     bcc @done
-    ldx #$FF
-:   inx                     ; X = spell k = (row - 2) / 3
-    sbc #$03
-    bcs :-
-    adc #$03                ; C=0: A = line within the entry (0..2)
+    pha
+    lsr                     ; A = spell k = (row - 2) / 2
+    tax
+    pla
+    and #$01                ; $02: 0 = name, 1 = game
     cpx #CARD_SPELLS
     bcs @done
-    cmp #$02
-    beq @done
-    sta $02                 ; 0 = name, 1 = game
+    sta $02
     stx $04
     lda CardSpGame,x
     sta $00                 ; game_id
@@ -660,11 +658,11 @@ CardTownOff:
 CardStrClear: ArcadeScrollText "CLEAR"
 
 ; Spells view: the active Arcade spells and the game_id that awards each.
-CardSpGame: .byte 1, 3, 4, 6, 8
-CardSpName: ArcadeFixedLine "DECOY DOUBLEBARRELLOCK  LUCKY ", 30
+CardSpGame: .byte 1, 2, 3, 4, 5, 6, 8
+CardSpName: ArcadeFixedLine "DECOY AXE   DOUBLEBARRELSTAR  LOCK  LUCKY ", 42
 .assert CardSpName - CardSpGame = CARD_SPELLS, error, "CardSpGame needs CARD_SPELLS entries"
 
-; Title by game_id 1..10 (PortalTblGameId), 16 tiles each.
+; Title by game_id 1..11 (PortalTblGameId), 16 tiles each.
 CardTitles:
     ArcadeFixedLine "THERE'S BARBA!  ", 16
     ArcadeFixedLine "FRIDAY THE 13TH ", 16
@@ -676,8 +674,9 @@ CardTitles:
     ArcadeFixedLine "WHEEL OF BARBA  ", 16
     ArcadeFixedLine "LEGEND OF BARBA ", 16
     ArcadeFixedLine "PUNCH OUT!!     ", 16
+    ArcadeFixedLine "BARBA SNAKE     ", 16
 
-; Reward spell by game_id 1..10 (arcade spells 8..17 in order), right-aligned.
+; Reward spell/relic by game_id 1..11, right-aligned.
 CardReward:
     ArcadeFixedLine " DECOY   AXEDOUBLEBARREL  STAR  LOCK", 36
-    ArcadeFixedLine " BLADE LUCKY CLOCK HEAVY", 24
+    ArcadeFixedLine " BLADE LUCKY CLOCK HEAVY  FANG", 30
