@@ -55,6 +55,13 @@ local rooms = {
         door = {0x45, 0x46, 0x46, 0x46, 0x46, 0x4C, 0x4D, 0x4E, 0x4F, 0x4E, 0x4E, 0x50},
         rug = {0x44, 0x45, 0x46, 0x4C, 0x46, 0x4C, 0x46, 0x4C, 0x46, 0x4C, 0x4D, 0x4E},
     },
+    {
+        id = 'darunia_snake', world = 2, town = 5, area = 3, room = 0x3C,
+        screenshot = OUTPUT_DIR .. '/darunia_snake.png',
+        m = {0x3E, 0x3E, 0x3E, 0x3E, 0x3F, 0x42, 0x43, 0x44},
+        door = {0x8E, 0x8F, 0x90, 0x91, 0x96, 0x98, 0x99, 0x9A, 0x9B, 0xA5, 0xA6, 0xAD},
+        rug = {0x38, 0x39, 0x3A, 0x3B, 0x3C, 0x3D, 0x3E, 0x3F, 0x3A, 0x3B, 0x42, 0x43},
+    },
 }
 
 local function warpTo(world, town, area, room)
@@ -82,6 +89,8 @@ local function verifyRoom(r, tag)
     check(palOk, r.id .. ' (' .. tag .. '): ArcadePalBytes applied to $3F01-$3F0F')
     check(read(0x64D7) == 2 and read(0x64E5) == 3,
         string.format('%s (%s): Rug IRQ armed ($64D7=%d $64E5=%d)', r.id, tag, read(0x64D7), read(0x64E5)))
+    check(read(0x64F2) ~= 0,
+        string.format('%s (%s): IS_CLOUD_ROOM nonzero (indoor, $64F2=%d)', r.id, tag, read(0x64F2)))
 
     -- signCol = 10 (cols 10..19)
     local signOk = true
@@ -135,6 +144,33 @@ local frame = 0
 local idx = 1
 local phase = 'boot'
 local phaseStart = 0
+local baseBanner, baseRug, baseRugLeft = nil, nil, nil
+local dlgBannerOk, dlgRugOk, dlgIrqOk = true, true, true
+local meltRugOk, wipeRugOk = true, true
+local meltSawZero, wipeSawZero = false, false
+
+local meltWave = {0, 2, 4, 5, 6, 5, 4, 2, 0, -2, -4, -5, -6, -5, -4, -2}
+local function bandShear(band, mf)
+    local w = meltWave[((band + mf) % 16) + 1]
+    if mf < 8 then
+        if w >= 0 then return math.floor(w / 2) else return -math.floor((-w + 1) / 2) end
+    elseif mf < 16 then
+        return w
+    elseif mf < 24 then
+        return w * 2
+    else
+        return w * 4
+    end
+end
+
+local function sampleBand(y, x0, x1)
+    local buf = emu.getScreenBuffer()
+    local sum = 0
+    for x = x0, x1 do
+        sum = (sum * 31 + buf[y * 256 + x + 1]) % 1000000007
+    end
+    return sum
+end
 
 emu.addEventCallback(function()
     if done then return end
@@ -146,6 +182,15 @@ emu.addEventCallback(function()
     elseif phase == 'unpause_tap' then
         local pf = frame - phaseStart
         emu.setInput({start = (pf >= 10 and pf < 15)}, 0)
+    elseif phase == 'snake_up' then
+        local pf = frame - phaseStart
+        emu.setInput({up = (pf >= 2 and pf < 6)}, 0)
+    elseif phase == 'snake_dismiss' then
+        local pf = frame - phaseStart
+        emu.setInput({b = (pf >= 2 and pf < 6)}, 0)
+    elseif phase == 'snake_exit' then
+        local pf = frame - phaseStart
+        emu.setInput({start = (pf >= 80 and pf < 86), select = (pf >= 80 and pf < 86)}, 0)
     else
         emu.setInput({}, 0)
     end
@@ -172,6 +217,11 @@ emu.addEventCallback(function()
             end
             if false and r.id == 'ruto_dk' then
                 phase = 'pause_tap'
+                phaseStart = frame
+            elseif r.id == 'darunia_snake' then
+                write(0x3B, 0)
+                write(0x4D, 0x78)
+                phase = 'snake_base'
                 phaseStart = frame
             else
                 idx = idx + 1
@@ -209,6 +259,58 @@ emu.addEventCallback(function()
             phaseStart = frame
         elseif frame - phaseStart > 180 then
             check(false, 'ruto_dk: timed out closing pause menu')
+            finish()
+        end
+    elseif phase == 'snake_base' then
+        if frame - phaseStart >= 5 then
+            baseBanner = sampleBand(132, 80, 159)
+            baseRug = sampleBand(212, 96, 143)
+            baseRugLeft = sampleBand(214, 96, 107)
+            phase = 'snake_up'
+            phaseStart = frame
+        end
+    elseif phase == 'snake_up' then
+        if read(0x074C) == 2 then
+            if read(0x64D7) ~= 2 or read(0x64E5) ~= 3 then dlgIrqOk = false end
+            if sampleBand(132, 80, 159) ~= baseBanner then dlgBannerOk = false end
+            if sampleBand(212, 96, 143) ~= baseRug then dlgRugOk = false end
+        end
+        if frame - phaseStart >= 70 then
+            check(read(0x074C) == 2, 'darunia_snake: Up opened INSERT COIN dialogue')
+            check(dlgIrqOk, 'darunia_snake (dialogue): Rug IRQ stayed armed')
+            check(dlgBannerOk, 'darunia_snake (dialogue): Banner pixels matched baseline (R0=128)')
+            check(dlgRugOk, 'darunia_snake (dialogue): Rug pixels matched baseline (R0=186)')
+            phase = 'snake_dismiss'
+            phaseStart = frame
+        end
+    elseif phase == 'snake_dismiss' then
+        local mf = read(0x6479)
+        if frame - phaseStart >= 21 and mf <= 3 and read(0x6480) == 0x80 and read(0x074C) == 0 then
+            meltSawZero = true
+            local sh = bandShear(26, mf)
+            if sampleBand(214, 96 - sh, 107 - sh) ~= baseRugLeft then meltRugOk = false end
+        end
+        if frame - phaseStart >= 60 then
+            check(meltSawZero and meltRugOk, 'darunia_snake (melt): Rug pixels matched baseline on melt frames 0..3')
+            phase = 'snake_exit'
+            phaseStart = frame
+        end
+    elseif phase == 'snake_exit' then
+        local mf = read(0x6479)
+        if mf <= 2 and read(0x6480) == 0x81 then
+            if mf == 0 then wipeSawZero = true end
+            local sh = bandShear(26, mf + 1)
+            if sampleBand(214, 96 - sh, 107 - sh) ~= baseRugLeft then wipeRugOk = false end
+        end
+        if frame - phaseStart >= 140 and read(0x736) == 0x0B and read(0x707) == 2 and read(0x561) == 0x3C and read(0x6479) == 0 and read(0x64D7) == 2 then
+            check(wipeSawZero and wipeRugOk, 'darunia_snake (wipe-in): Rug pixels matched baseline on wipe-in frames 1..3')
+            verifyRoom(rooms[#rooms], 'post-return')
+            -- Warp to Ruto Street R$04 to verify vanilla town CHR/IRQ restore
+            warpTo(1, 1, 3, 0x04)
+            phase = 'load_street'
+            phaseStart = frame
+        elseif frame - phaseStart > 260 then
+            check(false, 'darunia_snake: timed out returning from Barba Snake')
             finish()
         end
     elseif phase == 'load_street' then

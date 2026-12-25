@@ -20,6 +20,7 @@ local cases={
     {name='west-water-right',room=1,entry=0x13,sky=true,water=true},
     {name='medicine-cave',room=0x0E,water=true},
     {name='west-forest',room=3},
+    {name='west-forest-canopy',room=0x27,grass=true},
     {name='west-forest-grass',room=0x2B,grass=true},
     {name='west-grass',terrain=5,sky=true,grass=true},
     {name='west-road',terrain=9,sky=true,grass=true},

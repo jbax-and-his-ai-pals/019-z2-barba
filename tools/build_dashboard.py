@@ -39,6 +39,7 @@ import lava_fx_dashboard  # noqa: E402
 import particles_dashboard  # noqa: E402
 import snake_tiles_dashboard  # noqa: E402
 import title_dashboard  # noqa: E402
+import town_smoke_dashboard  # noqa: E402
 import wheel_puzzles_dashboard  # noqa: E402
 import wind_dashboard  # noqa: E402
 import z2_strings_dashboard  # noqa: E402
@@ -117,6 +118,7 @@ DEV_TABS: tuple[tuple[str, str, bool], ...] = (
     ("particles", "Poof & Dust Lab", False),
     ("wind", "Wind Lab", False),
     ("lavafx", "Lava & Steam Lab", False),
+    ("townsmoke", "Chimney Smoke Lab", False),
     ("falsewalls", "False Walls Lab", False),
     ("snaketiles", "Barba Snake Lab", False),
     ("waldo", "Where's Barba? Tile Tagger", True),
@@ -283,6 +285,8 @@ LOCAL_SCRIPTS_HTML = """\
   <script src="wind_ui.js"></script>
   <script src="local_lava_fx_data.js"></script>
   <script src="lava_fx_ui.js"></script>
+  <script src="local_smoke_data.js"></script>
+  <script src="town_smoke_ui.js"></script>
   <script src="local_false_walls_data.js"></script>
   <script src="false_walls_ui.js"></script>
   <script src="waldo_tagger.js"></script>
@@ -988,6 +992,7 @@ def build_flavors(
             written.append(particles_dashboard.write_particles_data_js(out_dir=target_dir))
             written.append(wind_dashboard.write_wind_data_js(out_dir=target_dir))
             written.append(lava_fx_dashboard.write_lava_fx_data_js(out_dir=target_dir))
+            written.append(town_smoke_dashboard.write_town_smoke_data_js(out_dir=target_dir))
             written.append(false_walls_dashboard.write_false_walls_data_js(out_dir=target_dir))
             written.append(arcade_rugs_dashboard.write_arcade_rugs_data_js(out_dir=target_dir))
             written.append(feud_puzzles_dashboard.write_feud_puzzles_data_js(out_dir=target_dir))

@@ -2411,6 +2411,120 @@
       </section>
     </div>
 
+    <div id="view-townsmoke" class="hidden">
+      <section class="top-box local-only-card" aria-label="Chimney Smoke Lab Controls">
+        <div class="local-only-banner" role="note">
+          Local Only — Not Published on GitHub Pages
+          <span class="local-sub">Iterate on outdoor town chimney smoke (3-stage 8x16 sprites, hardware sprite palette, rise speed, wind drift, climb height, and flicker) on authentic Darunia 2C02 captures.</span>
+        </div>
+        <div class="row" style="gap:8px;flex-wrap:wrap;align-items:center;">
+          <span style="font-size:0.82rem;color:var(--muted);min-width:54px;">Scene</span>
+          <div id="ts-scene-pills" style="display:flex;gap:6px;flex-wrap:wrap;"></div>
+        </div>
+        <div class="row" style="gap:8px;flex-wrap:wrap;align-items:center;">
+          <label for="ts-zoom" style="min-width:38px;">Zoom</label>
+          <select id="ts-zoom">
+            <option value="2" selected>2x</option>
+            <option value="3">3x</option>
+            <option value="4">4x</option>
+          </select>
+          <label for="ts-speed" style="min-width:38px;">Rate</label>
+          <select id="ts-speed">
+            <option value="15">15 fps</option>
+            <option value="30">30 fps (0.5x)</option>
+            <option value="60" selected>60 fps (1x NES)</option>
+          </select>
+          <label for="ts-sky-pal" style="min-width:30px;">Sky</label>
+          <select id="ts-sky-pal">
+            <option value="authentic" selected>Authentic (Darunia $13)</option>
+            <option value="west_blue">West Town Sky ($22)</option>
+            <option value="night">Night / Dark ($02)</option>
+            <option value="black">Black ($0F)</option>
+          </select>
+          <button id="ts-play" type="button" class="primary">Pause</button>
+          <button id="ts-step" type="button">Step +1f</button>
+          <button id="ts-reset-phase" type="button">Reset Phase</button>
+          <label style="display:inline-flex;align-items:center;gap:6px;min-width:auto;cursor:pointer;">
+            <input id="ts-grid" type="checkbox"> Grid
+          </label>
+        </div>
+        <div class="toast" id="ts-toast" role="status" aria-live="polite"></div>
+      </section>
+
+      <section class="card local-only-card" aria-label="Chimney Smoke Live Comparison">
+        <div style="display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+          <span style="font-size:0.86rem;font-weight:600;color:var(--gold);">Side-by-Side Live Preview (Current ROM Baseline vs. Candidate)</span>
+          <span id="ts-active-summary" style="font-size:0.78rem;color:var(--muted);"></span>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;align-items:start;">
+          <div>
+            <div style="font-size:0.75rem;color:var(--muted);margin-bottom:4px;">Current ROM Baseline ($92/$B2/$B4 · Pal 1)</div>
+            <canvas id="ts-rom-preview" style="display:block;max-width:100%;height:auto;border:1px solid var(--border);border-radius:8px;image-rendering:pixelated;"></canvas>
+          </div>
+          <div>
+            <div style="font-size:0.75rem;color:var(--gold);margin-bottom:4px;">Candidate Live Preview</div>
+            <canvas id="ts-cand-preview" style="display:block;max-width:100%;height:auto;border:1px solid var(--border);border-radius:8px;image-rendering:pixelated;"></canvas>
+          </div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:12px;margin-top:6px;">
+          <div>
+            <div style="font-size:0.8rem;font-weight:600;color:var(--text);margin-bottom:6px;">Presets (click to load)</div>
+            <div id="ts-preset-pills" style="display:flex;gap:6px;flex-wrap:wrap;"></div>
+          </div>
+          <div>
+            <div style="font-size:0.8rem;font-weight:600;color:var(--text);margin-bottom:6px;">Sprite Sets (apply all 3 stages)</div>
+            <div id="ts-set-pills" style="display:flex;gap:6px;flex-wrap:wrap;"></div>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;">
+            <div>
+              <div style="font-size:0.8rem;font-weight:600;color:var(--text);margin-bottom:6px;">Stage 0 (Spawn)</div>
+              <div id="ts-grid-s0" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
+            </div>
+            <div>
+              <div style="font-size:0.8rem;font-weight:600;color:var(--text);margin-bottom:6px;">Stage 1 (Mid Climb)</div>
+              <div id="ts-grid-s1" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
+            </div>
+            <div>
+              <div style="font-size:0.8rem;font-weight:600;color:var(--text);margin-bottom:6px;">Stage 2 (Dissipate)</div>
+              <div id="ts-grid-s2" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
+            </div>
+          </div>
+          <div id="ts-params" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:10px;padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--bg2);"></div>
+        </div>
+      </section>
+
+      <section class="card local-only-card" aria-label="Chimney Smoke Pixel Editor">
+        <div style="display:flex;flex-direction:column;gap:10px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+            <div id="ts-editor-palette" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;"></div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button id="ts-recolor-1to2" type="button">Recolor 1 &rarr; 2 (All 3)</button>
+              <button id="ts-copy-s0-s1" type="button">Copy Stg 0 &rarr; 1</button>
+              <button id="ts-copy-s1-s2" type="button">Copy Stg 1 &rarr; 2</button>
+              <button id="ts-reset-pixels" type="button">Reset Edited Pixels</button>
+              <button id="ts-reset-rom" type="button">Reset to ROM Baseline</button>
+              <button id="ts-copy-spec" type="button" class="primary">Copy Spec (JSON + ASCII)</button>
+            </div>
+          </div>
+          <div style="display:flex;gap:22px;align-items:flex-start;flex-wrap:wrap;">
+            <div>
+              <div style="font-size:0.78rem;color:var(--muted);margin-bottom:4px;">Stage 0 (8x16) — click/drag (right-click erases)</div>
+              <canvas id="ts-editor-s0" style="cursor:crosshair;border:1px solid var(--border);border-radius:6px;image-rendering:pixelated;"></canvas>
+            </div>
+            <div>
+              <div style="font-size:0.78rem;color:var(--muted);margin-bottom:4px;">Stage 1 (8x16) — click/drag (right-click erases)</div>
+              <canvas id="ts-editor-s1" style="cursor:crosshair;border:1px solid var(--border);border-radius:6px;image-rendering:pixelated;"></canvas>
+            </div>
+            <div>
+              <div style="font-size:0.78rem;color:var(--muted);margin-bottom:4px;">Stage 2 (8x16) — click/drag (right-click erases)</div>
+              <canvas id="ts-editor-s2" style="cursor:crosshair;border:1px solid var(--border);border-radius:6px;image-rendering:pixelated;"></canvas>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
     <div id="view-arcaderugs" class="hidden">
       <section class="top-box local-only-card" aria-label="Arcade Booth Lab Controls">
         <div class="local-only-banner" role="note">

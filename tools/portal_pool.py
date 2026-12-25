@@ -21,7 +21,7 @@ class CandidateDoor:
     note: str
 
 
-# 8 arcade booths across Barba's Arcade West Wing (Rauru $1C, pages 0..3) and East Wing (Rauru $1D, pages 0..3).
+# 8 arcade booths across Barba's Arcade West Wing (Rauru $1C, pages 0..3) and East Wing (Rauru $2A, pages 0..3).
 # One booth sits centered at $80 on each 256 px page (16 metatiles apart = 1 full screen), eliminating marquee competition.
 CANDIDATE_DOORS: list[CandidateDoor] = [
     CandidateDoor(
@@ -68,41 +68,41 @@ CANDIDATE_DOORS: list[CandidateDoor] = [
         id='arcade_duck',
         town_id=0x00,
         town_name="Barba's Arcade",
-        room=0x1D,
+        room=0x2A,
         page=0x00,
         x_lo=0x78,
         x_hi=0x90,
-        note="Barba's Arcade East ($1D) page 0 booth 4 (Barba's Hunt)",
+        note="Barba's Arcade East ($2A) page 0 booth 4 (Barba's Hunt)",
     ),
     CandidateDoor(
         id='arcade_smb',
         town_id=0x00,
         town_name="Barba's Arcade",
-        room=0x1D,
+        room=0x2A,
         page=0x01,
         x_lo=0x78,
         x_hi=0x90,
-        note="Barba's Arcade East ($1D) page 1 booth 5 (Super Barba Bros.)",
+        note="Barba's Arcade East ($2A) page 1 booth 5 (Super Barba Bros.)",
     ),
     CandidateDoor(
         id='arcade_wheel',
         town_id=0x00,
         town_name="Barba's Arcade",
-        room=0x1D,
+        room=0x2A,
         page=0x02,
         x_lo=0x78,
         x_hi=0x90,
-        note="Barba's Arcade East ($1D) page 2 booth 6 (Wheel of Barba)",
+        note="Barba's Arcade East ($2A) page 2 booth 6 (Wheel of Barba)",
     ),
     CandidateDoor(
         id='arcade_f13',
         town_id=0x00,
         town_name="Barba's Arcade",
-        room=0x1D,
+        room=0x2A,
         page=0x03,
         x_lo=0x78,
         x_hi=0x90,
-        note="Barba's Arcade East ($1D) page 3 booth 7 (Friday the 13th: Barba Edition)",
+        note="Barba's Arcade East ($2A) page 3 booth 7 (Friday the 13th: Barba Edition)",
     ),
 ]
 CANDIDATE_DOORS_BY_ID: dict[str, CandidateDoor] = {d.id: d for d in CANDIDATE_DOORS}
@@ -178,6 +178,11 @@ HYRULE_SPOTS_BY_SUBGAME: dict[str, HyruleSpot] = {
         world=0x02, sub_id=0x05, room=0x3C, page=0x00, x_lo=0x68, x_hi=0x80,
         note='Darunia — Mini-Arcade (entered via West Darunia street R$0F p0 col 11)',
     ),
+    'sml': HyruleSpot(
+        id='hyrule_new_kasuto_sml',
+        world=0x02, sub_id=0x06, room=0x3E, page=0x00, x_lo=0x68, x_hi=0x80,
+        note='New Kasuto — Mini-Arcade (entered via New Kasuto street R$13 -> R$3E)',
+    ),
 }
 
 
@@ -223,7 +228,7 @@ SUBGAME_POOL: list[SubgameSpec] = [
         name='Friday the 13th: Barba Edition',
         mapper_class='cnrom',
         wram_bank=0xA3,
-        reg_5ff0=0x01,
+        reg_5ff0=0x11,
         reg_5ff1=0x20,
         reg_5ff2=0x30,
         r6_bank=0x00,
@@ -271,7 +276,7 @@ SUBGAME_POOL: list[SubgameSpec] = [
         name='Super Barba Bros.',
         mapper_class='nrom',
         wram_bank=0xA3,
-        reg_5ff0=0x01,
+        reg_5ff0=0x11,
         reg_5ff1=0x60,
         reg_5ff2=0x50,
         r6_bank=0x00,
@@ -351,7 +356,7 @@ SUBGAME_POOL: list[SubgameSpec] = [
         name="Barba's Punch-Out!!",
         mapper_class='mmc2',
         wram_bank=0xA3,
-        reg_5ff0=0x09,
+        reg_5ff0=0x19,
         reg_5ff1=0x70,
         reg_5ff2=0x90,
         r6_bank=0x00,
@@ -376,6 +381,22 @@ SUBGAME_POOL: list[SubgameSpec] = [
         game_id=11,
         reward_addr=0x63BB,
         name_label='ArcadeName11',
+        status='greenlit',
+    ),
+    SubgameSpec(
+        id='sml',
+        name='Super Mario Land',
+        mapper_class='mmc3',
+        wram_bank=0xA3,
+        reg_5ff0=0x21,
+        reg_5ff1=0x30,
+        reg_5ff2=0x00,
+        r6_bank=0x00,
+        boot_addr=0xE000,
+        default_door_id='hyrule_new_kasuto_sml',
+        game_id=12,
+        reward_addr=0x63BC,
+        name_label='ArcadeName12',
         status='greenlit',
     ),
 ]
@@ -435,6 +456,8 @@ def build_portal_assignments(
                     ids.append(sid)
             if (TOOLS_DIR / 'pack_snake.py').is_file():
                 ids.append('snake')
+            if (roms_dir / 'sml.gb').is_file() and (TOOLS_DIR / 'pack_sml.py').is_file():
+                ids.append('sml')
     else:
         ids = list(selected_ids)
 
@@ -444,7 +467,16 @@ def build_portal_assignments(
     specs = [SUBGAME_POOL_BY_ID[sid] for sid in ids]
 
     if seed is None:
-        doors = [CANDIDATE_DOORS_BY_ID[s.default_door_id] for s in specs]
+        doors = []
+        for s in specs:
+            if s.default_door_id in CANDIDATE_DOORS_BY_ID:
+                doors.append(CANDIDATE_DOORS_BY_ID[s.default_door_id])
+            else:
+                h = HYRULE_SPOTS_BY_SUBGAME[s.id]
+                doors.append(CandidateDoor(
+                    id=h.id, town_id=h.sub_id, town_name='New Kasuto',
+                    room=h.room, page=h.page, x_lo=h.x_lo, x_hi=h.x_hi, note=h.note,
+                ))
     else:
         if len(specs) > len(CANDIDATE_DOORS):
             raise ValueError('Not enough CANDIDATE_DOORS for requested subgame count')

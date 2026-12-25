@@ -1,5 +1,56 @@
 # Barba Edition status
 
+## 2026-12-15 — FK23C 128 KB CHR Outer Window Fix for *Super Barba Bros.* & *Friday the 13th* (`b1545`)
+
+- **Root Cause & Fix ([tools/rom_layout.py](file:///c:/jbax-and-his-ai-pals/019-z2-barba/tools/rom_layout.py), [tools/portal_pool.py](file:///c:/jbax-and-his-ai-pals/019-z2-barba/tools/portal_pool.py)):**
+  - In Mapper 176 (FK23C), `$5FF0` bit 4 (`0x10`) selects a 128 KB CHR inner window (`innerMask = 0x7F`); when clear, `$5FF2` bit 4 (`0x10`) is masked out (`256 KB` alignment), which caused `smb` (`$5FF2=$50`, 640 KB) to read `dk`'s CHR (`$5FF2=$40`, 512 KB) and `f13` (`$5FF2=$30`, 384 KB) to base at 256 KB.
+  - Set `reg_5ff0 = 0x11` for `smb` and `f13` (and `0x19` for archived `mtpo`) in both `PARTITIONS` and `SUBGAME_POOL`.
+  - Added FK23C PRG/CHR hardware-address validation to `rom_layout.validate_layout()` and 3 unit tests in [tests/unit/test_rom_layout.py](file:///c:/jbax-and-his-ai-pals/019-z2-barba/tests/unit/test_rom_layout.py).
+- **Verification:**
+  - `python tools/build.py` (`Build #1545`, `play/barba-b1545.nes`), `python tools/create_test_pack.py --set arcade_hub --force` (`3/3` states), `python tools/create_portal_door_pack.py --force --prepare-only` (`9/9` states), and `python -m unittest discover -s tests` (`211/211 OK`).
+  - Added [tests/smb_f13_in_rom.lua](file:///c:/jbax-and-his-ai-pals/019-z2-barba/tests/smb_f13_in_rom.lua): passed `RESULT PASS` (`12/12`), with visual inspection of `build/smb_in_rom_title.png` (`SUPER BARBA BROS.` sign, uniform sky, HUD, and Wyrmling Barba) and `build/f13_in_rom_title.png`.
+  - Passed [tests/portal_new_games.lua](file:///c:/jbax-and-his-ai-pals/019-z2-barba/tests/portal_new_games.lua) (`9/9 RESULT PASS`). (`tests/arcade_smoke.lua` passed all 8 booth entry/exit checks before hitting its default 30 s timeout during final arcade exit.)
+
+## 2026-12-15 — Barba's Arcade Two-Wing Doors, Black Portals & East Wing `$2A` Connection (`b1544`)
+
+- **White Doorway Blob Fix & `@ldoor_col` Removal ([tools/build.py](file:///c:/jbax-and-his-ai-pals/019-z2-barba/tools/build.py), [src/waldo_portal.inc](file:///c:/jbax-and-his-ai-pals/019-z2-barba/src/waldo_portal.inc)):**
+  - Patched Bank 3's three indoor-portal metatiles (`$C3` at `$843A`, `$CA` at `$8456`, `$D6` at `$8486`) to use solid black tile `$F4` (Pal color 0 = `$0F`) instead of `$FF` (Pal color 3, which is `$30` white in Barba's Arcade). Removed the partial `@ldoor_col` VRAM workaround in `UpdateArcadeSigns8`, fixing white doorway blobs on East Wing's left door, West Wing's right door, and West Wing's left door when walking back left.
+- **Mirrored Right-Side Black Door & Page 3 Bounds ([src/waldo_portal.inc](file:///c:/jbax-and-his-ai-pals/019-z2-barba/src/waldo_portal.inc)):**
+  - Updated `BarbaArcadeArea` Page 3 (`$1C`) to use `$F0 $4E, $50 $8C, $88 $00, $F5 $01` (`Portal_to_Right_01`), rendering a horizontal mirror of the left black door with angled side wall (`$5A..$5D`). Updated `BarbaArcadeEastArea` Page 3 (`$2A`) to `$F0 $4E, $50 $8C, $88 $00, $F5 $03` (`Wall_to_Right_03`).
+- **East Wing Moved to Unused Room `$2A` & Bank 7 `$CFCB` Fix ([tools/build.py](file:///c:/jbax-and-his-ai-pals/019-z2-barba/tools/build.py), [tools/portal_pool.py](file:///c:/jbax-and-his-ai-pals/019-z2-barba/tools/portal_pool.py), [src/waldo_portal.inc](file:///c:/jbax-and-his-ai-pals/019-z2-barba/src/waldo_portal.inc), [src/arcade_spells.inc](file:///c:/jbax-and-his-ai-pals/019-z2-barba/src/arcade_spells.inc), [src/options_menu.inc](file:///c:/jbax-and-his-ai-pals/019-z2-barba/src/options_menu.inc), [src/save_ext.inc](file:///c:/jbax-and-his-ai-pals/019-z2-barba/src/save_ext.inc), [src/scanline_irq.inc](file:///c:/jbax-and-his-ai-pals/019-z2-barba/src/scanline_irq.inc)):**
+  - Moved East Wing from Rauru room `$1D` (which collided with Ruto's Error house) to unused room `$2A` (`$8577`, `$85F5`, `$878E=$A8`, `$87C3=$73`), and patched Bank 7 `$CFCB` (`CMP #$24 -> CMP #$18`) so side-exits between indoor rooms `$1C` and `$2A` preserve `$075B=1`, destination page (`0` or `3`), and indoor music.
+- **Verification:**
+  - `python tools/build.py` (`Build #1544`, `chr_census`/`bg_census` OK), `python tools/check_headroom.py` (`Headroom floors OK`), `python tools/create_test_pack.py --set arcade_hub --force` (`3/3` states, `hub-all-unlocked` updated to all 8 booths).
+  - Passed `tests/arcade_rauru_entry.lua` (`11/11 RESULT PASS`, including `$F4`/`$FF` nametable checks and visual inspection of `build/arcade_west_right_door.png`, `build/arcade_east_left_door.png`, `build/arcade_west_left_walkback.png`), `tests/error_ash.lua`, `tests/arcade_signs.lua`, `tests/arcade_smoke.lua` (all 8 booths + exit), `tests/arcade_marquee_text.lua`, `tests/mini_arcade_theme.lua`, and `python -m unittest discover -s tests` (`208/208 OK`).
+
+## 2026-12-14 — *Barba Snake*: Palace Halls Path Removal & Great Palace CHR/Palette Overhaul (`snake-b63` / `snake-compat-b64` / `b1541`)
+
+- **Palace Halls (`stage_idx = 2`) Path Removal ([tools/snake_art.py](file:///c:/jbax-and-his-ai-pals/019-z2-barba/tools/snake_art.py)):**
+  - Cleared `road_waypoints[2]` (`[]`) in `extract_z2_stage_maps` so Stage 2 (`PALACE HALLS`) renders a clean flagstone floor without the central yellow road strip.
+- **Great Palace (`stage_idx = 3`) Authentic CHR & Palettes ([tools/snake_art.py](file:///c:/jbax-and-his-ai-pals/019-z2-barba/tools/snake_art.py), [src/snake.asm](file:///c:/jbax-and-his-ai-pals/019-z2-barba/src/snake.asm)):**
+  - Pointed `z2_gp_bank` at Zelda II's real Great Palace 4 KB BG CHR bank (`CHR_OFFSET + 13 * 4096`, 8 KB Bank `$06`) instead of Palace 6 (Bank 25).
+  - Extracted Great Palace beveled gold brick pillars (`META_WALL_OBSID`, Bank 13 `$64/$65`), dark bronze recessed brick floor (`META_FLOOR_GP`, Bank 13 `$68/$69`), teal orb pedestal corner bastions (`META_WALL_GP_ORB` `$D4`, Bank 13 `$5C..$5F`), and muted teal brick causeway (`META_FLOOR_BRIDGE`, Bank 13 `$7E`).
+  - Added `StageObs2TileTbl` and `StagePal3Tbl` in `src/snake.asm`, updated `ApplyStagePal` to load Stage 3 BG Pal 1 (`$07/$27/$37`, gold/bronze) and BG Pal 3 (`$0C/$1C/$3C`, teal/cyan) from `prg5.asm` `$801E`, and updated `EmitArenaSubrow` / `QuadPaletteForScreenXY` for `CELL_WALL2`.
+- **Verification:**
+  - Rebuilt standalone Mapper 176 (`play/nes/snake-b63.nes`), standalone MMC3 (`play/compat/nes/snake-compat-b64.nes`), 6-slot Snake checkpoint pack (`build/snake-pack/`), and combined ROM (`build/barba.nes`, Build `#1541`).
+  - Passed [tests/subgames/snake_standalone.lua](file:///c:/jbax-and-his-ai-pals/019-z2-barba/tests/subgames/snake_standalone.lua) (`41/41 RESULT PASS`) on both `build/subgames/snake.nes` and `play/compat/nes/snake-compat-b64.nes`, including new Stage 2 no-path and Stage 3 Great Palace tile/palette assertions (`snake_stage3_palace.png`, `snake_stage4_great_palace.png` visually verified).
+  - `python -m unittest discover -s tests`: `207/208` passed (pre-existing `test_all_play_cmd_launchers_valid_and_in_sync` failure on `play/flavors/cmd/Play Barba MMC3x.cmd` and `Play Barba MMCX.cmd`).
+  - [tests/subgames/snake_in_rom.lua](file:///c:/jbax-and-his-ai-pals/019-z2-barba/tests/subgames/snake_in_rom.lua): Darunia `$3C` entry into Snake (`$FFFA=$7840`), Start+Select return, and restore passed; failed on pre-existing stale Rauru Arcade booth coordinates (`p0 x=$C0` instead of `p1 x=$80` from `b1536`).
+
+## 2026-12-14 — Darunia Barba Snake Banner, Rug & Indoor Cloud Fixes (`b1537` / `b1538`)
+
+- **East Hyrule Town Dialogue CHR & Indoor Room `$3C` ([src/scanline_irq.inc](file:///c:/jbax-and-his-ai-pals/019-z2-barba/src/scanline_irq.inc)):**
+  - Updated `UpdateSceneryChr6` (`@chk_arcade_dlg`) to allow both West (`$0707=1`) and East (`$0707=2`) Hyrule towns during dialogue (`$074C=2`) instead of only `$0707=1`, preventing MMC3 R0 from staying stuck at Rug bank `186` and garbling the Barba Snake marquee banner during `"BARBA SNAKE / INSERT COIN!"` and win-return dialogues.
+  - Updated `IsSpriteCloudRoom6` (`@town`) under `WALDO_PORTAL` so room `$3C` (Darunia's Barba Snake Mini-Arcade) is treated as indoor (`IS_CLOUD_ROOM=1`), removing drifting outdoor ceiling clouds and outdoor R4 (`229`).
+- **Arcade Portal Melt, Wipe-In & Resume Rug Split ([src/waldo_portal.inc](file:///c:/jbax-and-his-ai-pals/019-z2-barba/src/waldo_portal.inc)):**
+  - Updated `BarbaWaldoEnter8` to wait for the current frame to finish before disabling IRQs (`$E000`) and starting `BarbaMelt8`.
+  - Updated `BarbaMelt8` / `BarbaWipeIn8` / `BarbaMeltFrameLoop` (using `MELT_DIR` bit 7 for Arcade-themed rooms) to reset `R0 = 128` during VBlank and swap `R0 = 186` at `sl ~207` HBlank after `MELT_BAND == 25`, keeping the rug crisp across melt-out and wipe-in frames.
+  - Updated `BarbaWaldoRestore8` (`@resume_z2`) to reset `R0 = 128`, restore `$2000`/`$2001`, re-enable IRQs, and re-arm Stage 0/1 via `VblankOverrun6`, and updated `ArcadeTownChr8` to recognize an already-armed Stage 1 rug IRQ (`IRQ_COUNT=2`, `IRQ_MASK[1]=$03`).
+- **Verification:**
+  - Built combined (`build/barba.nes`, `play/barba-b1539.nes`) and standalone MMC3 (`play/compat/nes/barba-z2-compat-b1538.nes`).
+  - Extended [tests/mini_arcade_theme.lua](file:///c:/jbax-and-his-ai-pals/019-z2-barba/tests/mini_arcade_theme.lua) with `darunia_snake` (`$3C`), indoor `IS_CLOUD_ROOM` checks, `"INSERT COIN!"` dialogue banner/rug checks, melt rug check, and Start+Select return wipe-in/post-return checks (`RESULT PASS`).
+  - Passed `tests/arcade_signs.lua`, `tests/arcade_sign_burn.lua`, and `tests/cloud_poof.lua` (`RESULT PASS`). (`tests/scanline_irq.lua` had a pre-existing unrelated failure on `Dark Barba entrance enables bottom letterbox bar`; `tests/arcade_pause_vblank.lua` was skipped because no `arcade_hub` test pack is generated.)
+
 ## 2026-12-13 — Two-Wing Barba's Arcade Layout (`b1536`)
 
 - **Full-Screen Spacing Across West (`$1C`) & East (`$1D`) Wings ([src/waldo_portal.inc](file:///c:/jbax-and-his-ai-pals/019-z2-barba/src/waldo_portal.inc), [tools/portal_pool.py](file:///c:/jbax-and-his-ai-pals/019-z2-barba/tools/portal_pool.py), [tools/build.py](file:///c:/jbax-and-his-ai-pals/019-z2-barba/tools/build.py)):**
@@ -10,6 +61,15 @@
 - **Verification:**
   - Built `build/barba.nes` and `play/barba-b1536.nes` via `python tools/build.py`.
   - Passed `tests/arcade_signs.lua`, `tests/arcade_smoke.lua` (all 8 booths across `$1C` and `$1D`, plus full walk-out back to Rauru `$01`), `tests/arcade_rauru_entry.lua`, `tests/arcade_sign_burn.lua`, and `tests/arcade_players.lua`.
+
+## 2026-12-14 — Forest Tree Canopy Rustling (`b1539` / `b1540`)
+
+- **Tree Canopy Rustling ([tools/build.py](file:///c:/jbax-and-his-ai-pals/019-z2-barba/tools/build.py), [src/scanline_irq.inc](file:///c:/jbax-and-his-ai-pals/019-z2-barba/src/scanline_irq.inc)):**
+  - Added `_rustle_canopy` in `tools/build.py` to animate the tree canopy tile pairs (`$50/$52`, `$51/$53` interior leaf clusters and `$54/$55` hanging leaf tips) across the existing West (`206..213`) and East (`246..253`) wind R0 CHR banks with zero new CHR bank allocations.
+  - Updated `ScanOwScenery3` (`@no_grass` -> `@find_canopy`) to scan rows `0..4` (`$6000..$604F`) for `$8C`/`$8D` tree canopy so regular forest encounters without grass sprigs (`rm=27`/`28`) also rustle via `UpdateGrassChr6` (`OW_HAS_GRASS = 1`), while canopy-only `west-forest` (`rm=03`) remains excluded.
+- **Verification:**
+  - Added `west-forest-canopy` (`room=$27`, `grass=true`) to [tests/ow_clouds.lua](file:///c:/jbax-and-his-ai-pals/019-z2-barba/tests/ow_clouds.lua); `west-forest`, `west-forest-canopy`, `west-forest-grass`, and `west-swamp` all passed in `build/ow-clouds.txt` (pre-existing `east-grass trail slots and body bend` failure unrelated).
+  - Rebuilt combined (`play/barba-b1539.nes`) and flavor (`play/flavors/nes/barba-mmc3x-b1540.nes`, `play/flavors/nes/barba-mmcx-b1540.nes`) ROMs.
 
 ## 2026-12-13 — West Hyrule Forest & Swamp Grass-Sprig Sway (`b1533` / `b1534`)
 
@@ -101,11 +161,20 @@
 - **Centered 160×144 Viewport ([src/sml_kernel.asm](file:///c:/jbax-and-his-ai-pals/019-z2-barba/src/sml_kernel.asm)):**
   - Centered the 160×144 Game Boy viewport at `(48, 48)` on the 256×240 NES screen: shifted GB nametable rows `0..17` (`$9800-$9A3F`) by `+$C0` (`$20C0-$22FF`) and mirrored to `$24C0-$26FF` (with `PPU_Q_LEN` cap raised to `117` and `sei`/`cli` guarding direct LCD-off `$2006/$2007` writes against NMI latch corruption), clipped HUD rows `0..1` columns `20..31`, moved the MMC3 scanline IRQ split to scanline `64`, set HUD scroll X to `208` on `$2400`, updated `Irq` to `(SCX - 48) & $FF` with `$2000` nametable X selection (`$2400` when `SCX < 48`), and offset OAM sprites by `+48` (`Y+$1F`, `X+$28`).
 - **Translator & Kernel Speedup ([tools/gb2nes.py](file:///c:/jbax-and-his-ai-pals/019-z2-barba/tools/gb2nes.py), [tools/pack_sml.py](file:///c:/jbax-and-his-ai-pals/019-z2-barba/tools/pack_sml.py), [src/sml_kernel.asm](file:///c:/jbax-and-his-ai-pals/019-z2-barba/src/sml_kernel.asm)):**
-  - Direct-addressed constant WRAM/HRAM/OAM/VRAM-mirror/IO reads & writes (`$EA`/`$FA`/`$E0`/`$F0`), inlined `PUSH`/`POP`, 16-bit `INC`/`DEC`, `ADD HL, BC/DE/HL`, and `XOR A`/`AND A`/`OR A`/`AND|XOR|OR|CP d8`, moved `< $0600` into fixed `BANK30`, packed `JP`/`JR`/fallthrough connected components together into `BANK8..23` (fixing a cross-bank `JP`/return `R7` mismatch crash in World 1-1), replaced `GbFarJmp` with `GbFarCall`+`rts`, cached `CUR_R6_BANK`, streamlined `GbReadPtr`/`GbWritePtr`, and added native `SmlHook_3ED1` (replacing the 32× `ADD HL, DE` tile-lookup loop).
-  - Improved throughput from 4.3–9 NES frames per GB frame (~7–14 FPS) to 2–3 NES frames per GB frame (20–30 FPS in gameplay; 2.5× faster boot/title).
+  - Direct-addressed constant WRAM/HRAM/OAM/VRAM-mirror/IO reads & writes (`$EA`/`$FA`/`$E0`/`$F0`), inlined `PUSH`/`POP`, 16-bit `INC`/`DEC`, `ADD HL, BC/DE/HL`, `ADD`/`SUB` `r8`/`d8`, `CP` `r8`/`d8`, and `XOR A`/`AND A`/`OR A`/`AND|XOR|OR d8`, moved `< $0600` into fixed `BANK30`, packed `JP`/`JR`/fallthrough connected components together into `BANK8..23` (`1150` insns/bank, fixing a cross-bank `JP`/return `R7` mismatch crash in World 1-1), replaced `GbFarJmp` with `GbFarCall`+`rts`, added intra-block dead-flag elimination + branch fusion (`_flags_live_after` / `_fusable_branch`), added 256-byte page-dispatch tables (`RdPageHi`/`WrPageHi`/`RomR6Tbl`) + `CUR_R6_BANK` caching, fixed `$9A-$1F` (`$7B..$7C`) VRAM readback mirror offset, raised `PPU_Q_LEN` cap to `121`, and added native `SmlHook_3ED1` (replacing the 32× `ADD HL, DE` tile-lookup loop).
+  - Improved throughput from 4.3–9 NES frames per GB frame (~7–14 FPS) to **60 FPS** when idle/standing and **20–30 FPS** during active World 1-1 walking/scrolling.
 - **Verification:**
   - [tests/subgames/sml_standalone.lua](file:///c:/jbax-and-his-ai-pals/019-z2-barba/tests/subgames/sml_standalone.lua) passed (`RESULT PASS (9/9)`) on both `play/nes/sml.nes` (Mapper 176) and `play/compat/nes/sml-compat.nes` (MMC3).
   - `python tools/create_subgame_pack.py --game sml --prepare-only --force` passed (`F1–F2`), and `python -m unittest discover -s tests` passed (`207` tests `OK`).
+
+## 2026-12-15 — *Super Mario Land* (`sml`) Stitched into `barba.nes` (New Kasuto Mini-Arcade `R$3E`)
+
+- **Combined-ROM Portal Integration ([src/sml_kernel.asm](file:///c:/jbax-and-his-ai-pals/019-z2-barba/src/sml_kernel.asm), [tools/pack_sml.py](file:///c:/jbax-and-his-ai-pals/019-z2-barba/tools/pack_sml.py), [tools/rom_layout.py](file:///c:/jbax-and-his-ai-pals/019-z2-barba/tools/rom_layout.py), [tools/portal_pool.py](file:///c:/jbax-and-his-ai-pals/019-z2-barba/tools/portal_pool.py), [tools/pack_waldo.py](file:///c:/jbax-and-his-ai-pals/019-z2-barba/tools/pack_waldo.py), [tools/build.py](file:///c:/jbax-and-his-ai-pals/019-z2-barba/tools/build.py), [src/waldo_portal.inc](file:///c:/jbax-and-his-ai-pals/019-z2-barba/src/waldo_portal.inc)):**
+  - Added `PortalBoot` (`$E000`, preserving guest WRAM bank `$A3` and `$5FF0=$21`/`$5FF1=$30` 8 KB CHR-RAM mode), `Start+Select` return (`PortalReturn` + `PortalTrampSlot` via `build_return_helper`, 60-frame debounce at `$7FFF`), and World 1-1 clear goal (`$03B3 == $05`/`$06` latches `PORTAL_WIN_FLAG=1`, transitioning to `$12`/`$02` auto-returns via `PortalReturn` with reward `$63BC=1`, `game_id=12`).
+  - Allocated `sml` in the 256 KB PRG slot at `768 KB` (`reg_5ff0=0x21`, `reg_5ff1=0x30`), opened New Kasuto street door `R$13 -> R$3E` Mini-Arcade, and added `ArcadeName12` / `ArcadeSign12` (`MARIO LAND!`).
+- **Verification (`Build #1543`, SHA-256 `ca22feafb535be0325401a8b4587395b7a9a2852536f15769bea35ff31259f17`):**
+  - [tests/subgames/sml_in_rom.lua](file:///c:/jbax-and-his-ai-pals/019-z2-barba/tests/subgames/sml_in_rom.lua) passed (`RESULT PASS`, 10/10 checks: New Kasuto `R$3E` portal prompt → `B` launches SML → `Start` enters World 1-1 → `Start+Select` returns with `$63BC=0` → re-entering and clearing 1-1 (`$03B3 = $05 -> $12`) latches `PORTAL_WIN_FLAG=1` and auto-returns with `$63BC=1`).
+  - [tests/subgames/sml_standalone.lua](file:///c:/jbax-and-his-ai-pals/019-z2-barba/tests/subgames/sml_standalone.lua) passed on `play/nes/sml.nes`, and `python -m unittest discover -s tests` passed (`208` tests `OK`).
 
 ## 2026-12-13 — *Super Mario Land* (`sml`) World 1-1 Playable + Mapper 176 + 2A03 Audio + Playtest Launcher
 

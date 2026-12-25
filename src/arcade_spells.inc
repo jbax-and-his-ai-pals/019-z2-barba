@@ -1688,12 +1688,14 @@ ArcadeAttrStarted2:
     beq ArcadeRoomNo2
     rts                     ; C=1
 
-; C=1 in Barba's Arcade (Rauru rooms $1C / $1D).
+; C=1 in Barba's Arcade (Rauru rooms $1C / $2A).
 ArcadeRoom2:
     lda $0561
-    and #$FE
     cmp #$1C
+    beq :+
+    cmp #$2A
     bne ArcadeRoomNo2
+:
     lda $056B
     bne ArcadeRoomNo2
     lda $0707

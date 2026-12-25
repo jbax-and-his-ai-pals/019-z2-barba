@@ -29,9 +29,14 @@ emu.addMemoryCallback(function()
 end, emu.callbackType.exec, 0xC000, 0xFFFF)
 
 local function startWarp(slot)
-    write(0x707, 1)
-    write(0x706, slot.town)
+    local world = slot.world or (slot.town >= 4 and 2 or 1)
+    local region = slot.region or (world == 2 and 2 or 0)
+    write(0x707, world)
+    write(0x706, region)
+    write(0x70A, region)
     write(0x056B, slot.town)
+    write(0x0568, slot.town > 0 and (slot.town - 1) or 0)
+    write(0x6380, 0xFF) -- Invalidate arcade sign cache so consecutive same-room warps redraw.
     write(0x769, 3)
     write(0x561, slot.room)
     write(0x701, 0)
@@ -75,13 +80,16 @@ emu.addEventCallback(function()
                 emu.stop(0)
                 return
             end
+            write(0x6806, 0xFF)
+            write(0x6807, 0xFF)
             startWarp(PORTAL_SLOTS[idx])
         end
     elseif phase == 'load_room' then
-        if PORTAL_SLOTS[idx].room == 0x1C and frame - phaseStart <= 5 then
+        local room = PORTAL_SLOTS[idx].room
+        if (room == 0x1C or room == 0x2A) and frame - phaseStart <= 5 then
             write(0x73E0, 1) -- Re-seed after $CDB8 town-bank copy into $7300-$73FF.
         end
-        if frame - phaseStart >= 90 and read(0x736) == 0x0B then
+        if frame - phaseStart >= 90 and read(0x726) == 0 and read(0x736) == 0x0B then
             phase = 'walk'
             phaseStart = frame
         elseif frame - phaseStart > 400 then

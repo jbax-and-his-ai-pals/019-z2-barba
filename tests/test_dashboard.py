@@ -90,6 +90,7 @@ class TestDashboardBuilder(unittest.TestCase):
             'id="view-arcademarquee"',
             'id="view-particles"',
             'id="view-wind"',
+            'id="view-townsmoke"',
             'id="view-falsewalls"',
             'id="view-snaketiles"',
             'id="view-duck"',
@@ -101,6 +102,7 @@ class TestDashboardBuilder(unittest.TestCase):
             "arcade_marquee_ui.js",
             "particles_ui.js",
             "wind_ui.js",
+            "town_smoke_ui.js",
             "false_walls_ui.js",
             "snake_tiles_ui.js",
             "duck_tiles_ui.js",
@@ -115,6 +117,7 @@ class TestDashboardBuilder(unittest.TestCase):
             "local_arcade_marquee_data.js",
             "local_particles_data.js",
             "local_wind_data.js",
+            "local_smoke_data.js",
             "local_false_walls_data.js",
             "local_snake_tiles_data.js",
             'id="cli-cmd"',
@@ -138,6 +141,7 @@ class TestDashboardBuilder(unittest.TestCase):
             'id="view-arcademarquee"',
             'id="view-particles"',
             'id="view-wind"',
+            'id="view-townsmoke"',
             'id="view-falsewalls"',
             'id="view-snaketiles"',
             'id="view-duck"',
@@ -149,6 +153,7 @@ class TestDashboardBuilder(unittest.TestCase):
             "arcade_marquee_ui.js",
             "particles_ui.js",
             "wind_ui.js",
+            "town_smoke_ui.js",
             "false_walls_ui.js",
             "snake_tiles_ui.js",
             "duck_tiles_ui.js",
@@ -163,6 +168,7 @@ class TestDashboardBuilder(unittest.TestCase):
             "local_arcade_marquee_data.js",
             "local_particles_data.js",
             "local_wind_data.js",
+            "local_smoke_data.js",
             "local_false_walls_data.js",
             "local_snake_tiles_data.js",
             'id="cli-cmd"',
@@ -360,6 +366,7 @@ class TestDashboardBuilder(unittest.TestCase):
                 "particles",
                 "wind",
                 "lavafx",
+                "townsmoke",
                 "falsewalls",
                 "snaketiles",
                 "sub-unfgame",
@@ -416,6 +423,8 @@ class TestDashboardBuilder(unittest.TestCase):
                 "feud_puzzles_ui.js",
                 "wheel_puzzles_ui.js",
                 "arcade_marquee_ui.js",
+                "town_smoke_ui.js",
+                "local_smoke_data.js",
                 "duck_tiles_ui.js",
                 "z2_strings_ui.js",
             ):
@@ -753,9 +762,9 @@ class TestArcadeMarqueeDashboard(unittest.TestCase):
         summary = payload["summary"]
         self.assertEqual(summary["ticker_count"], 16)
         self.assertEqual(summary["entry_point_count"], 16)
-        self.assertEqual(summary["booth_count"], 13)
+        self.assertEqual(summary["booth_count"], 14)
         self.assertEqual(summary["clear_count"], 11)
-        self.assertEqual(summary["total_count"], 40)
+        self.assertEqual(summary["total_count"], 41)
         self.assertEqual(summary["invalid_count"], 0)
 
 
@@ -769,6 +778,32 @@ if __name__ == "__main__":
         all_text = " ".join(p["full_text"] for p in payload["puzzles"]) + " " + " ".join(wheel_puzzles.WHEEL_BARBA_CONTESTANTS)
         for forbidden in ("LIZALFOS", "KOBOLD", "PARUTAMU", "ANERU", "FIRE BAGO-BAGO", "RED POTION"):
             self.assertNotIn(forbidden, all_text)
+
+
+class TestTownSmokeDashboard(unittest.TestCase):
+    def test_build_and_write_town_smoke_data(self) -> None:
+        import town_smoke_dashboard
+
+        payload = town_smoke_dashboard.build_town_smoke_payload()
+        self.assertEqual(
+            list(payload["scenes"].keys()),
+            ["smoke_darunia_west", "smoke_darunia_secret", "smoke_darunia_east"],
+        )
+        for sid, sc in payload["scenes"].items():
+            self.assertTrue(sc.get("chimneys"), f"{sid} should have detected chimneys")
+            self.assertIn("smoke_idle", sc["clips"])
+        self.assertGreaterEqual(len(payload["sets"]), 6)
+        for s in payload["sets"]:
+            self.assertEqual(len(s["stages"]), 3)
+            for st in s["stages"]:
+                self.assertEqual(len(st), 128)
+        self.assertGreaterEqual(len(payload["presets"]), 6)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            out_path = town_smoke_dashboard.write_town_smoke_data_js(out_dir=Path(tmp))
+            self.assertTrue(out_path.is_file())
+            txt = out_path.read_text(encoding="utf-8")
+            self.assertTrue(txt.startswith("window.TOWN_SMOKE_DATA = "))
 
 
 if __name__ == "__main__":

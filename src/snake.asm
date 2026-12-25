@@ -122,6 +122,7 @@ META_TITLE_WATER = $C4
 META_FLOOR_GP    = $C8
 META_FLOOR_BRIDGE = $CC
 META_WALL_PAL_BLK = $D0
+META_WALL_GP_ORB  = $D4
 
 ; Title-only R1 banks (banks 14..21, phases 0..3)
 TILE_TITLE_STAR_A = $8E
@@ -345,6 +346,8 @@ StageSpeedTbl:
     .byte 14, 12, 10, 8
 StageObsTileTbl:
     .byte META_WALL_ROCK, META_WALL_ROCK, META_WALL_PAL, META_WALL_OBSID
+StageObs2TileTbl:
+    .byte META_WALL_PAL_BLK, META_WALL_PAL_BLK, META_WALL_PAL_BLK, META_WALL_GP_ORB
 StageFloorTbl:
     .byte META_FLOOR_GRASS, META_FLOOR_ROCK, META_FLOOR_TILE, META_FLOOR_GP
 StagePathTbl:
@@ -355,7 +358,14 @@ StagePal1Tbl:
     .byte $19, $29, $30    ; Stage 0: Hyrule Field (Z2 Overworld Grass & Forest)
     .byte $07, $17, $27    ; Stage 1: Death Mountain (Volcanic rust & amber gravel)
     .byte $00, $10, $30    ; Stage 2: Palace Halls (Z2 Parapa Palace gray & white stone)
-    .byte $00, $10, $20    ; Stage 3: Great Palace (Dark charcoal & silver obsidian)
+    .byte $07, $27, $37    ; Stage 3: Great Palace (Z2 Bank 5 $8022 gold/bronze bricks)
+
+; 4 Stage BG Palette 3 sets (cols 1..3; color 0 is $0F)
+StagePal3Tbl:
+    .byte $17, $28, $30    ; Stage 0: Hyrule Field (Mountains, Road, Outer Border)
+    .byte $17, $28, $30    ; Stage 1: Death Mountain (Mountains, Trail, Outer Border)
+    .byte $17, $28, $30    ; Stage 2: Palace Halls (Outer Border)
+    .byte $0C, $1C, $3C    ; Stage 3: Great Palace (Z2 Bank 5 $8026 teal/cyan blocks & border)
 
 ; Shared base BG palettes (16 bytes; Pal 1 bytes 5..7 overwritten per stage)
 BasePalettes:
@@ -1126,7 +1136,7 @@ LoadTitlePalettes:
     bne @loop
     rts
 
-; Patch BG Palette 1 ($3F05-$3F07) for stage A (0..3)
+; Patch BG Palette 1 ($3F05-$3F07) and BG Palette 3 ($3F0D-$3F0F) for stage A (0..3)
 ApplyStagePal:
     lda stage_idx
     and #$03
@@ -1144,6 +1154,16 @@ ApplyStagePal:
     lda StagePal1Tbl+1,x
     sta PPUDATA
     lda StagePal1Tbl+2,x
+    sta PPUDATA
+    lda #$3F
+    sta PPUADDR
+    lda #$0D
+    sta PPUADDR
+    lda StagePal3Tbl,x
+    sta PPUDATA
+    lda StagePal3Tbl+1,x
+    sta PPUDATA
+    lda StagePal3Tbl+2,x
     sta PPUDATA
     rts
 
@@ -2662,7 +2682,17 @@ EmitArenaSubrow:
 :   lda #META_WALL_WATER
     bne @emit_c
 @c_wall2:
-    lda #META_WALL_PAL_BLK
+    txa
+    pha
+    ldx stage_idx
+    lda play_mode
+    beq :+
+    ldx #$00
+:   lda StageObs2TileTbl,x
+    sta tmp0
+    pla
+    tax
+    lda tmp0
 @emit_c:
     clc
     adc tmp2                ; +0 (top half) or +2 (bottom half)
@@ -2912,7 +2942,7 @@ QuadPaletteForScreenXY:
     cmp #CELL_LAVA
     beq @pal_lava
     cmp #CELL_WALL2
-    beq @pal_grass
+    beq @pal_wall2
 @pal_empty:
     inc ptr0+1              ; FLOOR_BUF + grid_y*14
     lda (ptr0),y
@@ -2927,6 +2957,13 @@ QuadPaletteForScreenXY:
 @pal_title_empty:
     lda #$00
     rts
+@pal_wall2:
+    lda play_mode
+    bne @pal_grass
+    lda stage_idx
+    cmp #$03
+    beq @pal_path           ; Stage 3 Great Palace Orb Pedestal -> Pal 3 (Teal/Cyan)
+    bne @pal_grass          ; Stage 2 Palace Stone Block -> Pal 1 (Gray/White)
 @pal_grass:
     lda #$01                ; Forest / Palace Brick / GP Obsidian -> Pal 1
     rts

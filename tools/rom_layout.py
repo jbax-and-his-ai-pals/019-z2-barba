@@ -35,13 +35,15 @@ PARTITIONS: tuple[RomPartition, ...] = (
                  'Zelda II: Barba Edition (Banks 0..15)', active=True, wram_persistent=True),
     RomPartition('waldo', 256 * KB, 256 * KB, 1792 * KB, 256 * KB, 0xA2, 0x01, 0x10, 0xE0,
                  "There's Barba! (Where's Waldo?)", active=True),
-    RomPartition('f13', 512 * KB, 256 * KB, 384 * KB, 64 * KB, 0xA3, 0x01, 0x20, 0x30,
+    RomPartition('f13', 512 * KB, 256 * KB, 384 * KB, 64 * KB, 0xA3, 0x11, 0x20, 0x30,
                  'Friday the 13th: Barba Edition', active=True),
-    RomPartition('mm2', 768 * KB, 256 * KB, 0, 0, 0xA3, 0x21, 0x30, 0x00,
+    RomPartition('mm2', 768 * KB, 0, 0, 0, 0xA3, 0x21, 0x30, 0x00,
                  'Barba Man 2 (CHR-RAM, archived)', active=False),
+    RomPartition('sml', 768 * KB, 256 * KB, 0, 0, 0xA3, 0x21, 0x30, 0x00,
+                 'Super Mario Land (GB -> NES, CHR-RAM)', active=True),
     RomPartition('feud', 1024 * KB, 512 * KB, 1024 * KB, 128 * KB, 0xA3, 0x01, 0x40, 0x80,
                  "Barba's Beef (Family Feud) + roar bank", active=True),
-    RomPartition('smb', 1536 * KB, 256 * KB, 640 * KB, 128 * KB, 0xA3, 0x01, 0x60, 0x50,
+    RomPartition('smb', 1536 * KB, 256 * KB, 640 * KB, 128 * KB, 0xA3, 0x11, 0x60, 0x50,
                  'Super Barba Bros.', active=True),
     RomPartition('dk', 1792 * KB, 256 * KB, 512 * KB, 128 * KB, 0xA3, 0x01, 0x70, 0x40,
                  'Barba Kong (Donkey Kong)', active=True),
@@ -53,7 +55,7 @@ PARTITIONS: tuple[RomPartition, ...] = (
                  'Barba Snake (Original 2D MMC3)', active=True),
     RomPartition('zelda', 3584 * KB, 256 * KB, 0, 0, 0xA3, 0x29, 0x60, 0x00,
                  'The Legend of Barba (CHR-RAM, archived)', active=False),
-    RomPartition('mtpo', 3840 * KB, 256 * KB, 1152 * KB, 128 * KB, 0xA3, 0x09, 0x70, 0x90,
+    RomPartition('mtpo', 3840 * KB, 256 * KB, 1152 * KB, 128 * KB, 0xA3, 0x19, 0x70, 0x90,
                  "Barba's Punch-Out!! (archived)", active=False),
 )
 
@@ -120,6 +122,35 @@ def validate_layout(partitions: tuple[RomPartition, ...] = PARTITIONS) -> None:
                     f'WRAM bank 0x{p.wram_bank:02X} persistent conflict: {prev} and {p.id}'
                 )
             persistent_wram[p.wram_bank] = p.id
+    for p in partitions:
+        if p.prg_size > 0 and (p.reg_5ff0 & 0x07) <= 2:
+            prg_inner_mask = 0x3F >> (p.reg_5ff0 & 0x07)
+            prg_base = ((p.reg_5ff0 & 0x80) << 1) | ((p.reg_5ff0 & 0x08) << 4) | (p.reg_5ff1 & 0x7F)
+            hw_prg_offset = (((prg_base << 1) & ~prg_inner_mask) * 8192) % MAX_PRG_BYTES
+            if hw_prg_offset != p.prg_offset:
+                raise ValueError(
+                    f'PRG {p.id}: FK23C registers ($5FF0=0x{p.reg_5ff0:02X}, $5FF1=0x{p.reg_5ff1:02X}) '
+                    f'map to 0x{hw_prg_offset:X}, expected 0x{p.prg_offset:X}'
+                )
+        if p.chr_size > 0:
+            select_chr_ram = (p.reg_5ff0 & 0x20) != 0
+            if select_chr_ram or (p.reg_5ff0 & 0x40) != 0:
+                raise ValueError(
+                    f'CHR {p.id}: $5FF0=0x{p.reg_5ff0:02X} does not select MMC3 CHR-ROM mode'
+                )
+            chr_inner_mask = 0x7F if (p.reg_5ff0 & 0x10) else 0xFF
+            chr_window_bytes = (chr_inner_mask + 1) * 1024
+            if p.chr_size > chr_window_bytes:
+                raise ValueError(
+                    f'CHR {p.id}: chr_size 0x{p.chr_size:X} exceeds FK23C window 0x{chr_window_bytes:X} '
+                    f'($5FF0=0x{p.reg_5ff0:02X})'
+                )
+            hw_chr_offset = (((p.reg_5ff2 << 3) & ~chr_inner_mask) * 1024) % MAX_CHR_BYTES
+            if hw_chr_offset != p.chr_offset:
+                raise ValueError(
+                    f'CHR {p.id}: FK23C registers ($5FF0=0x{p.reg_5ff0:02X}, $5FF2=0x{p.reg_5ff2:02X}) '
+                    f'map to 0x{hw_chr_offset:X}, expected 0x{p.chr_offset:X}'
+                )
 
 
 def check_portal_pool_sync(partitions: tuple[RomPartition, ...] = PARTITIONS) -> list[str]:

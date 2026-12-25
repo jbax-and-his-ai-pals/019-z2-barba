@@ -544,8 +544,9 @@ CopyAndFinishScene6:
     lda $056B
     bne @not_arc_oam
     lda $0561
-    and #$FE
     cmp #$1C
+    beq @tail8
+    cmp #$2A
     beq @tail8
 @not_arc_oam:
     lda DRAW_FRAME
@@ -1122,8 +1123,12 @@ IsSpriteCloudRoom6:
     lda $0561
     cmp #$19
     bcc @yes_cloud
+.ifndef WALDO_PORTAL
     eor #$3C
     rts
+.else
+    bcs @no_cloud               ; room $3C is Darunia's indoor Barba Snake Mini-Arcade
+.endif
 @palaces_125:
     lda $0561
     beq @yes_cloud              ; Palace 1
@@ -1331,6 +1336,15 @@ ScanOwScenery3:
     cmp #$C0
     bcc @find_grass
 @no_grass:
+    ldy #$4F            ; rows 0..4 on page 0: forest canopy ($8C/$8D) rustles too
+@find_canopy:
+    lda $6000,y
+    cmp #$8C
+    beq @grass_found
+    cmp #$8D
+    beq @grass_found
+    dey
+    bpl @find_canopy
     lda #$06
     jmp $FFCC
 @grass_found:
@@ -1913,8 +1927,12 @@ UpdateSceneryChr6:
     rts
 @chk_arcade_dlg:
     lda $0707
-    cmp #$01
-    bne @exit_chr
+.ifndef WALDO_PORTAL
+    tay                         ; TownFoulWaterChr6's no-portal Saria path checks Y
+.endif
+    sbc #$01                    ; carry set by CMP #$02 == 02 above
+    cmp #$02
+    bcs @exit_chr               ; West ($01) and East ($02) Hyrule towns only
     jmp TownFoulWaterChr6
 @overworld_chr:
     jmp OwFoliageHop6

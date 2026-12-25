@@ -66,10 +66,18 @@ GB_AUD_3HP:     .res 1
 GB_AUD_3ON:     .res 1
 GB_AUD_4V:      .res 1
 CUR_R6_BANK:    .res 1
+GB_BANK_X2:     .res 1
 
 .include "sml_gen.inc"
 
 .segment "BANK31"
+
+PORTAL_MODE     = $7FFD
+PORTAL_WIN_FLAG = $7FFE
+PORTAL_DEBOUNCE = $7FFF
+
+; $E000: Portal entry point (called by Barba PortalTramp)
+    jmp PortalBoot
 
 ; ---------------------------------------------------------------------------
 ; Reset & Initialization
@@ -104,7 +112,7 @@ Reset:
     inx
     bne @clr_ram
 
-    ; Unlock FK23C MMC3 mode ($5FF0..$5FF2), enable MMC3 WRAM ($A001 = $80) & vertical mirroring ($A000 = 0)
+    ; Unlock FK23C MMC3 mode ($5FF0..$5FF2), enable MMC3 WRAM ($A001 = $A0) & vertical mirroring ($A000 = 0)
     lda #$80
     sta $A001
     lda #$01
@@ -116,6 +124,47 @@ Reset:
     sta $A000
     lda #$A0
     sta $A001
+    lda #$00
+    sta PORTAL_MODE
+    sta PORTAL_WIN_FLAG
+    sta PORTAL_DEBOUNCE
+    beq _SmlCommonInit
+
+PortalBoot:
+    sei
+    cld
+    ldx #$40
+    stx $4017
+    ldx #$FF
+    txs
+    inx
+    stx $2000
+    stx $2001
+    stx $4010
+@pvbl1:
+    bit $2002
+    bpl @pvbl1
+    lda #$00
+    tax
+@pclr_ram:
+    sta $0000, x
+    sta $0200, x
+    sta $0300, x
+    sta $0400, x
+    sta $0500, x
+    sta $0600, x
+    sta $0700, x
+    inx
+    bne @pclr_ram
+    lda #$00
+    sta $A000               ; vertical mirroring (preserve $5FF0/$5FF1/$A001)
+    sta PORTAL_WIN_FLAG
+    lda #$01
+    sta PORTAL_MODE
+    lda #60
+    sta PORTAL_DEBOUNCE
+
+_SmlCommonInit:
 
     ; Default PRG banks: R6=0 ($8000-$9FFF), R7=8 ($A000-$BFFF)
     lda #$00
@@ -192,6 +241,8 @@ Reset:
     sta GB_SP
     lda #$01
     sta GB_BANK
+    lda #$02
+    sta GB_BANK_X2
     lda #$91
     sta GB_LCDC
     lda #$90
@@ -210,18 +261,53 @@ Reset:
     lda NES_PPUMASK
     sta $2001
     cli
-
+    ldy #$00
     jmp gb_b0_0100
 
 ; HRAM OAM DMA routine ($FFB6): copy 40 GB OAM entries from $C000 -> NES OAM $0200
 gb_b0_FFB6:
-    lda #$C0
-    sta GB_VAL
-    lda #$46
-    sta GB_PTR_L
-    lda #$FF
-    sta GB_PTR_H
-    jmp GbIoWrite
+    ldx #$00
+@dma_c0:
+    lda $6000, x            ; Byte 0: GB Y (+16)
+    cmp #$A0                ; >= $A0 (including $B4 empty) -> offscreen
+    bcs @hide_c0
+    sec
+    sbc #$10
+    bcc @hide_c0            ; < $10 -> offscreen above
+    adc #$2E                ; C=1 guaranteed -> NES Y = (GB Y - 16) + 47 = GB Y + $1F
+    sta GB_TMP
+    lda $6001, x            ; Byte 1: GB X (+8)
+    sec
+    sbc #$08
+    cmp #160
+    bcs @hide_c0
+    adc #$30                ; C=0 guaranteed by bcs -> NES X = (GB X - 8) + 48
+    sta $0203, x
+    lda GB_TMP
+    sta $0200, x
+    lda $6002, x            ; Byte 2: GB Tile
+    sta $0201, x
+    lda $6003, x            ; Byte 3: GB Attr
+    asl a
+    and #$C0
+    sta $0202, x
+    inx
+    inx
+    inx
+    inx
+    cpx #160
+    bcc @dma_c0
+    rts
+@hide_c0:
+    lda #$FE
+    sta $0200, x
+    inx
+    inx
+    inx
+    inx
+    cpx #160
+    bcc @dma_c0
+    rts
 
 ; Native override for SML 0:3ED1: HL = $9800 + ((($FFAD-$10)>>3)*32) + (($FFAE-$08)>>3),
 ; stored to ($FFAF/$FFB0 = $03AF/$03B0). Replaces 32x ADD HL, DE loop.
@@ -261,6 +347,926 @@ SmlHook_3ED1:
     lda #$00
     sta GB_D
     sta GB_B
+    ldy #$00
+    rts
+
+; Native override for SML 0:3EFE: convert VRAM ptr ($03B0/$03AF) -> screen (Y=$03AD, X=$03AE)
+SmlHook_3EFE:
+    lda $03B0
+    sta GB_D
+    lda $03AF
+    sta GB_E
+    lda GB_F
+    and #$10
+    cmp #$10                ; C = GB_F.C
+    ror GB_D
+    ror GB_E
+    lsr GB_D
+    ror GB_E
+    lsr GB_D
+    ror GB_E
+    lsr GB_D
+    ror GB_E
+    lda GB_E
+    sec
+    sbc #$84
+    and #$FE
+    asl a
+    bcc @r1
+    ora #$01
+@r1:
+    asl a
+    bcc @r2
+    ora #$01
+@r2:
+    clc
+    adc #$08
+    sta $03AD
+    lda $03AF
+    and #$1F
+    asl a
+    asl a
+    asl a
+    clc
+    adc #$08
+    sta $03AE
+    sta GB_A
+    lda #$00
+    sta GB_B
+    php
+    lda #$00
+    bcc @nc
+    ora #$10
+@nc:
+    plp
+    bne @nz
+    ora #$80
+@nz:
+    sta GB_F
+    rts
+
+; Native override for SML 0:0153: compute VRAM ptr (3ED1) and read tile once from NES VRAM mirror
+SmlHook_0153:
+    jsr SmlHook_3ED1
+    lda GB_L
+    sta GB_PTR_L
+    ldx GB_H
+    lda RdPageHi, x
+    sta GB_PTR_H
+    lda (GB_PTR_L), y
+    sta GB_B
+    sta GB_A
+    tax
+    lda #$20
+    cpx #$00
+    bne @nz
+    ora #$80
+@nz:
+    sta GB_F
+    rts
+
+; Native override for SML 0:25A7: fill GB OAM Y ($C0xx..$C09C, step 4) with $B4
+SmlHook_25A7:
+    ldx GB_L
+    cpx #$A0
+    bcs @done
+    lda #$B4
+@loop:
+    sta $6000, x
+    inx
+    inx
+    inx
+    inx
+    cpx #$A0
+    bcc @loop
+    stx GB_L
+@done:
+    stx GB_A
+    lda #$40
+    cpx #$A0
+    bne @nz
+    ora #$80
+@nz:
+    sta GB_F
+    rts
+
+; Native override for SML 3:4823 (OAM metasprite drawer)
+; Maps GB Bank 3 contiguously into $8000-$BFFF (R6=6 for $4000-$5FFF, R7=7 for $6000-$7FFF)
+; and restores R7=CUR_CODE_BANK on exit so every Bank 3 table read is a direct 5-cycle load.
+SmlHook_3_4823:
+    ldy #$06
+    sty $8000
+    sty $8001
+    sty CUR_R6_BANK
+    iny                     ; Y = 7
+    sty $8000
+    sty $8001               ; R7 = 7 ($A000-$BFFF = GB $6000-$7FFF)
+    ldy #$00
+@slot_loop:
+    lda GB_L
+    sta $0397
+    sta GB_PTR_L
+    lda GB_H
+    sta $0396
+    cmp #$C0
+    bcc @slot_rd_slow
+    cmp #$DB
+    bcs @slot_rd_slow
+    sbc #$5F
+    sta GB_PTR_H
+    lda (GB_PTR_L), y
+    jmp @slot_rd_done
+@slot_rd_slow:
+    jsr GbReadHL
+@slot_rd_done:
+    cmp #$00
+    beq @draw_slot
+    cmp #$80
+    bne @next_slot
+    sta $0395
+    bne @draw_slot
+@next_slot:
+    lda $0397
+    clc
+    adc #$10
+    sta GB_L
+    lda $0396
+    adc #$00
+    sta GB_H
+    dec $038F
+    bne @slot_loop
+    lda #$07
+    sta $8000
+    lda CUR_CODE_BANK
+    sta $8001
+    ldy #$00
+    rts
+@done_draw:
+    lda #$00
+    sta $0395
+    beq @next_slot
+@draw_slot:
+    lda GB_H
+    cmp #$C0
+    bcc @cp7_slow
+    cmp #$DB
+    bcs @cp7_slow
+    sbc #$5F
+    sta GB_PTR_H
+    lda GB_L
+    sta GB_PTR_L
+    ldy #$00
+@cp7_fast:
+    lda (GB_PTR_L), y
+    sta $0386, y
+    iny
+    cpy #$07
+    bcc @cp7_fast
+    ldy #$00
+    lda GB_L
+    clc
+    adc #$07
+    sta GB_L
+    bcc @after_cp7
+    inc GB_H
+    jmp @after_cp7
+@cp7_slow:
+    ldx #$00
+@cp7_sl_lp:
+    stx GB_TMP2
+    jsr GbReadHL
+    ldx GB_TMP2
+    sta $0386, x
+    inc GB_L
+    bne @cp7_ni
+    inc GB_H
+@cp7_ni:
+    inx
+    cpx #$07
+    bcc @cp7_sl_lp
+@after_cp7:
+    lda $0389
+    asl a
+    clc
+    adc #$37
+    sta GB_L
+    lda #$4C
+    adc #$00
+    sta GB_H
+    jsr @b3_read_hl
+    sta GB_E
+    inc GB_L
+    bne @ni1
+    inc GB_H
+@ni1:
+    jsr @b3_read_hl
+    sta GB_D
+    jsr @b3_read_de
+    sta GB_L
+    inc GB_E
+    bne @ni2
+    inc GB_D
+@ni2:
+    jsr @b3_read_de
+    sta GB_H
+    inc GB_E
+    bne @ni3
+    inc GB_D
+@ni3:
+    jsr @b3_read_de
+    sta $0390
+    inc GB_E
+    bne @ni4
+    inc GB_D
+@ni4:
+    jsr @b3_read_de
+    sta $0391
+    inc GB_E
+    bne @ni5
+    inc GB_D
+@ni5:
+    jsr @b3_read_hl
+    sta GB_E
+    inc GB_L
+    bne @ni6
+    inc GB_H
+@ni6:
+    jsr @b3_read_hl
+    sta GB_D
+    lda GB_H
+    cmp #$40
+    bcc @go_slow_tiles
+    cmp #$80
+    bcs @go_slow_tiles
+    lda GB_D
+    cmp #$40
+    bcc @go_slow_tiles
+    cmp #$80
+    bcs @go_slow_tiles
+    lda $038D
+    cmp #$C0
+    beq @use_fast_tiles
+@go_slow_tiles:
+    jmp @tile_loop
+@use_fast_tiles:
+    lda GB_H
+    clc
+    adc #$40
+    sta GB_PTR_H
+    lda GB_L
+    sta GB_PTR_L
+    lda GB_D
+    clc
+    adc #$40
+    sta GB_JMP_H
+    lda GB_E
+    sta GB_JMP_L
+@fast_tile_loop:
+    inc GB_PTR_L
+    bne @f_ni7
+    inc GB_PTR_H
+@f_ni7:
+    lda (GB_PTR_L), y
+    cmp #$FF
+    bne @f_not_ff
+    jmp @done_draw
+@f_not_ff:
+    cmp #$FD
+    bne @f_not_fd
+    lda $038C
+    eor #$10
+    sta $038C
+    sta $0394
+    jmp @fast_tile_loop
+@f_not_fd:
+    cmp #$FE
+    bne @f_got_tile
+    lda GB_JMP_L
+    clc
+    adc #$02
+    sta GB_JMP_L
+    bcc @fast_tile_loop
+    inc GB_JMP_H
+    jmp @fast_tile_loop
+@f_got_tile:
+    sta $0389
+    lda (GB_JMP_L), y
+    sta GB_C
+    inc GB_JMP_L
+    bne @f_ni8
+    inc GB_JMP_H
+@f_ni8:
+    lda $038B
+    and #$40
+    bne @f_y_flip
+    lda $0390
+    clc
+    adc $0387
+    adc GB_C
+    jmp @f_y_done
+@f_y_flip:
+    lda $0387
+    sec
+    sbc $0390
+    sbc GB_C
+    sbc #$08
+@f_y_done:
+    sta $0393
+    lda (GB_JMP_L), y
+    sta GB_C
+    inc GB_JMP_L
+    bne @f_ni9
+    inc GB_JMP_H
+@f_ni9:
+    lda $038B
+    and #$20
+    bne @f_x_flip
+    lda $0391
+    clc
+    adc $0388
+    adc GB_C
+    jmp @f_x_done
+@f_x_flip:
+    lda $0388
+    sec
+    sbc $0391
+    sbc GB_C
+    sbc #$08
+@f_x_done:
+    ldx $038E
+    sta $6001, x
+    lda $0395
+    beq @f_vis_y
+    lda #$FF
+    bne @f_wr_y
+@f_vis_y:
+    lda $0393
+@f_wr_y:
+    sta $6000, x
+    lda $0389
+    sta $6002, x
+    lda $038C
+    ora $038B
+    ora $038A
+    sta $6003, x
+    txa
+    clc
+    adc #$04
+    sta $038E
+    bcs @f_oam_hi
+    jmp @fast_tile_loop
+@f_oam_hi:
+    inc $038D
+    jmp @done_draw
+
+@tile_loop:
+    inc GB_L
+    bne @ni7
+    inc GB_H
+@ni7:
+    lda $038C
+    sta $0394
+    jsr @b3_read_hl
+    cmp #$FF
+    bne @not_ff
+    jmp @done_draw
+@not_ff:
+    cmp #$FD
+    bne @not_fd
+    lda $038C
+    eor #$10
+    sta $038C
+    sta $0394
+    jmp @tile_loop
+@not_fd:
+    cmp #$FE
+    bne @got_tile
+    lda GB_E
+    clc
+    adc #$02
+    sta GB_E
+    bcc @tile_loop
+    inc GB_D
+    jmp @tile_loop
+@got_tile:
+    sta $0389
+    lda $0387
+    sta GB_B
+    jsr @b3_read_de
+    sta GB_C
+    lda $038B
+    and #$40
+    bne @y_flip
+    lda $0390
+    clc
+    adc GB_B
+    adc GB_C
+    jmp @y_done
+@y_flip:
+    lda GB_B
+    sec
+    sbc $0390
+    sbc GB_C
+    sbc #$08
+@y_done:
+    sta $0393
+    lda $0388
+    sta GB_B
+    inc GB_E
+    bne @ni8
+    inc GB_D
+@ni8:
+    jsr @b3_read_de
+    sta GB_C
+    inc GB_E
+    bne @ni9
+    inc GB_D
+@ni9:
+    lda $038B
+    and #$20
+    bne @x_flip
+    lda $0391
+    clc
+    adc GB_B
+    adc GB_C
+    jmp @x_done
+@x_flip:
+    lda GB_B
+    sec
+    sbc $0391
+    sbc GB_C
+    sbc #$08
+@x_done:
+    sta $0392
+    lda $038D
+    sec
+    sbc #$60
+    sta GB_PTR_H
+    lda $038E
+    sta GB_PTR_L
+    ldy #$00
+    lda $0395
+    beq @vis_y
+    lda #$FF
+    bne @wr_y
+@vis_y:
+    lda $0393
+@wr_y:
+    sta (GB_PTR_L), y
+    iny
+    lda $0392
+    sta (GB_PTR_L), y
+    iny
+    lda $0389
+    sta (GB_PTR_L), y
+    iny
+    lda $0394
+    ora $038B
+    ora $038A
+    sta (GB_PTR_L), y
+    ldy #$00
+    lda $038E
+    clc
+    adc #$04
+    sta $038E
+    bcc @ni_oam
+    inc $038D
+@ni_oam:
+    jmp @tile_loop
+
+@b3_read_hl:
+    lda GB_H
+    cmp #$40
+    bcc @b3_hl_s
+    cmp #$80
+    bcs @b3_hl_s
+    adc #$40
+    sta GB_PTR_H
+    lda GB_L
+    sta GB_PTR_L
+    lda (GB_PTR_L), y
+    rts
+@b3_hl_s:
+    jmp GbReadHL
+
+@b3_read_de:
+    lda GB_D
+    cmp #$40
+    bcc @b3_de_s
+    cmp #$80
+    bcs @b3_de_s
+    adc #$40
+    sta GB_PTR_H
+    lda GB_E
+    sta GB_PTR_L
+    lda (GB_PTR_L), y
+    rts
+@b3_de_s:
+    jmp GbReadDE
+
+; Native overrides for SML 0:2CDC (slot->HRAM), 0:2CEE (HRAM->slot), 0:2CE2, 0:2CF4
+SmlHook_2CDC:
+    lda GB_A
+    asl a
+    asl a
+    asl a
+    asl a
+    sta GB_TMP
+    lda GB_A
+    lsr a
+    lsr a
+    lsr a
+    lsr a
+    ora GB_TMP
+    sta GB_L
+    lda #$D1
+    sta GB_H
+SmlHook_2CE2:
+    ldx GB_H
+    lda RdPageHi, x
+    sta GB_PTR_H
+    lda GB_L
+    sta GB_PTR_L
+    ldy #$0C
+@loop:
+    lda (GB_PTR_L), y
+    sta $03C0, y
+    dey
+    bpl @loop
+    jmp _SmlHook_2CE2_Exit
+
+SmlHook_2CEE:
+    lda GB_A
+    asl a
+    asl a
+    asl a
+    asl a
+    sta GB_TMP
+    lda GB_A
+    lsr a
+    lsr a
+    lsr a
+    lsr a
+    ora GB_TMP
+    sta GB_L
+    lda #$D1
+    sta GB_H
+SmlHook_2CF4:
+    ldx GB_H
+    lda WrPageHi, x
+    sta GB_PTR_H
+    lda GB_L
+    sta GB_PTR_L
+    ldy #$0C
+@loop:
+    lda $03C0, y
+    sta (GB_PTR_L), y
+    dey
+    bpl @loop
+_SmlHook_2CE2_Exit:
+    lda GB_L
+    clc
+    adc #$0D
+    sta GB_L
+    bcc @no_c
+    inc GB_H
+@no_c:
+    lda #$CD
+    sta GB_E
+    lda #$FF
+    sta GB_D
+    lda #$00
+    sta GB_B
+    lda $03CC
+    sta GB_A
+    lda GB_F
+    and #$10
+    ora #$C0
+    sta GB_F
+    iny                     ; Y=$FF -> $00
+    rts
+
+; Native overrides for SML 0:0837 and 0:084C: scan enemy slots $D190..$D100 ($7190..$7100)
+SmlHook_0837:
+    lda $039C
+    beq @no_dec
+    dec $039C
+@no_dec:
+    lda #$0A
+    sta GB_B
+    ldx #$90
+    stx GB_L
+    bne _SmlHook_08_scan
+SmlHook_084C:
+    dec GB_B
+    beq _SmlHook_08_done
+    lda GB_L
+    sec
+    sbc #$10
+    sta GB_L
+    tax
+_SmlHook_08_scan:
+    lda $7100, x
+    cmp #$FF
+    bne _SmlHook_08_found
+    dec GB_B
+    beq _SmlHook_08_done
+    txa
+    sec
+    sbc #$10
+    sta GB_L
+    tax
+    bcs _SmlHook_08_scan
+_SmlHook_08_done:
+    lda #$00
+    sta GB_B
+    lda #$FF
+    sta GB_D
+    lda #$F0
+    sta GB_E
+    sta GB_L
+    lda #$D0
+    sta GB_H
+    lda GB_F
+    and #$10
+    ora #$C0
+    sta GB_F
+    rts
+_SmlHook_08_found:
+    sta GB_A
+    lda #$D1
+    sta GB_H
+    lda #$FF
+    sta GB_D
+    lda #$F0
+    sta GB_E
+    jmp SmlTramp_0851
+
+; Native overrides for SML 0:0AE1 and 0:0AF4: Superball collision slot scan $D100..$D190
+SmlHook_0AE1:
+    lda $6207
+    sta GB_A
+    cmp #$01
+    beq @ok_ae
+    lda #$40
+    bcs @nb_ae
+    ora #$10
+@nb_ae:
+    sta GB_F
+    rts
+@ok_ae:
+    lda #$0A
+    sta GB_B
+    ldx #$00
+    stx GB_L
+    beq _SmlHook_AE_scan
+SmlHook_0AF4:
+    dec GB_B
+    beq _SmlHook_AE_done
+    lda GB_L
+    clc
+    adc #$10
+    sta GB_L
+    tax
+_SmlHook_AE_scan:
+    lda $7100, x
+    cmp #$FF
+    bne _SmlHook_AE_found
+    dec GB_B
+    beq _SmlHook_AE_done
+    txa
+    clc
+    adc #$10
+    sta GB_L
+    tax
+    bcc _SmlHook_AE_scan
+_SmlHook_AE_done:
+    lda #$00
+    sta GB_B
+    sta GB_D
+    lda #$10
+    sta GB_E
+    lda #$A0
+    sta GB_L
+    lda #$D1
+    sta GB_H
+    lda GB_F
+    and #$10
+    ora #$C0
+    sta GB_F
+    rts
+_SmlHook_AE_found:
+    sta GB_A
+    lda #$D1
+    sta GB_H
+    lda #$00
+    sta GB_D
+    lda #$10
+    sta GB_E
+    jmp SmlTramp_0AF9
+
+; Native override for SML 0:255F: scan enemy OAM slots $D100..$D190, skip $FF in 12 cycles
+SmlHook_255F:
+    lda #$00
+    sta $7013
+    sta GB_C
+@slot_lp:
+    lda $7013
+    cmp #$14
+    bcs @done_slots
+    lda GB_C
+    asl a
+    asl a
+    asl a
+    asl a
+    tax
+    lda $7100, x
+    cmp #$FF
+    beq @next_slot
+    lda GB_C
+    sta GB_A
+    jsr SmlHook_2CDC
+    lda $03C3
+    cmp #$E0
+    bcs @despawn
+    lda $03C2
+    cmp #$C0
+    bcs @despawn
+    sta GB_A
+    lda #$50
+    sta GB_F
+    lda GB_B
+    pha
+    lda GB_C
+    pha
+    jsr SmlTramp_25B7
+    pla
+    sta GB_C
+    pla
+    sta GB_B
+    jmp @next_slot
+@despawn:
+    lda #$FF
+    sta $03C0
+    lda GB_C
+    sta GB_A
+    jsr SmlHook_2CEE
+@next_slot:
+    inc GB_C
+    lda GB_C
+    cmp #$0A
+    bcc @slot_lp
+@done_slots:
+    lda $7013
+    asl a
+    asl a
+    clc
+    adc #$50
+    sta GB_L
+    lda #$C0
+    sta GB_H
+    jmp SmlHook_25A7
+
+; Native override for SML 0:263F: scan enemy AI slots $D100..$D190, skip $FF in 9 cycles
+SmlHook_263F:
+    lda #$00
+    sta GB_L
+    lda #$D1
+    sta GB_H
+@slot_lp:
+    ldx GB_L
+    lda $7100, x
+    cmp #$FF
+    bne @active
+    txa
+    clc
+    adc #$10
+    sta GB_L
+    cmp #$A0
+    bcc @slot_lp
+    lda #$A0
+    sta GB_A
+    lda #$C0
+    sta GB_F
+    rts
+@active:
+    lda GB_F
+    and #$10
+    sta GB_F
+    ldx GB_SP
+    lda #$D1
+    sta $0400, x
+    dex
+    lda GB_L
+    sta $0400, x
+    dex
+    stx GB_SP
+    jsr SmlHook_2CE2
+    lda #$01
+    cmp CUR_R6_BANK
+    beq @r6_ok
+    sta CUR_R6_BANK
+    ldx #$06
+    stx $8000
+    sta $8001
+@r6_ok:
+    lda $03C0
+    asl a
+    clc
+    adc #$95
+    sta GB_PTR_L
+    lda #$94
+    adc #$00
+    sta GB_PTR_H
+    lda (GB_PTR_L), y
+    sta GB_E
+    sta GB_L
+    inc GB_PTR_L
+    bne @ni
+    inc GB_PTR_H
+@ni:
+    lda (GB_PTR_L), y
+    sta GB_D
+    sta GB_H
+    sta GB_A
+    jsr SmlTramp_266D
+    ldx GB_SP
+    inx
+    lda $0400, x
+    sta GB_L
+    inx
+    lda $0400, x
+    sta GB_H
+    stx GB_SP
+    jsr SmlHook_2CF4
+    lda GB_L
+    clc
+    adc #$03                ; SmlHook_2CF4 exited via _SmlHook_2CE2_Exit (+$0D) -> total +$10
+    sta GB_L
+    cmp #$A0
+    bcs @done_263f
+    jmp @slot_lp
+@done_263f:
+    sta GB_A
+    lda #$C0
+    sta GB_F
+    rts
+
+; Native override for SML 0:1E9B: subtract GB_B from 8 OAM X bytes ($C031..$C04D, step 4)
+SmlHook_1E9B:
+    ldx #$31
+@lp:
+    lda $6000, x
+    sec
+    sbc GB_B
+    sta $6000, x
+    inx
+    inx
+    inx
+    inx
+    cpx #$51
+    bcc @lp
+    sta GB_A
+    stx GB_L
+    lda #$C0
+    sta GB_H
+    lda #$04
+    sta GB_E
+    lda #$00
+    sta GB_D
+    sta GB_C
+    lda #$C0
+    sta GB_F
+    rts
+
+; Native override for SML 0:2C96: subtract GB_B from $03C3 and 10 enemy X coords ($D103..$D193, step $10)
+SmlHook_2C96:
+    lda GB_B
+    beq @zero
+    lda $03C3
+    sec
+    sbc GB_B
+    sta $03C3
+    ldx #$03
+@lp:
+    lda $7100, x
+    sec
+    sbc GB_B
+    sta $7100, x
+    txa
+    clc
+    adc #$10
+    tax
+    cmp #$A0
+    bcc @lp
+    sta GB_A
+    lda #$40
+    sta GB_F
+    rts
+@zero:
+    sta GB_A
+    lda #$A0
+    sta GB_F
     rts
 
 DmgPalette:
@@ -352,6 +1358,37 @@ Nmi:
     lda #$01
     sta GB_VBLANK_REQ
 
+    lda PORTAL_MODE
+    beq @no_portal_nmi
+    lda $03B3               ; GB HRAM $FFB3 (SML STATE): $05/$06 = World 1-1 clear
+    cmp #$05
+    beq @set_win
+    cmp #$06
+    beq @set_win
+    ldx PORTAL_WIN_FLAG
+    beq @chk_debounce
+    cmp #$12                ; $12 / $02 after clear -> World 1-1 beaten! Auto-return
+    beq @auto_win_ret
+    cmp #$02
+    bne @chk_debounce
+@auto_win_ret:
+    jmp PortalReturn
+@set_win:
+    lda #$01
+    sta PORTAL_WIN_FLAG
+@chk_debounce:
+    lda PORTAL_DEBOUNCE
+    beq @chk_exit
+    dec PORTAL_DEBOUNCE
+    bne @no_portal_nmi
+@chk_exit:
+    lda NES_PAD1
+    and #$30
+    cmp #$30
+    bne @no_portal_nmi
+    jmp PortalReturn
+@no_portal_nmi:
+
     pla
     tay
     pla
@@ -422,6 +1459,7 @@ GbFarCall:
     lda #$07
     sta $8000
     stx $8001
+    ldy #$00
     jsr @do_ind
     ; Restore CUR_CODE_BANK
     pla
@@ -451,6 +1489,7 @@ GbFarJmp:
     lda #$07
     sta $8000
     stx $8001
+    ldy #$00
     jmp (GB_JMP_L)
 
 ; ---------------------------------------------------------------------------
@@ -590,28 +1629,13 @@ GbReadHL:
     lda GB_H
     sta GB_PTR_H
 GbReadPtr:
-    lda GB_PTR_H
-    bpl @rom
-    cmp #$C0
-    bcc @vram
-    cmp #$DB
-    bcc @wram_lo
-    cmp #$DF
-    beq @wram_df
-    cmp #$FE
-    bcc @ret_zero
-    cmp #$FF
-    bcs @not_oam_r
-    jmp @oam
-@wram_df:
-    lda #$7D                ; $DFxx -> $7Dxx (sound engine WRAM)
-    bne @wram_rd
-@wram_lo:
-    sec
-    sbc #$60
-@wram_rd:
+    ldx GB_PTR_H
+    lda RdPageHi, x
+    beq @rom
+    bmi @not_oam_r
+    cmp #$01
+    beq @ret_zero
     sta GB_PTR_H
-    ldy #$00
     lda (GB_PTR_L), y
     rts
 @ret_zero:
@@ -628,28 +1652,10 @@ GbReadPtr:
 @io_read:
     jmp GbIoRead
 @rom:
-    cmp #$40
-    bcs @romx
-    ; Bank 0 ($0000-$3FFF) -> R6 = 0 or 1
-    lsr a
-    lsr a
-    lsr a
-    lsr a
-    lsr a                   ; 0 if <$2000, 1 if $2000-$3FFF
-    jmp @read_r6
-@romx:
-    ; Bank 1..3 ($4000-$7FFF) -> R6 = GB_BANK*2 + (0 or 1)
-    sec
-    sbc #$40
-    lsr a
-    lsr a
-    lsr a
-    lsr a
-    lsr a
-    sta GB_TMP
-    lda GB_BANK
-    asl a
-    ora GB_TMP
+    lda RomR6Tbl, x
+    bpl @read_r6
+    and #$01
+    ora GB_BANK_X2
 @read_r6:
     cmp CUR_R6_BANK
     beq @r6_ready
@@ -662,101 +1668,60 @@ GbReadPtr:
     and #$1F
     ora #$80
     sta GB_PTR_H
-    ldy #$00
     lda (GB_PTR_L), y
-    rts
-@vram:
-    cmp #$98
-    bcc @vram_zero
-    cmp #$9A
-    bcc @vram_lo
-    cmp #$9C
-    bcs @vram_zero
-    sec
-    sbc #$21                ; $9A..$9B -> $7B..$7C
-    bne @vram_rd
-@vram_lo:
-    sec
-    sbc #$92                ; $98..$99 -> $06..$07
-@vram_rd:
-    sta GB_PTR_H
-    ldy #$00
-    lda (GB_PTR_L), y
-    rts
-@vram_zero:
-    lda #$00
-    rts
-@oam:
-    ldx GB_PTR_L
-    lda $0500, x
     rts
 
-; Note: clean ROM read using preserved GB_PTR_H
-; Patch @read_r6 above cleanly: we'll use GB_TMP + 16-bit indirect at GB_TMP_PTR
 GbWriteBC:
     sta GB_VAL
     lda GB_C
     sta GB_PTR_L
     lda GB_B
     sta GB_PTR_H
-    lda GB_VAL
-    jmp GbWritePtr
+    jmp _GbWritePtrVal
 GbWriteDE:
     sta GB_VAL
     lda GB_E
     sta GB_PTR_L
     lda GB_D
     sta GB_PTR_H
-    lda GB_VAL
-    jmp GbWritePtr
+    jmp _GbWritePtrVal
 GbWriteHL:
     sta GB_VAL
     lda GB_L
     sta GB_PTR_L
     lda GB_H
     sta GB_PTR_H
-    lda GB_VAL
+    jmp _GbWritePtrVal
 GbWritePtr:
     sta GB_VAL
-    lda GB_PTR_H
-    bpl @wr_rom
-    cmp #$C0
-    bcc @wr_vram
-    cmp #$DB
-    bcc @wram_wr_lo
-    cmp #$DF
-    beq @wram_wr_df
-    cmp #$FE
-    bcc @ret
-    cmp #$FF
-    bcs @not_oam
-    jmp @oam
-@wram_wr_df:
-    lda #$7D
-    bne @wram_wr_go
-@wram_wr_lo:
-    sec
-    sbc #$60
-@wram_wr_go:
+_GbWritePtrVal:
+    ldx GB_PTR_H
+    lda WrPageHi, x
+    bmi @wr_special
+    beq @wr_rom
+    cmp #$01
+    beq @ret
     sta GB_PTR_H
-    ldy #$00
     lda GB_VAL
     sta (GB_PTR_L), y
+@ret:
     rts
+@wr_special:
+    cmp #$FF
+    beq @not_oam
+    cmp #$80
+    bne @wr_vram_map
+    jmp @vram_chr           ; $8000-$97FF -> CHR-RAM
+@wr_vram_map:
+    lda GB_PTR_H
+    jmp @vram_map
 @wr_rom:
+    txa
     cmp #$20
     bcc @ret
     cmp #$40
     bcc @mbc1
     rts
-@wr_vram:
-    cmp #$98
-    bcs @not_chr
-    jmp @vram_chr           ; $8000-$97FF -> CHR-RAM
-@not_chr:
-    cmp #$9C
-    bcs @ret
-    jmp @vram_map
 @not_oam:
     ; $FF00-$FFFF
     lda GB_PTR_L
@@ -767,7 +1732,6 @@ GbWritePtr:
     tax
     lda GB_VAL
     sta $0300, x
-@ret:
     rts
 @mbc1:
     lda GB_VAL
@@ -776,6 +1740,8 @@ GbWritePtr:
     lda #$01
 @mbc_ok:
     sta GB_BANK
+    asl a
+    sta GB_BANK_X2
     rts
 @vram_chr:
     ; Convert GB 2bpp (lo0,hi0..lo7,hi7) -> NES planar 2bpp (lo0..7, hi0..7)
@@ -807,8 +1773,9 @@ GbWritePtr:
     sta $2006
     ldx GB_TMP
     stx $2006
-    ldy GB_VAL
-    sty $2007
+    lda GB_VAL
+    sta $2007
+    lda GB_TMP2
     cmp #$08
     bcc @ret_chr_cli
     cmp #$10
@@ -817,7 +1784,8 @@ GbWritePtr:
     adc #$10                ; $08..$0F -> $18..$1F
     sta $2006
     stx $2006
-    sty $2007
+    lda GB_VAL
+    sta $2007
 @ret_chr_cli:
     cli
 @ret_chr:
@@ -848,7 +1816,7 @@ GbWritePtr:
     cmp #$9A
     bcc @vram_m_lo
     sec
-    sbc #$21
+    sbc #$1F                ; $9A..$9B -> $7B..$7C
     bne @vram_m_wr
 @vram_m_lo:
     sec
@@ -859,7 +1827,6 @@ GbWritePtr:
     pha
     lda GB_TMP2
     sta GB_PTR_H
-    ldy #$00
     lda GB_VAL
     sta (GB_PTR_L), y
     pla
@@ -901,17 +1868,19 @@ GbWritePtr:
     sta $2006
     ldx GB_TMP
     stx $2006
-    ldy GB_VAL
-    sty $2007
+    lda GB_VAL
+    sta $2007
+    lda GB_TMP2
     ora #$04
     sta $2006
     stx $2006
-    sty $2007
+    lda GB_VAL
+    sta $2007
     cli
     rts
 @q_buffered:
     lda PPU_Q_LEN
-    cmp #117
+    cmp #121
     bcc @q_push
     lda IN_VBLANK_CB
     bne @vram_done
@@ -1133,21 +2102,21 @@ GbIoWrite:
     tax
 @dma_loop:
     lda (GB_PTR_L), y       ; Byte 0: GB Y (offset +16)
-    cmp #16
-    bcc @hide_oam
-    cmp #160
+    sec
+    sbc #$10
+    cmp #144
     bcs @hide_oam
     clc
-    adc #$1F                ; NES Y = GB Y - 16 - 1 + 48
+    adc #$2F                ; NES Y = (GB Y - 16) - 1 + 48
     sta GB_TMP
     iny
     lda (GB_PTR_L), y       ; Byte 1: GB X (offset +8)
-    cmp #8
-    bcc @hide_oam_y1
-    cmp #168
+    sec
+    sbc #$08
+    cmp #160
     bcs @hide_oam_y1
     clc
-    adc #$28                ; NES X = GB X - 8 + 48
+    adc #$30                ; NES X = (GB X - 8) + 48
     sta $0203, x
     lda GB_TMP
     sta $0200, x
@@ -1176,6 +2145,7 @@ GbIoWrite:
     inx
     cpy #160
     bcc @dma_loop
+    ldy #$00
     rts
 
 ; ---------------------------------------------------------------------------
@@ -1678,13 +2648,20 @@ GbAudTbl:
     and #$F8
     beq @nr42_mute
     lda GB_VAL
+    and #$07
+    bne @nr42_env
+    lda GB_VAL
     lsr a
     lsr a
     lsr a
     lsr a
     sta GB_AUD_4V
-    ora #$30
+    ora #$10                ; L=0 (length counter enabled), C=1 (constant vol)
     sta $400C
+    rts
+@nr42_env:
+    sta GB_AUD_4V
+    sta $400C               ; L=0, C=0 (hardware envelope decay to 0)
     rts
 @nr42_mute:
     lda #$00
@@ -1720,7 +2697,7 @@ GbAudTbl:
 @nr44:
     lda GB_VAL
     bpl @nr44_done
-    lda #$08
+    lda #$38                ; short 6-frame NES length counter so noise never hangs
     sta $400F
 @nr44_done:
     rts
@@ -1767,6 +2744,85 @@ _GbFreqToNes:
     sta GB_TMP2             ; T_hi
     lda GB_TMP
     rts
+
+RdPageHi:
+    .repeat 128
+        .byte $00
+    .endrepeat
+    .repeat 24
+        .byte $01
+    .endrepeat
+    .byte $06, $07, $7B, $7C
+    .repeat 36
+        .byte $01
+    .endrepeat
+    .repeat 27, i
+        .byte $60 + i
+    .endrepeat
+    .byte $01, $01, $01, $01
+    .byte $7D
+    .repeat 30
+        .byte $01
+    .endrepeat
+    .byte $05
+    .byte $FF
+
+WrPageHi:
+    .repeat 128
+        .byte $00
+    .endrepeat
+    .repeat 24
+        .byte $80
+    .endrepeat
+    .repeat 4
+        .byte $81
+    .endrepeat
+    .repeat 36
+        .byte $01
+    .endrepeat
+    .repeat 27, i
+        .byte $60 + i
+    .endrepeat
+    .byte $01, $01, $01, $01
+    .byte $7D
+    .repeat 30
+        .byte $01
+    .endrepeat
+    .byte $05
+    .byte $FF
+
+RomR6Tbl:
+    .repeat 32
+        .byte $00
+    .endrepeat
+    .repeat 32
+        .byte $01
+    .endrepeat
+    .repeat 32
+        .byte $80
+    .endrepeat
+    .repeat 32
+        .byte $81
+    .endrepeat
+
+.export PortalTrampSlot
+PortalReturn:
+    sei
+    lda #$00
+    sta $2000
+    sta $2001
+    sta $4015
+    sta $E000
+    ldx PORTAL_WIN_FLAG
+    ldy #63
+@cp_tramp:
+    lda PortalTrampSlot, y
+    sta $0300, y
+    dey
+    bpl @cp_tramp
+    jmp $0300
+PortalTrampSlot:
+    .res 64, $EA
 
 .segment "VECTORS"
     .word Nmi

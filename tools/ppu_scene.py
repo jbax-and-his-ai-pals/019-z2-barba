@@ -198,6 +198,39 @@ SCENE_SPECS: dict[str, dict[str, Any]] = {
         "page": 0,
         "clips": ["wind_idle"],
     },
+    "smoke_darunia_west": {
+        "label": "Darunia West Cottage (Rm $0F)",
+        "kind": "town_smoke",
+        "world": 2,
+        "region": 2,
+        "num": 5,
+        "room": 15,
+        "page": 3,
+        "x": 912,
+        "clips": ["smoke_idle"],
+    },
+    "smoke_darunia_secret": {
+        "label": "Darunia Secret Chimney (Rm $10)",
+        "kind": "town_smoke",
+        "world": 2,
+        "region": 2,
+        "num": 5,
+        "room": 16,
+        "page": 3,
+        "x": 864,
+        "clips": ["smoke_idle"],
+    },
+    "smoke_darunia_east": {
+        "label": "Darunia Multi-Chimney (Rm $11)",
+        "kind": "town_smoke",
+        "world": 2,
+        "region": 2,
+        "num": 5,
+        "room": 17,
+        "page": 1,
+        "x": 356,
+        "clips": ["smoke_idle"],
+    },
 }
 
 # Exact cloud tables from src/particles.inc (@cp_spr_y, @cp_spr_x, @cp_enc_x)
@@ -443,6 +476,16 @@ local function enterTown(world, region, num, room, page)
     w(0x736, 0); w(0x73D, 0); w(0x726, 1); w(0x748, 0x2C)
 end
 
+local function enterTownSmoke(world, region, num, room, page)
+    upgraded()
+    w(0xB5, 1); w(0x707, world); w(0x706, region); w(0x70A, region == 2 and 2 or 0); w(0x769, 3)
+    w(0x56B, num); w(0x561, room); w(0x568, 0); w(0x56C, 0)
+    w(0x701, 0); w(0x75C, page); w(0x704, 0)
+    w(0x73, 33); w(0x74, 3)
+    w(0x736, 0); w(0x73D, 0); w(0x726, 1)
+    w(0x748, num == 6 and 0x31 or (0x2C + (num % 4) * 2))
+end
+
 local function enterGrass(terrain, region, room)
     w(0x707, 0); w(0x706, region or 0); w(0x769, (region == 2) and 2 or 1)
     w(0x561, room or 0); w(0x568, 0); w(0x56B, 0); w(0x56C, 0)
@@ -478,6 +521,9 @@ local SCENE_PARAMS = {{
     wind_west_grass= {{kind='ow_grass', world=0, region=0, terrain=5, room=0, clips={{'wind_idle'}}}},
     wind_east_grass= {{kind='ow_grass', world=0, region=2, terrain=5, room=0, clips={{'wind_idle'}}}},
     wind_p1_outdoor= {{kind='palace_outdoor', world=3, region=0, num=1, room=0, page=0, clips={{'wind_idle'}}}},
+    smoke_darunia_west= {{kind='town_smoke', world=2, region=2, num=5, room=15, page=3, x=912, clips={{'smoke_idle'}}}},
+    smoke_darunia_secret= {{kind='town_smoke', world=2, region=2, num=5, room=16, page=3, x=864, clips={{'smoke_idle'}}}},
+    smoke_darunia_east= {{kind='town_smoke', world=2, region=2, num=5, room=17, page=1, x=356, clips={{'smoke_idle'}}}},
 }}
 
 local function setupScene(sid)
@@ -486,6 +532,8 @@ local function setupScene(sid)
         enterPalace(sp.world, sp.region, sp.num, sp.room, sp.page)
     elseif sp.kind == 'town' then
         enterTown(sp.world, sp.region, sp.num, sp.room, sp.page)
+    elseif sp.kind == 'town_smoke' then
+        enterTownSmoke(sp.world, sp.region, sp.num, sp.room, sp.page)
     elseif sp.kind == 'ow_grass' then
         enterGrass(sp.terrain, sp.region, sp.room)
     elseif sp.kind == 'lava_swamp' then
@@ -515,6 +563,7 @@ end
 
 local scenePalette = nil
 local refCapture = nil
+local sceneChimneys = nil
 local clipsOut = {{}}
 local curClip = nil
 local prevNt = nil
@@ -554,6 +603,13 @@ local function writeSceneJson(sid)
     parts[#parts + 1] = ',"chr_pool":['..table.concat(poolStrs, ',')..']'
     if refCapture then
         parts[#parts + 1] = ',"ref":{{"clip":'..jsonStr(refCapture.clip)..',"frame":'..refCapture.frame..',"rgb_b64":'..jsonStr(refCapture.rgb_b64)..'}}'
+    end
+    if sceneChimneys then
+        local chStrs = {{}}
+        for _, ch in ipairs(sceneChimneys) do
+            chStrs[#chStrs + 1] = string.format('{{"x":%d,"y":%d}}', ch.x, ch.y)
+        end
+        parts[#parts + 1] = ',"chimneys":['..table.concat(chStrs, ',')..']'
     end
     parts[#parts + 1] = ',"clips":{{'
     local cList = {{}}
@@ -600,7 +656,7 @@ local function startNextClip()
         writeSceneJson(sid)
         sceneIdx = sceneIdx + 1
         clipIdx = 1
-        chrPool = {{}}; chrMapLookup = {{}}; scenePalette = nil; refCapture = nil; clipsOut = {{}}
+        chrPool = {{}}; chrMapLookup = {{}}; scenePalette = nil; refCapture = nil; sceneChimneys = nil; clipsOut = {{}}
         startNextClip()
         return
     end
@@ -612,7 +668,7 @@ local function startNextClip()
 end
 
 local function getClipInput(sid, cname, rf)
-    if cname == 'idle' or cname == 'ledge' or cname == 'liquid' or cname == 'wind_idle' then return {{}} end
+    if cname == 'idle' or cname == 'ledge' or cname == 'liquid' or cname == 'wind_idle' or cname == 'smoke_idle' then return {{}} end
     if cname == 'drop' then
         return (rf >= 8 and rf < 56) and {{right = true}} or {{}}
     end
@@ -631,7 +687,7 @@ end
 
 local function clipLength(sid, cname)
     if cname == 'idle' or cname == 'ledge' or cname == 'liquid' then return 64 end
-    if cname == 'wind_idle' then return 128 end
+    if cname == 'wind_idle' or cname == 'smoke_idle' then return 128 end
     if cname == 'drop' then return 110 end
     if cname == 'poof' then return 96 end
     return 130
@@ -667,7 +723,7 @@ emu.addEventCallback(function()
         local sid = ORDER[sceneIdx]
         local sp = SCENE_PARAMS[sid]
         local cname = sp.clips[clipIdx]
-        if cname == 'wind_idle' then clearActors() end
+        if cname == 'wind_idle' or cname == 'smoke_idle' then clearActors() end
         if age == 80 then
             if sp.kind == 'false_wall' then
                 w(0x3B, math.floor(sp.x / 256)); w(0x4D, sp.x % 256); w(0x29, sp.y)
@@ -678,6 +734,8 @@ emu.addEventCallback(function()
                 w(0x3B, 0); w(0x4D, 160); w(0x57D, 0); w(0x479, 0)
             elseif sp.kind == 'town' then
                 w(0x3B, 0); w(0x4D, 160); w(0x57D, 0); w(0x479, 0)
+            elseif sp.kind == 'town_smoke' then
+                w(0x3B, math.floor(sp.x / 256)); w(0x4D, sp.x % 256); w(0x57D, 0); w(0x479, 0)
             elseif sp.kind == 'ow_grass' then
                 w(0x57D, 0); w(0x479, 0)
             elseif sp.kind == 'lava_palace' then
@@ -694,9 +752,9 @@ emu.addEventCallback(function()
                 end
             end
             clearActors()
-        elseif age >= 110 and r(0x736) == 0x0B then
+        elseif age >= (sp.kind == 'town_smoke' and 140 or 110) and r(0x736) == 0x0B then
             clearActors()
-            if sp.kind == 'false_wall' or cname == 'wind_idle' then w(0x12, 0) end
+            if sp.kind == 'false_wall' or cname == 'wind_idle' or cname == 'smoke_idle' then w(0x12, 0) end
             state = 'record'
             recFrame = 0
             curClip = {{frames = {{}}}}
@@ -709,8 +767,17 @@ emu.addEventCallback(function()
         local sid = ORDER[sceneIdx]
         local sp = SCENE_PARAMS[sid]
         local cname = sp.clips[clipIdx]
-        if cname == 'wind_idle' then clearActors() end
-        local cname = sp.clips[clipIdx]
+        if cname == 'wind_idle' or cname == 'smoke_idle' then clearActors() end
+        if not sceneChimneys and sp.kind == 'town_smoke' then
+            sceneChimneys = {{}}
+            local cnt = math.min(r(0x6342), 4)
+            for i = 0, cnt - 1 do
+                sceneChimneys[#sceneChimneys + 1] = {{
+                    x = r(0x6347 + i) * 256 + r(0x6343 + i),
+                    y = r(0x634B + i),
+                }}
+            end
+        end
 
         if not scenePalette then
             scenePalette = {{}}
@@ -818,7 +885,7 @@ def _postprocess_scene(scene: dict[str, Any], rom_sha: str) -> dict[str, Any]:
     scene["kind"] = kind
     scene["nes_palette"] = NES_PALETTE
 
-    cloud_tiles = {0x8D, 0x8F, 0x91} if kind == "town" else {0xC1, 0xC3, 0xC5}
+    cloud_tiles = {0x8D, 0x8F, 0x91} if kind in ("town", "town_smoke") else {0xC1, 0xC3, 0xC5}
 
     for cname, clip in scene["clips"].items():
         events: dict[str, Any] = {
@@ -844,6 +911,8 @@ def _postprocess_scene(scene: dict[str, Any], rom_sha: str) -> dict[str, Any]:
                 role = 0
                 if (oy, ox, otile) in ptcl_sigs:
                     role = 1
+                elif kind == "town_smoke" and (oattr & 0x20) != 0 and otile in {0x93, 0xB3, 0xB5}:
+                    role = 2
                 elif (oattr & 0x20) != 0 and otile in cloud_tiles:
                     for ci, cy in enumerate(_SPR_CLOUD_Y):
                         if oy == cy:

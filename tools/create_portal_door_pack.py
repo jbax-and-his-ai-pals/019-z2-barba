@@ -20,8 +20,11 @@ def _lua_slots(slots: list[dict]) -> str:
     for s in slots:
         d = s['door']
         x_mid = (d['x_lo'] + d['x_hi']) // 2
+        world = s['hyrule']['world'] if d['id'] == s['hyrule']['id'] else (2 if d['town_id'] >= 4 else 1)
+        region = 2 if world == 2 else 0
         entries.append(
             f"  {{ slot = {s['slot']}, id = {json.dumps(s['id'])}, "
+            f"world = {world}, region = {region}, "
             f"town = {d['town_id']}, room = {d['room']}, page = {d['page']}, x = {x_mid} }}"
         )
     return 'PORTAL_SLOTS = {\n' + ',\n'.join(entries) + '\n}\n'

@@ -17,12 +17,14 @@ Cross-project lessons learned from **`019-z2-barba`** (NES ROM hack) and **`026-
 3. **Connectivity `$00` vs `$FC` on Vertical Elevators:**
    - In 4-byte room connectivity (`[L, D, U, R]`), `$FC` means blocked/no exit, and `Down`/`Up == $00` also means unused — **except** Palace 1 Room 4 `Up == $00`, which genuinely connects up to Room 0 screen 2!
    - Always check `r_idx != 4` (or check whether an elevator actually exists in the room) before treating `Up == 0` as `$FF` (blocked).
+   - Preserve clearance above item ledges when compressing palace rooms. USA PRG0 Palace 5 room 17 (bank 4, area 52) has a key at column 3, row 9 between breakable $4C on row 8 and solid $4B on row 10. Omitting row 9 can put the key inside the ledge while leaving it collectible from the side. Check the spawn height as well as the pickup.
+   - Check horizontal exits against collision geometry before relying on room graph reachability. USA PRG0 P1 R7 has $20 at 4:$873A (right to R8), yet its room at 4:$8CBE decodes to solid $4B in columns 62 and 63 across all 13 rows. Test the Candle approach through R6, R10 and R9. On shorter displays, preserve the passage under R10's breakable blocks before Link has the Glove.
 
 4. **Town NPC Alt-Text (`INC $05`) Gotcha:**
    - Every NPC slot has both a normal (`$A238`/`$A2DC`) and alt (`$A29C`/`$A340`) message table entry, **but** only NPC handlers that execute `INC $05` actually switch to the alt string (`$0A/$0B`, `$0D`, `$0E` in Ruto only, `$0F`, `$14/$15/$16`, `$17/$18`). Blindly using the alt table for other NPCs shows unused/wrong text.
 
 5. **Overworld RLE `$E` vs `$F` Normalization:**
-   - Raw Overworld RLE streams (`1:$905C`, `1:$A64C`, `2:$9046`, `2:$A64C`) emit `$E` for rock/boulder tiles, which normalize to `$F` on decode. North Castle (`$2`) and Palaces (`$E`) are stamped at their fixed coordinates afterward.
+   - Preserve the distinction between Hammer rocks (raw `$E`) and the River Devil (raw `$F`) if both use the same display tile. In East Hyrule, `(29, 39)` is a Hammer rock, `(19, 44)` is the River Devil and `(4, 43)` is Great Palace. Leave the desert at `(45, 72)` and forest at `(61, 51)` intact until their respective Flute and Hammer reveals.
 
 6. **Shared Sprite Palette 1 (`$3F15`) on NES:**
    - Boss health bars, Link/Barba's partial LIFE bar, and fireballs all share Sprite Palette 1. Recoloring an enemy or boss on Palette 1 corrupts HUD bars and projectiles; use Sprite Palette 3 (`$3F1D`) instead.
@@ -33,6 +35,11 @@ Cross-project lessons learned from **`019-z2-barba`** (NES ROM hack) and **`026-
 8. **8×16 Sprite Odd-Tile Pattern Table 1 (`$1000`) Fetch (`CHR4.BG`):**
    - In NES PPU 8×16 sprite mode, odd tile IDs fetch `(tile & $FE)` from Pattern Table 1 (`$1000-$1FFF`, the `BG` half of the 8 KiB CHR bank).
    - *Trap:* Looking in `SPR4` (`$0000-$0FFF`) for **Horsehead** (`4:$962C` uses odd IDs `$13-$2F` → `BG4 $12-$2F`) or Iron Knuckle shield tiles (`4:$95D4` uses `$41-$5B` → `BG4 $40-$5A`) pulls the wrong sprites. Always check bit 0 of NES 8×16 OAM tile indices!
+
+9. **Bank 4 Type A vs. Type B & Bank 5 Enemy Tables + Real Palace Boss/Item Rooms:**
+   - Bank 4 Palaces 1, 2, 5 (Type A, `$0707=3`) use enemy routine table `$948D`, while Palaces 3, 4, 6 (Type B, `$0707=4`) use `$A98D`, and Bank 5 Great Palace (`$0707=5`) uses `$948D` and layer pointer table `$8177`.
+   - Real NES boss rooms: `P1=13` (Horsehead), `P2=20` (Helmethead), `P3=14` (Rebonack), `P4=13` (Carock), `P5=6` (Gooma), `P6=22` (Barba, plus mini-boss Rebonacks in Rooms `8` and `17`), `GP=53/54` (Thunderbird / Dark Link). Real Key Item rooms: `P1=8` (Candle), `P2=6` (Glove), `P3=11` (Raft), `P4=16` (Boots), `P5=26` (Flute), `P6=8` (Cross).
+   - Locked doors (`$0758`) and elevators (`$0757`) are recorded by Bank 7's room decoder during map command execution (not just in enemy lists), and P2–P6/GP all have genuine Room `N -> Room 0` (`U_room == 0`, `U_scr > 0`) elevator connections.
 
 ---
 

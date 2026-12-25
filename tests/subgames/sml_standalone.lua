@@ -92,7 +92,7 @@ cb_id = emu.addEventCallback(function()
   frames = frames + 1
   if frames >= 245 and frames <= 260 then
     btn = {start = true}
-  elseif frames >= 450 and frames <= 650 then
+  elseif frames >= 450 and frames <= 530 then
     btn = {right = true}
   else
     btn = {}
@@ -150,7 +150,7 @@ cb_id = emu.addEventCallback(function()
     f:close()
   end
 
-  if frames == 450 or frames == 500 or frames == 550 then
+  if frames == 450 or frames == 500 or frames == 520 then
     local pc = emu.getState()["cpu.pc"]
     local h80 = emu.read(0x0380, emu.memType.nesMemory)
     local hac = emu.read(0x03AC, emu.memType.nesMemory)
@@ -159,7 +159,7 @@ cb_id = emu.addEventCallback(function()
     for i = 0, 15 do table.insert(m, string.format("%02X", emu.read(0x6200 + i, emu.memType.nesMemory))) end
     print(string.format("F%d pc=%04X h80=%02X hac=%02X scx=%d C200=%s", frames, pc, h80, hac, scx, table.concat(m, " ")))
   end
-  if frames == 660 then
+  if frames == 540 then
     local pc = emu.getState()["cpu.pc"]
     local lcdc = emu.read(0x000D, emu.memType.nesMemory)
     local bank = emu.read(0x0009, emu.memType.nesMemory)

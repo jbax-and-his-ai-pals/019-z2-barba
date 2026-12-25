@@ -9,10 +9,10 @@ local booths = {
     {id='snake',  room=0x1C, page=1, x=0x80, nmi=0x7840},
     {id='feud',   room=0x1C, page=2, x=0x80, nmi=0xCA5E},
     {id='dk',     room=0x1C, page=3, x=0x80, nmi=0x7840},
-    {id='duck',   room=0x1D, page=0, x=0x80, nmi=0x7840},
-    {id='smb',    room=0x1D, page=1, x=0x80, nmi=0x7800},
-    {id='wheel',  room=0x1D, page=2, x=0x80, nmi=0x7850},
-    {id='f13',    room=0x1D, page=3, x=0x80, nmi=0x7852},
+    {id='duck',   room=0x2A, page=0, x=0x80, nmi=0x7840},
+    {id='smb',    room=0x2A, page=1, x=0x80, nmi=0x7800},
+    {id='wheel',  room=0x2A, page=2, x=0x80, nmi=0x7850},
+    {id='f13',    room=0x2A, page=3, x=0x80, nmi=0x7852},
 }
 
 local report = assert(io.open(OUTPUT_DIR .. '/arcade-smoke.txt', 'w'))

@@ -682,14 +682,20 @@ def build(source_path: Path, output: Path, title_roar_wav: Path | None = ROOT/'a
         hook(3, 0xB480, 'WaldoDialogCheck', 0x4C, 'a9 00 85 05 8d 8c 04', 4, group='crossover_portals')
         arcade_addr = labels['BarbaArcadeArea']
         arcade_east_addr = labels['BarbaArcadeEastArea']
+        overlay.prg(3, 0x843A, bytes.fromhex('58 f4 59 f4'), bytes.fromhex('58 ff 59 ff'),
+                    "Bank 3 left-portal top metatile $C3 uses black tile $F4", group='crossover_portals')
+        overlay.prg(3, 0x8456, bytes.fromhex('5c f4 5d f4'), bytes.fromhex('5c ff 5d ff'),
+                    "Bank 3 right-portal top metatile $CA uses black tile $F4", group='crossover_portals')
+        overlay.prg(3, 0x8486, bytes.fromhex('f4 f4 f4 f4'), bytes.fromhex('ff ff ff ff'),
+                    "Bank 3 portal-doorway body metatile $D6 uses black tile $F4", group='crossover_portals')
         overlay.prg(3, 0x855B, arcade_addr.to_bytes(2, 'little'), b'\xc2\x9c',
                     "Barba's Arcade West Wing room $1C area pointer", group='crossover_portals')
-        overlay.prg(3, 0x855D, arcade_east_addr.to_bytes(2, 'little'), b'\xc2\x9c',
-                    "Barba's Arcade East Wing room $1D area pointer", group='crossover_portals')
+        overlay.prg(3, 0x8577, arcade_east_addr.to_bytes(2, 'little'), b'\x48\x9b',
+                    "Barba's Arcade East Wing room $2A area pointer", group='crossover_portals')
         overlay.prg(3, 0x85D9, (0x73E0).to_bytes(2, 'little'), b'\x7b\x70',
                     "Barba's Arcade West Wing room $1C enemy pointer", group='crossover_portals')
-        overlay.prg(3, 0x85DB, (0x73E0).to_bytes(2, 'little'), b'\x80\x70',
-                    "Barba's Arcade East Wing room $1D enemy pointer", group='crossover_portals')
+        overlay.prg(3, 0x85F5, (0x73E0).to_bytes(2, 'little'), b'\x75\x70',
+                    "Barba's Arcade East Wing room $2A enemy pointer", group='crossover_portals')
         overlay.prg(3, 0x881C, b'\x70', b'\x71',
                     "Rauru $01 page 1 enters Barba's Arcade page 0", group='crossover_portals')
         overlay.prg(3, 0x878B, b'\x05', b'\x00',
@@ -698,10 +704,12 @@ def build(source_path: Path, output: Path, title_roar_wav: Path | None = ROOT/'a
                     "Rauru $02 page 1 house closed (no east Arcade entry)", group='crossover_portals')
         overlay.prg(3, 0x8820, b'\x00', b'\x73',
                     "Rauru $02 page 1 door destination cleared (no Arcade page 3 entry)", group='crossover_portals')
-        overlay.prg(3, 0x878E, b'\x74', b'\x09',
-                    "Barba's Arcade $1C page 3 right exit enters East Wing $1D page 0", group='crossover_portals')
-        overlay.prg(3, 0x878F, b'\x73', b'\x00',
-                    "Barba's Arcade $1D page 0 left exit returns to West Wing $1C page 3", group='crossover_portals')
+        overlay.prg(3, 0x878E, b'\xa8', b'\x09',
+                    "Barba's Arcade $1C page 3 right exit enters East Wing $2A page 0", group='crossover_portals')
+        overlay.prg(3, 0x87C3, b'\x73', b'\x6a',
+                    "Barba's Arcade $2A page 0 left exit returns to West Wing $1C page 3", group='crossover_portals')
+        overlay.prg(7, 0xCFCB, b'\x18', b'\x24',
+                    "Keep indoor depth/music across multi-room houses ($18..$3E) at $CFCB", group='crossover_portals')
         overlay.prg(3, 0x8553, labels['BaguCabinArea'].to_bytes(2, 'little'), b'\x82\x8b',
                     "Mido Bagu's Cabin R$18 portal room", group='crossover_portals')
         mini_arcade = labels['MiniArcadeArea'].to_bytes(2, 'little')
@@ -712,6 +720,7 @@ def build(source_path: Path, output: Path, title_roar_wav: Path | None = ROOT/'a
             ('Mido R$09->R$36 (duck)', 0x8AFF, 0x883D, 0xD8, 0x36, 0x858F, b'\xf0\x90', None, None, 0x87F3, 0x26, b'\x00\x00\x00\x00'),
             ('Nabooru R$0D->R$3B (wheel)', 0xA047, 0x884C, 0xEC, 0x3B, 0x8599, b'\xf0\x90', None, None, 0x8807, 0x35, b'\x00\x00\x00\x00'),
             ('Darunia R$0F->R$3C (snake)', 0xA099, 0x8853, 0xF0, 0x3C, 0x859B, b'\x66\x8a', 0x8619, b'\x8e\x70', 0x880B, 0x3C, b'\xfc\xfc\xfc\xfc'),
+            ('New Kasuto R$13->R$3E (sml)', 0xA12B, 0x8865, 0xF8, 0x3E, 0x859F, b'\xc2\x9c', None, None, 0x8813, 0x4C, b'\x00\x00\x00\x00'),
         ):
             overlay.prg(3, door_addr, b'\x01', b'\x00', f'{name} open street door', group='crossover_portals')
             overlay.prg(3, ddst_addr, bytes([ddst_new]), b'\x00', f'{name} door destination', group='crossover_portals')
@@ -2311,6 +2320,38 @@ def build(source_path: Path, output: Path, title_roar_wav: Path | None = ROOT/'a
         for slot, src_pair in enumerate(p6_pairs):
             ext_chr.patch_tiles(174, slot * 2, lava_link_pairs[src_pair], 'lava_link_r5')
 
+    def _rustle_canopy(variant: bytearray, shift: int) -> None:
+        """Apply horizontal leaf-cluster rustle to tree canopy pairs ($50/$52, $51/$53, $54/$55)."""
+        s = 1 if shift > 0 else -1
+        gust = abs(shift) > 1
+        top_rows = (0, 1, 2, 4, 5, 6) if gust else (1, 2, 5, 6)
+        bot_rows = (0, 2, 3, 4, 6, 7) if gust else (0, 3, 4, 7)
+        fringe_top = (0, 1, 2) if gust else (1, 2)
+
+        def _rot16(left_tile: int, right_tile: int, row: int, amount: int) -> None:
+            n = abs(amount) % 16
+            for plane in (0, 8):
+                lo = left_tile * 16 + plane + row
+                hi = right_tile * 16 + plane + row
+                wide = (variant[lo] << 8) | variant[hi]
+                if amount > 0:
+                    rot = ((wide >> n) | (wide << (16 - n))) & 0xFFFF
+                else:
+                    rot = ((wide << n) | (wide >> (16 - n))) & 0xFFFF
+                variant[lo] = rot >> 8
+                variant[hi] = rot & 0xFF
+
+        for row in top_rows:
+            _rot16(0x50, 0x52, row, s)
+        for row in bot_rows:
+            _rot16(0x51, 0x53, row, s)
+        for row in fringe_top:
+            _rot16(0x54, 0x55, row, s)
+        for row in (4, 5):
+            _rot16(0x54, 0x55, row, s)
+        for row in (6, 7):
+            _rot16(0x54, 0x55, row, shift)
+
     # R0 banks 206..213 are the four nonzero wind phases used by
     # UpdateGrassChr6. West Hyrule's sprig tip ($4E) fits within one tile.
     # Taper the bend toward the bottom two rows so it meets the fixed base.
@@ -2327,6 +2368,7 @@ def build(source_path: Path, output: Path, title_roar_wav: Path | None = ROOT/'a
                 if shifted.bit_count() != pixels.bit_count() or shifted > 0xFF:
                     raise ValueError('Sprig wind phase clips the tip tile')
                 variant[offset] = shifted
+        _rustle_canopy(variant, shift)
         ext_chr.write_bank(206 + phase * 2, variant, f'west_grass_p{phase}', count=2)
 
     # R0 banks 246..253 are the four nonzero wind phases for East Hyrule's
@@ -2344,6 +2386,7 @@ def build(source_path: Path, output: Path, title_roar_wav: Path | None = ROOT/'a
                 if shifted.bit_count() != pixels.bit_count() or shifted > 0xFF:
                     raise ValueError('East grass wind phase clips the tip tile')
                 variant[offset] = shifted
+        _rustle_canopy(variant, shift)
         ext_chr.write_bank(246 + phase * 2, variant, f'east_grass_p{phase}', count=2)
 
     # R0 banks 170, 172 (2 KB each): town bush ($45: tiles $4C/$4E top,

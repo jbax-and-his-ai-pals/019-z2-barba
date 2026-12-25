@@ -55,10 +55,10 @@ local booths = {
     {id='waldo', slot=0, gameId=1, room=0x1C, page=0, x=0x80, nmi=0xF8FB, rewardAddr=0x648B, expected=0x57, winPc=0xF941, bankR6=16},
     {id='feud',  slot=2, gameId=3, room=0x1C, page=2, x=0x80, nmi=0xCA5E, rewardAddr=0x63B2, expected=0x01, winPc=0xA964, bankR6=0, bankR7=1},
     {id='dk',    slot=3, gameId=4, room=0x1C, page=3, x=0x80, nmi=0x7840, rewardAddr=0x63B3, expected=0x01, winPc=0xC8B3},
-    {id='duck',  slot=5, gameId=6, room=0x1D, page=0, x=0x80, nmi=0x7840, rewardAddr=0x63B5, expected=0x01, winPc=0xD39B},
-    {id='smb',   slot=4, gameId=5, room=0x1D, page=1, x=0x80, nmi=0x7800, rewardAddr=0x63B4, expected=0x01, winPc=0x8487, bankR6=28},
-    {id='wheel', slot=6, gameId=8, room=0x1D, page=2, x=0x80, nmi=0x7850, rewardAddr=0x63B8, expected=0x01, winPc=0xC988},
-    {id='f13',   slot=1, gameId=2, room=0x1D, page=3, x=0x80, nmi=0x7852, rewardAddr=0x63B1, expected=0x01, winPc=0x8E40, f13Day3=true},
+    {id='duck',  slot=5, gameId=6, room=0x2A, page=0, x=0x80, nmi=0x7840, rewardAddr=0x63B5, expected=0x01, winPc=0xD39B},
+    {id='smb',   slot=4, gameId=5, room=0x2A, page=1, x=0x80, nmi=0x7800, rewardAddr=0x63B4, expected=0x01, winPc=0x8487, bankR6=28},
+    {id='wheel', slot=6, gameId=8, room=0x2A, page=2, x=0x80, nmi=0x7850, rewardAddr=0x63B8, expected=0x01, winPc=0xC988},
+    {id='f13',   slot=1, gameId=2, room=0x2A, page=3, x=0x80, nmi=0x7852, rewardAddr=0x63B1, expected=0x01, winPc=0x8E40, f13Day3=true},
 }
 
 local hyruleSpots = {

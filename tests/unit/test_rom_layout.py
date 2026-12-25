@@ -44,6 +44,26 @@ class TestRomLayout(unittest.TestCase):
         with self.assertRaises(ValueError):
             rom_layout.validate_layout(bad)
 
+    def test_odd_128k_chr_requires_bit4(self) -> None:
+        bad = (
+            rom_layout.RomPartition('smb_bad', 1536 * 1024, 256 * 1024, 640 * 1024, 128 * 1024, 0xA3, 0x01, 0x60, 0x50),
+        )
+        with self.assertRaises(ValueError):
+            rom_layout.validate_layout(bad)
+
+    def test_odd_128k_chr_accepted_with_bit4(self) -> None:
+        good = (
+            rom_layout.RomPartition('smb_ok', 1536 * 1024, 256 * 1024, 640 * 1024, 128 * 1024, 0xA3, 0x11, 0x60, 0x50),
+        )
+        rom_layout.validate_layout(good)
+
+    def test_256k_chr_rejected_with_128k_window(self) -> None:
+        bad = (
+            rom_layout.RomPartition('waldo_bad', 256 * 1024, 256 * 1024, 1792 * 1024, 256 * 1024, 0xA2, 0x11, 0x10, 0xE0),
+        )
+        with self.assertRaises(ValueError):
+            rom_layout.validate_layout(bad)
+
 
 if __name__ == '__main__':
     unittest.main()

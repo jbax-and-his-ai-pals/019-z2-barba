@@ -84,6 +84,7 @@ META_TITLE_WATER = 0xC4  # $C4..$C7 Title-only animated water (Pal 2: 3=$30 whit
 META_FLOOR_GP    = 0xC8  # $C8..$CB Stage 3 Great Palace speckled stone floor
 META_FLOOR_BRIDGE = 0xCC  # $CC..$CF Stage 3 Great Palace plank bridge / causeway
 META_WALL_PAL_BLK = 0xD0  # $D0..$D3 Stage 2 Palace stone block barrier (Z2 Bank 21 $BA..$BD)
+META_WALL_GP_ORB  = 0xD4  # $D4..$D7 Stage 3 Great Palace Teal Orb Pedestal (Z2 Bank 13 $5C..$5F)
 
 # Title-only R1 banks (banks 14..21, phases 0..3): preserve $80-$8D, $90-$97, $A4-$A7;
 # repurpose $8E-$8F, $98-$A3, and $A8-$FF for the Zelda II-style DRAGON title screen.
@@ -481,26 +482,23 @@ def _build_16x16_obstacles_and_pickups(z2_bytes: bytes) -> dict[int, list[str]]:
         + [''.join(str(v) for v in pb_bl[r] + pb_br[r]) for r in range(8)]
     )
 
-    # Stage 3 Great Palace obsidian masonry block (distinct from Stage 2 Palace Brick; dark 1/2/3 relief)
-    z2_gp_bank = CHR_OFFSET + 25 * 4096
-    obsid_16 = [
-        '3333333133333331',
-        '2222222122222221',
-        '2233222122222221',
-        '1111111111111111',
-        '3331333333313333',
-        '2221222222212222',
-        '2221223322212222',
-        '1111111111111111',
-        '3333333133333331',
-        '2222222122222221',
-        '2222222122332221',
-        '1111111111111111',
-        '3331333333313333',
-        '2221222222212222',
-        '2221222222212222',
-        '1111111111111111',
-    ]
+    # Stage 3 Great Palace beveled gold brick block (Z2 Bank 13 $64/$65, code $4C)
+    z2_gp_bank = CHR_OFFSET + 13 * 4096
+    gp_b64 = decode_tile(z2_bytes[z2_gp_bank + 0x64 * 16 : z2_gp_bank + 0x65 * 16])
+    gp_b65 = decode_tile(z2_bytes[z2_gp_bank + 0x65 * 16 : z2_gp_bank + 0x66 * 16])
+    obsid_16 = (
+        [''.join(str(v) for v in gp_b64[r] + gp_b65[r]) for r in range(8)]
+        + [''.join(str(v) for v in gp_b65[r] + gp_b64[r]) for r in range(8)]
+    )
+    # Stage 3 Great Palace teal orb pedestal block (Z2 Bank 13 $5C..$5F, code $C6)
+    go_tl = decode_tile(z2_bytes[z2_gp_bank + 0x5C * 16 : z2_gp_bank + 0x5D * 16])
+    go_bl = decode_tile(z2_bytes[z2_gp_bank + 0x5D * 16 : z2_gp_bank + 0x5E * 16])
+    go_tr = decode_tile(z2_bytes[z2_gp_bank + 0x5E * 16 : z2_gp_bank + 0x5F * 16])
+    go_br = decode_tile(z2_bytes[z2_gp_bank + 0x5F * 16 : z2_gp_bank + 0x60 * 16])
+    gp_orb_16 = (
+        [''.join(ow_remap[v] for v in go_tl[r] + go_tr[r]) for r in range(8)]
+        + [''.join(ow_remap[v] for v in go_bl[r] + go_br[r]) for r in range(8)]
+    )
     # Extract exact 8x16 Zelda II P-Bag ($72/$73 in CHR Bank 2, Pal $16/$27/$30)
     z2_bank2 = CHR_OFFSET + 2 * 4096
     pbag_top = decode_tile(z2_bytes[z2_bank2 + 0x72 * 16 : z2_bank2 + 0x73 * 16])
@@ -563,14 +561,15 @@ def _build_16x16_obstacles_and_pickups(z2_bytes: bytes) -> dict[int, list[str]]:
         [''.join(floor_dim_remap[v] for v in pf_l[r] + pf_r[r]) for r in range(8)]
         + [''.join(floor_dim_remap[v] for v in pf_l[r] + pf_r[r]) for r in range(8)]
     )
-    gp_l = decode_tile(z2_bytes[z2_gp_bank + 0x64 * 16 : z2_gp_bank + 0x65 * 16])
-    gp_r = decode_tile(z2_bytes[z2_gp_bank + 0x65 * 16 : z2_gp_bank + 0x66 * 16])
+    gp_f68 = decode_tile(z2_bytes[z2_gp_bank + 0x68 * 16 : z2_gp_bank + 0x69 * 16])
+    gp_f69 = decode_tile(z2_bytes[z2_gp_bank + 0x69 * 16 : z2_gp_bank + 0x6A * 16])
     floor_gp_16 = (
-        [''.join(floor_dim_remap[v] for v in gp_l[r] + gp_r[r]) for r in range(8)]
-        + [''.join(floor_dim_remap[v] for v in gp_l[r] + gp_r[r]) for r in range(8)]
+        [''.join(str(v) for v in gp_f68[r] + gp_f69[r]) for r in range(8)]
+        + [''.join(str(v) for v in gp_f69[r] + gp_f68[r]) for r in range(8)]
     )
-    br_8 = decode_tile(z2_bytes[z2_pal_bank + 0x7E * 16 : z2_pal_bank + 0x7F * 16])
-    br_rows = [''.join(str(v) for v in r) for r in br_8]
+    br_8 = decode_tile(z2_bytes[z2_gp_bank + 0x7E * 16 : z2_gp_bank + 0x7F * 16])
+    gp_br_remap = {0: '0', 1: '2', 2: '1', 3: '0'}
+    br_rows = [''.join(gp_br_remap[v] for v in r) for r in br_8]
     floor_bridge_16 = [row + row for row in br_rows] * 2
     return {
         META_WALL_GRASS: grass_16,
@@ -578,6 +577,7 @@ def _build_16x16_obstacles_and_pickups(z2_bytes: bytes) -> dict[int, list[str]]:
         META_WALL_PAL: palace_16,
         META_WALL_PAL_BLK: palace_blk_16,
         META_WALL_OBSID: obsid_16,
+        META_WALL_GP_ORB: gp_orb_16,
         META_FOOD_JAR: pbag_16,
         META_FOOD_FAIRY: fairy_16,
         META_FOOD_GEM: gem_16,
@@ -1304,7 +1304,7 @@ def extract_z2_stage_maps(z2_bytes: bytes) -> bytes:
             "^^......^^....",
             "***........^^^",
         ],
-        # Stage 2: Palace Halls (Palace stone corner bastions + ornate brick pillars + central road)
+        # Stage 2: Palace Halls (Palace stone corner bastions + ornate brick pillars)
         [
             "##..........##",
             "#............#",
@@ -1317,24 +1317,24 @@ def extract_z2_stage_maps(z2_bytes: bytes) -> bytes:
             "#............#",
             "##..........##",
         ],
-        # Stage 3: Great Palace (Obsidian bastions + Lava moats + Central causeway)
+        # Stage 3: Great Palace (Teal Orb bastions + Gold brick pillars + Lava moats + Teal brick causeway)
         [
-            "^^...****...^^",
-            "^............^",
+            "##...****...##",
+            "#............#",
             "..**......**..",
             "..............",
             "...^......^...",
             "..............",
             "...^......^...",
             "..**......**..",
-            "^............^",
-            "^^...****...^^",
+            "#............#",
+            "##...****...##",
         ],
     ]
     road_waypoints = [
         [(3, 0), (6, 4), (8, 9)],
         [(4, 0), (8, 4), (6, 9)],
-        [(6, 0), (6, 9)],
+        [],
         [(3, 0), (6, 4), (9, 9)],
     ]
     char_map = {'.': 0, '=': 0, '^': 2, '*': 3, '~': 4, 'f': 5, '#': 6}
@@ -1369,10 +1369,10 @@ def extract_z2_stage_maps(z2_bytes: bytes) -> bytes:
 
         # Ensure snake spawn runway (3..7, 5) and (7, 3..4) are walkable (preserve path if 1)
         for x in range(3, 8):
-            if grid[5][x] in (2, 3, 4):
+            if grid[5][x] in (2, 3, 4, 6):
                 grid[5][x] = 0
         for y in (3, 4):
-            if grid[y][7] in (2, 3, 4):
+            if grid[y][7] in (2, 3, 4, 6):
                 grid[y][7] = 0
 
         # Flood-fill from (5, 5) to ensure 100% of walkable cells are reachable

@@ -11,7 +11,7 @@ _TOOLS_DIR = Path(__file__).resolve().parent
 if str(_TOOLS_DIR) not in sys.path:
     sys.path.insert(0, str(_TOOLS_DIR))
 
-from gb2nes import GbTo6502Emitter, convert_gb_chr_block, lbl_name, trace_reachable
+from gb2nes import GbTo6502Emitter, convert_gb_chr_block, lbl_name, optimize_lines, trace_reachable
 from subgame_pack import make_rom_header
 
 ROOT = _TOOLS_DIR.parent
@@ -108,11 +108,34 @@ def generate_sml_asm(gb_rom: bytes, out_dir: Path) -> list[int]:
         comp_map.setdefault(find(k), []).append(k)
     components = sorted(comp_map.values(), key=lambda c: c[0])
 
+    # Place small VBlank-called Bank 0 components BEFORE < 0x0600 in BANK30 (~1.5KB free)
+    # so VBlank 0:0040 calls avoid GbFarCall overhead while 0:05FE still falls through cleanly
+    # into the end-of-BANK30 GbFarJmp to BANK8:gb_b0_0600.
+    vbl_hot_roots = {(0, 0x1B7D), (0, 0x1C2A), (0, 0x224F), (0, 0x23F8), (0, 0x3D61), (0, 0x3F24)}
+    bank30_tail = bank_groups[30]
+    bank30_head: list[tuple[int, int]] = []
+    rem_components: list[list[tuple[int, int]]] = []
+    for comp in components:
+        comp_set = set(comp)
+        if comp_set & vbl_hot_roots and len(bank30_head) + len(bank30_tail) + len(comp) <= 920:
+            bank30_head.extend(comp)
+        else:
+            rem_components.append(comp)
+    bank_groups[30] = bank30_head + bank30_tail
+
     extra_banks: list[int] = []
     cur_b = 8
     bank_groups[cur_b] = []
-    for comp in components:
-        if bank_groups[cur_b] and len(bank_groups[cur_b]) + len(comp) > 850:
+    for comp in rem_components:
+        # Keep Bank 3 audio cluster (3:6762+) together by splitting slightly earlier if needed,
+        # while allowing up to 850 GB insns per 8KB bank.
+        cur_has_b0 = any(k[0] == 0 for k in bank_groups[cur_b])
+        comp_is_b3_audio = comp[0][0] == 3 and comp[0][1] >= 0x6700
+        if bank_groups[cur_b] and (
+            len(bank_groups[cur_b]) + len(comp) > 850
+            or (cur_has_b0 and comp[0][0] != 0 and len(bank_groups[cur_b]) > 500)
+            or (comp_is_b3_audio and bank_groups[cur_b][0][0] == 3 and bank_groups[cur_b][0][1] < 0x6700 and len(bank_groups[cur_b]) > 550)
+        ):
             extra_banks.append(cur_b)
             cur_b += 1
             if cur_b > 23:
@@ -137,9 +160,28 @@ def generate_sml_asm(gb_rom: bytes, out_dir: Path) -> list[int]:
         targets.add(bank_groups[extra_banks[0]][0])
 
     emitter = GbTo6502Emitter(
-        hooks={(0, 0x3ED1): 'SmlHook_3ED1'},
+        hooks={
+            (0, 0x0153): 'SmlHook_0153',
+            (0, 0x0837): 'SmlHook_0837',
+            (0, 0x084C): 'SmlHook_084C',
+            (0, 0x0AE1): 'SmlHook_0AE1',
+            (0, 0x0AF4): 'SmlHook_0AF4',
+            (0, 0x1E9B): 'SmlHook_1E9B',
+            (0, 0x255F): 'SmlHook_255F',
+            (0, 0x25A7): 'SmlHook_25A7',
+            (0, 0x263F): 'SmlHook_263F',
+            (0, 0x2C96): 'SmlHook_2C96',
+            (0, 0x2CDC): 'SmlHook_2CDC',
+            (0, 0x2CE2): 'SmlHook_2CE2',
+            (0, 0x2CEE): 'SmlHook_2CEE',
+            (0, 0x2CF4): 'SmlHook_2CF4',
+            (0, 0x3ED1): 'SmlHook_3ED1',
+            (0, 0x3EFE): 'SmlHook_3EFE',
+            (3, 0x4823): 'SmlHook_3_4823',
+        },
         rst28_tables=rst28_tables,
         label_to_bank=label_to_bank,
+        insns=insns,
     )
     order = [30] + extra_banks
     for idx_b, b_num in enumerate(order):
@@ -161,20 +203,43 @@ def generate_sml_asm(gb_rom: bytes, out_dir: Path) -> list[int]:
         if addr == 0xFFB6:
             emitter.emit('    jmp gb_b0_FFB6')
             continue
-        for b_idx in (1, 2, 3):
-            if (b_idx, addr) in insns:
+        banks_for_addr = [b_idx for b_idx in (1, 2, 3) if (b_idx, addr) in insns]
+        if len(banks_for_addr) == 1:
+            b_idx = banks_for_addr[0]
+            hook_name = emitter.hooks.get((b_idx, addr))
+            if hook_name:
+                emitter.emit(f'    jmp {hook_name}')
+            else:
                 tb = label_to_bank[lbl_name(b_idx, addr)]
-                emitter.emit(f'    lda GB_BANK\n    cmp #{b_idx}\n    bne @skip_{b_idx}_{addr:04X}')
                 emitter.emit(f'    jsr GbFarCall\n    .byte {tb}\n    .word {lbl_name(b_idx, addr)}\n    rts')
-                emitter.emit(f'@skip_{b_idx}_{addr:04X}:')
+            continue
+        for b_idx in banks_for_addr:
+            hook_name = emitter.hooks.get((b_idx, addr))
+            emitter.emit(f'    lda GB_BANK\n    cmp #{b_idx}\n    bne @skip_{b_idx}_{addr:04X}')
+            if hook_name:
+                emitter.emit(f'    jmp {hook_name}')
+            else:
+                tb = label_to_bank[lbl_name(b_idx, addr)]
+                emitter.emit(f'    jsr GbFarCall\n    .byte {tb}\n    .word {lbl_name(b_idx, addr)}\n    rts')
+            emitter.emit(f'@skip_{b_idx}_{addr:04X}:')
         emitter.emit('    rts')
+
+    # Fixed BANK30 trampolines for SmlHook_* callbacks into bank-switched routines
+    for tramp_name, sym in (('SmlTramp_0851', 'gb_b0_0851'), ('SmlTramp_0AF9', 'gb_b0_0AF9'), ('SmlTramp_25B7', 'gb_b0_25B7'), ('SmlTramp_266D', 'gb_b0_266D')):
+        tb = label_to_bank.get(sym, 30)
+        emitter.emit(f'{tramp_name}:')
+        if tb == 30:
+            emitter.emit(f'    jmp {sym}')
+        else:
+            emitter.emit(f'    jsr GbFarCall\n    .byte {tb}\n    .word {sym}\n    rts')
 
     # Emit stub labels for any targets not decoded (except kernel-provided $FFB6)
     for b, addr in sorted(targets):
         if (b, addr) not in insns and (b, addr) != (0, 0xFFB6):
             emitter.emit(f'gb_b{b}_{addr:04X}:\n    rts')
 
-    (out_dir / 'sml_gen.inc').write_text('\n'.join(emitter.lines) + '\n', encoding='utf-8')
+    opt_lines = optimize_lines(emitter.lines)
+    (out_dir / 'sml_gen.inc').write_text('\n'.join(opt_lines) + '\n', encoding='utf-8')
     return extra_banks
 
 
@@ -200,15 +265,25 @@ def assemble_sml(out_dir: Path, extra_banks: list[int]) -> tuple[dict[int, bytes
     return extra_bins, b30, b31
 
 
-def pack_sml(mapper: str = '176', out_path: Path | None = None) -> Path:
-    gb_rom = DEFAULT_GB_ROM.read_bytes()
+def _parse_lbls(lbl_path: Path) -> dict[str, int]:
+    out: dict[str, int] = {}
+    for line in lbl_path.read_text(encoding='utf-8').splitlines():
+        parts = line.split()
+        if len(parts) >= 3 and parts[0] == 'al':
+            out[parts[2].lstrip('.')] = int(parts[1], 16)
+    return out
+
+
+def build_sml_prg(gb_rom: bytes) -> tuple[bytes, dict[str, int]]:
+    """Build 256 KB SML PRG image + symbol table."""
     build_dir = ROOT / 'build/sml'
     extra_banks = generate_sml_asm(gb_rom, build_dir)
     extra_bins, b30, b31 = assemble_sml(build_dir, extra_banks)
+    labels = _parse_lbls(build_dir / 'sml.lbl')
 
     # 256 KB PRG (32 x 8 KB banks):
     #   Banks 0..7   : verbatim 64 KB sml.gb (for R6 $8000-$9FFF data reads)
-    #   Banks 8..15  : translated Bank 0 code ($A000-$BFFF)
+    #   Banks 8..17  : translated code ($A000-$BFFF)
     #   Bank 30      : sml-bank30.bin ($C000-$DFFF)
     #   Bank 31      : sml-bank31.bin ($E000-$FFFF)
     prg = bytearray(b'\xff' * (32 * 8192))
@@ -217,6 +292,36 @@ def pack_sml(mapper: str = '176', out_path: Path | None = None) -> Path:
         prg[b * 8192:(b + 1) * 8192] = data
     prg[30 * 8192:31 * 8192] = b30
     prg[31 * 8192:32 * 8192] = b31
+    return bytes(prg), labels
+
+
+def patch_sml_for_combined(
+    gb_rom: bytes,
+    restore_addr: int,
+    *,
+    reward_addr: int = 0x63BC,
+    game_id: int = 12,
+) -> bytes:
+    """Build 256 KB SML PRG image with Barba PortalReturn trampoline patched in."""
+    from portal_transitions import build_return_helper
+
+    prg_raw, labels = build_sml_prg(gb_rom)
+    prg = bytearray(prg_raw)
+    tramp = build_return_helper(
+        restore_addr,
+        reward_addr,
+        game_id=game_id,
+        win_reg='x',
+    )
+    assert len(tramp) <= 64, f'SML return tramp too large ({len(tramp)} B)'
+    slot_off = 31 * 8192 + (labels['PortalTrampSlot'] - 0xE000)
+    prg[slot_off:slot_off + len(tramp)] = tramp
+    return bytes(prg)
+
+
+def pack_sml(mapper: str = '176', out_path: Path | None = None) -> Path:
+    gb_rom = DEFAULT_GB_ROM.read_bytes()
+    prg, _ = build_sml_prg(gb_rom)
 
     hdr = make_rom_header(
         len(prg),

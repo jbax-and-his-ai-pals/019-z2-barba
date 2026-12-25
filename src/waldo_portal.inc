@@ -148,9 +148,11 @@ SceneTail8:
     lda $056B
     bne @not_arcade
     lda $0561
-    and #$FE
     cmp #$1C
+    beq :+
+    cmp #$2A
     bne @not_arcade
+:
     lda #$F8
     ldx $65F8
     cpx #$20
@@ -644,14 +646,23 @@ BarbaWaldoRestore6:
 
 .segment "PORTAL_BANK"
 BarbaWaldoEnter8:
-    sei
+    jsr IsArcadeThemedRoom8
     lda #$00
+    bcc :+
+    lda #$80
+:
+    sta MELT_DIR
     sta $4015
     sta $4011
-    sta $E000
     lda #$40
     sta $4017
-
+    bit $2002
+@wait_cur_frame:
+    bit $2002
+    bpl @wait_cur_frame
+    sei
+    lda #$00
+    sta $E000
     jsr BarbaMelt8
 
     lda #$00
@@ -854,9 +865,11 @@ DiscoverHyruleSpot8:
     lda $056B
     bne @not_arcade
     lda $0561
-    and #$FE
     cmp #$1C
+    beq :+
+    cmp #$2A
     bne @not_arcade
+:
     rts
 @not_arcade:
     ldx PortalCount
@@ -925,10 +938,11 @@ CheckPortalDoor8:
     lda $056B
     bne @hyrule_loop
     lda $0561
-    and #$FE
     cmp #$1C
+    beq @arcade_chk
+    cmp #$2A
     bne @hyrule_loop
-    ; Inside Rauru's Barba's Arcade (R$1C / R$1D): check Arcade booths
+    ; Inside Rauru's Barba's Arcade (R$1C / R$2A): check Arcade booths
 @arcade_chk:
     lda PortalTblTown,x
     bne @arcade_next
@@ -1036,10 +1050,10 @@ PollUpRaw8:
 .export PortalTblSignLo, PortalTblSignHi
 .export ArcadeName00, ArcadeName01, ArcadeName02, ArcadeName03
 .export ArcadeName04, ArcadeName05, ArcadeName07
-.export ArcadeName08, ArcadeName09, ArcadeName10, ArcadeName11
+.export ArcadeName08, ArcadeName09, ArcadeName10, ArcadeName11, ArcadeName12
 .export ArcadeSign00, ArcadeSign01, ArcadeSign02, ArcadeSign03
 .export ArcadeSign04, ArcadeSign05, ArcadeSign07
-.export ArcadeSign08, ArcadeSign09, ArcadeSign10, ArcadeSign11
+.export ArcadeSign08, ArcadeSign09, ArcadeSign10, ArcadeSign11, ArcadeSign12
 PortalTblWram:   .res MAX_PORTAL_SLOTS, $A3
 PortalTbl5FF0:   .res MAX_PORTAL_SLOTS, $00
 PortalTbl5FF1:   .res MAX_PORTAL_SLOTS, $00
@@ -1097,6 +1111,9 @@ ArcadeSign10:
 ArcadeSign11:
     ArcadeSignLine " BARBA  "
     ArcadeSignLine " SNAKE  "
+ArcadeSign12:
+    ArcadeSignLine " MARIO  "
+    ArcadeSignLine " LAND!  "
 ArcadeSignDefault:
     ArcadeSignLine "ARCADE  "
     ArcadeSignLine " BOOTH  "
@@ -1176,9 +1193,11 @@ IsArcadeThemedRoom8:
     lda $056B
     bne @chk_hyrule
     lda $0561
-    and #$FE
     cmp #$1C
+    beq :+
+    cmp #$2A
     bne @chk_hyrule
+:
     lda #$00
     sec
     rts
@@ -1236,6 +1255,12 @@ ArcadeTownChr8:
     lda $64D7               ; IRQ_COUNT
     cmp #$01
     beq :+
+    cmp #$02
+    bne @no_rug_irq
+    lda $64E5               ; IRQ_MASK[1] == $03 (ArcadeRugR0Irq7)?
+    cmp #$03
+    beq @have_rug_irq
+@no_rug_irq:
     pla
     bne @no_split_ret
     jmp @room_scroll
@@ -1253,6 +1278,7 @@ ArcadeTownChr8:
     sta $64E5               ; IRQ_MASK[1] = $03 -> ArcadeRugR0Irq7
     lda #$02
     sta $64D7               ; IRQ_COUNT = 2
+@have_rug_irq:
     pla
     beq :+
     jmp @arcade_ret         ; Hyrule town unlock rooms keep the normal Z2 HUD & scroll
@@ -1619,7 +1645,7 @@ UpdateArcadeSigns8:
     bcc :+
     jmp @loop
 :   lda ARCADE_SIGN_COL_HI + 15
-    bne @loop_start
+    bne @loop
     lda #$01
     sta ARCADE_SIGN_COL_HI + 15
     ldy $02
@@ -1645,11 +1671,6 @@ UpdateArcadeSigns8:
     sty $02
     pla
     tax
-@loop_start:
-    lda $072A
-    beq @loop
-    lda #$00
-    sta ARCADE_SIGN_COL_HI + 12
 @loop:
     lda $0D
     bne @chk_hyrule
@@ -2312,54 +2333,6 @@ UpdateArcadeSigns8:
     jmp @loop
 
 @all_done:
-    lda $0D
-    cmp #$02
-    bcc :+
-    jmp @all_clear
-:   lda $072A
-    bne @all_clear
-    lda ARCADE_SIGN_COL_HI + 12
-    bne @all_clear
-    lda $02
-    cmp #$18
-    bcs @cap_done           ; retry left-door black fill on next frame if buffer busy
-    lda #$01
-    sta ARCADE_SIGN_COL_HI + 12
-    ldy $02
-    ldx #$00                ; cols 0..1 ($2260/$2261, 7 rows), cols 2..3 ($2282/$2283, 6 rows)
-@ldoor_col:
-    lda #$22
-    sta $0302,y
-    iny
-    cpx #$02
-    bcs @ldoor_c23
-    txa
-    ora #$60
-    sta $0302,y
-    iny
-    lda #$87                ; vertical (+32), 7 rows (19..25)
-    bne @ldoor_fill
-@ldoor_c23:
-    txa
-    ora #$80                ; $82, $83 (row 20, cols 2..3)
-    sta $0302,y
-    iny
-    lda #$86                ; vertical (+32), 6 rows (20..25)
-@ldoor_fill:
-    sta $0302,y
-    iny
-    and #$07
-    sta $0F                 ; count = 7 or 6
-    lda #$F4                ; solid black tile
-@ldoor_px:
-    sta $0302,y
-    iny
-    dec $0F
-    bne @ldoor_px
-    inx
-    cpx #$04
-    bcc @ldoor_col
-    sty $02
 @all_clear:
     lda #$00
     sta ARCADE_SIGN_PEND
@@ -2405,8 +2378,9 @@ UpdateArcadeAd8:
     rts
 :
     lda $0561
-    and #$FE
     cmp #$1C
+    beq :+
+    cmp #$2A
     beq :+
     rts
 :
@@ -2660,9 +2634,10 @@ BarbaTownBurn8:
     lda $056B
     bne @burn_ok
     lda $0561
-    and #$FE
     cmp #$1C
     beq @skip               ; Barba's Arcade tiles are fireproof
+    cmp #$2A
+    beq @skip
 @burn_ok:
     lda $0480
     clc
@@ -2784,6 +2759,10 @@ ArcadeName10:
     WaldoLine "INSERT COIN!", $FF
 ArcadeName11:
     WaldoLine "BARBA SNAKE", $FD
+    WaldoLine "INSERT COIN!", $FF
+ArcadeName12:
+    WaldoLine "SUPER MARIO", $FD
+    WaldoLine "LAND", $FD
     WaldoLine "INSERT COIN!", $FF
 ArcadeNameDefault:
     WaldoLine "SOMETHING'S", $FD
@@ -3087,11 +3066,25 @@ RestZpAfter8:
     bpl @vwait
     lda #$00
     sta ARCADE_AD_STEP
+    jsr IsArcadeThemedRoom8
+    bcc :+
+    ldx #$00
+    stx $64D5
+    stx $8000
+    lda #128
+    sta $8001
+:
     lda $FF
     sta $2000
+    lda $FE
+    sta $2001
     cli
+    lda #>(VblankOverrun6 - 1)
+    pha
+    lda #<(VblankOverrun6 - 1)
+    pha
     lda #$06
-    jmp $FFCC               ; Resume NmiVblankSetup6 in bank 6; it swaps to PRG0
+    jmp $FFCC               ; Re-arm Stage 0/1 IRQ + HUD scroll -> RTS to NmiVblankSetup6
 
 RestNt1k8:
     sta $2006
@@ -3273,16 +3266,22 @@ NonTownWinL3:
 
 ; Bottom-up wavy horizontal melt + wipe away (30 frames, 0.5s).
 ; Preserves $0000-$07FF and PPU VRAM so BarbaWaldoSaveAndLaunch8 can snapshot cleanly afterward.
+; MELT_DIR bit 7 ($80) = Arcade-themed room (swap R0 128 -> 186 at sl 207), bit 0 = direction (0=melt, 1=wipe-in).
 BarbaMelt8:
     lda #$00
-    sta MELT_DIR
     sta MELT_FRAME
-    jmp BarbaMeltFrameLoop
+    lda #30
+    sta MELT_WIPE
+    jmp BarbaMeltInVblank
 
 ; Top-down wavy horizontal wipe-in (30 frames, 0.5s) on return to Barba.
 ; Populates PPU OAM from $6500 before revealing the restored scene.
 BarbaWipeIn8:
+    jsr IsArcadeThemedRoom8
     lda #$01
+    bcc :+
+    lda #$81
+:
     sta MELT_DIR
     lda #29
     sta MELT_FRAME
@@ -3305,6 +3304,15 @@ BarbaMeltFrameLoop:
     bit $2002
     bpl @vb_wait
 
+BarbaMeltInVblank:
+    bit MELT_DIR
+    bpl @no_arc_vbl
+    ldx #$00
+    stx $64D5
+    stx $8000
+    lda #128
+    sta $8001
+@no_arc_vbl:
     lda $FF
     and #$7C
     sta $2000
@@ -3406,7 +3414,24 @@ BarbaMeltFrameLoop:
     lda #$00
     sta $2005
 
-    ldy #158
+    lda MELT_BAND
+    cmp #25
+    bne @band_wait_std
+    bit MELT_DIR
+    bpl @band_wait_std
+    ldy #77
+:   dey
+    bne :-
+    ldx #$00
+    stx $8000
+    lda #186                ; Arcade Rug R0 (186/187) at sl ~207 HBlank
+    sta $8001
+    lda $64D5
+    sta $8000
+    ldy #75
+    bne @band_wait
+@band_wait_std:
+    ldy #156
 @band_wait:
     dey
     bne @band_wait
@@ -3419,7 +3444,8 @@ BarbaMeltFrameLoop:
 
 @next_frame:
     lda MELT_DIR
-    bne @rev_next
+    lsr a
+    bcs @rev_next
     inc MELT_FRAME
     lda MELT_FRAME
     cmp #30
@@ -3457,9 +3483,11 @@ WaldoDialogCheck:
     cmp #$01
     bne @native
     lda $0561
-    and #$FE
     cmp #$1C
+    beq :+
+    cmp #$2A
     bne @native
+:
     lda #<ARCADE_DLG_BUF
     ldy #>ARCADE_DLG_BUF
     jmp TownSetNpcDialog
@@ -3485,10 +3513,11 @@ ArcadeNpcTick8:
     lda $056B
     bne @done
     lda $0561
-    and #$FE
     cmp #$1C
     beq @in_arcade
-    ; Outside room $1C in Rauru: stage BarbaArcadeEnemies in $73E0
+    cmp #$2A
+    beq @in_arcade
+    ; Outside room $1C/$2A in Rauru: stage BarbaArcadeEnemies in $73E0
     ; so room $1C enemy pointer ($85D9 -> $73E0) is ready before room entry.
     ldy #BarbaArcadeEnemiesEnd - BarbaArcadeEnemies - 1
 @copy_enemies:
@@ -3559,9 +3588,11 @@ ArcadeStageDlg8:
     lda $056B
     bne @dlg_done
     lda $0561
-    and #$FE
     cmp #$1C
+    beq :+
+    cmp #$2A
     bne @dlg_done
+:
     lda $074C
     ora WALDO_ENTER_MSG
     bne @dlg_done
@@ -3660,7 +3691,7 @@ BaguCabinArea:
 .segment "BANK3_PAD"
 .export BarbaArcadeArea, BarbaArcadeEastArea
 ; West Wing (Rauru room $1C): 4-page hall housing 4 booths (1 per page at $80 = 256 px apart).
-; Right edge exits to East Wing (room $1D page 0).
+; Right edge exits to East Wing (room $2A page 0).
 BarbaArcadeArea:
     .byte @end - BarbaArcadeArea, $60, $18, $30
     ; Page 0: left exit to Rauru ($F0 $00), ceiling ($F1 $3E -> x=1), brick wall ($52 $8C -> x=3), booth 0 ($80)
@@ -3669,10 +3700,10 @@ BarbaArcadeArea:
     .byte $E1, $00, $F0, $3F, $50, $8F, $88, $00
     ; Page 2: jump page 2 ($E2 $00), ceiling ($F0 $3F), wall ($50 $8F), booth 2 ($80)
     .byte $E2, $00, $F0, $3F, $50, $8F, $88, $00
-    ; Page 3: jump page 3 ($E3 $00), ceiling ($F0 $3F), wall ($50 $8F), booth 3 ($80), open right exit to $1D
-    .byte $E3, $00, $F0, $3F, $50, $8F, $88, $00
+    ; Page 3: jump page 3 ($E3 $00), right-step ceiling ($F0 $4E), wall ($50 $8C), booth 3 ($80), right exit portal ($F5 $01)
+    .byte $E3, $00, $F0, $4E, $50, $8C, $88, $00, $F5, $01
 @end:
-; East Wing (Rauru room $1D): 4-page hall housing 4 booths (1 per page at $80 = 256 px apart).
+; East Wing (Rauru room $2A): 4-page hall housing 4 booths (1 per page at $80 = 256 px apart).
 ; Left edge returns to West Wing (room $1C page 3); right edge is a solid wall ($D0).
 BarbaArcadeEastArea:
     .byte @east_end - BarbaArcadeEastArea, $60, $18, $30
@@ -3682,6 +3713,6 @@ BarbaArcadeEastArea:
     .byte $E1, $00, $F0, $3F, $50, $8F, $88, $00
     ; Page 2: jump page 2 ($E2 $00), ceiling ($F0 $3F), wall ($50 $8F), booth 6 ($80)
     .byte $E2, $00, $F0, $3F, $50, $8F, $88, $00
-    ; Page 3: jump page 3 ($E3 $00), ceiling ($F0 $3F), wall ($50 $8F), booth 7 ($80), right wall ($D0)
-    .byte $E3, $00, $F0, $3F, $50, $8F, $88, $00, $F5, $03
+    ; Page 3: jump page 3 ($E3 $00), right-step ceiling ($F0 $4E), wall ($50 $8C), booth 7 ($80), right wall ($F5 $03)
+    .byte $E3, $00, $F0, $4E, $50, $8C, $88, $00, $F5, $03
 @east_end:

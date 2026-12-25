@@ -216,21 +216,110 @@ emu.addEventCallback(function()
                 string.format('Respawned after crash with 2 lives (mode=%d lives=%d)', read(ZP_MODE), read(ZP_LIVES)))
             check(read(ZP_EATEN) == 0 and read(ZP_SNAKE_LEN) == 3,
                 string.format('Current stage counter reset to 0 on death (eaten=%d len=%d)', read(ZP_EATEN), read(ZP_SNAKE_LEN)))
-            -- Jump to Stage 4 (idx=3) with 15/16 eaten, place final Gem directly ahead (Right)
-            write(ZP_STAGE, 3)
-            write(0x1C, 2); write(0x1D, 6) -- step_timer=2, step_delay=6
+            -- Advance cleanly into Stage 2 (Palace Halls) via Stage 1 clear
+            write(ZP_STAGE, 1)
+            write(0x1C, 2); write(0x1D, 6)
+            write(ZP_EATEN, read(ZP_GOAL) - 1)
+            local hx, hy = read(ZP_HEAD_X), read(ZP_HEAD_Y)
+            local dx = {[0]=0, [1]=1, [2]=0, [3]=-1}
+            local dy = {[0]=-1, [1]=0, [2]=1, [3]=0}
+            local d = read(ZP_CUR_DIR)
+            local fx, fy = hx + dx[d], hy + dy[d]
+            local oldFx, oldFy = read(ZP_FOOD_X), read(ZP_FOOD_Y)
+            write(0x6000 + oldFy * 14 + oldFx, 0)
+            write(0x6000 + fy * 14 + fx, 3)
+            write(ZP_FOOD_X, fx); write(ZP_FOOD_Y, fy)
+            phase = 'wait_stage2_palace'
+            phaseStart = frame
+        end
+
+    elseif phase == 'wait_stage2_palace' then
+        if read(ZP_MODE) == 2 and read(ZP_STAGE) == 2 then
+            phase = 'check_stage2_palace'
+            phaseStart = frame
+        elseif frame - phaseStart > 200 then
+            check(false, string.format('Entered Stage 2 Palace Halls (mode=%d stg=%d)', read(ZP_MODE), read(ZP_STAGE)))
+            finish()
+        end
+
+    elseif phase == 'check_stage2_palace' then
+        if frame - phaseStart == 5 then
+            local hasPathFloor = false
+            for i = 0, 139 do
+                if read(0x6100 + i) == 0xB4 then hasPathFloor = true end
+            end
+            local hasPathTile = false
+            for r = 0, 19 do
+                for c = 0, 27 do
+                    local t = ppuRead(0x20C2 + r * 32 + c)
+                    if t >= 0xB4 and t <= 0xB7 then hasPathTile = true end
+                end
+            end
+            check(not hasPathFloor and not hasPathTile,
+                'Stage 2 Palace Halls has no road/path floor tiles')
+            snap('snake_stage3_palace.png')
+            -- Advance cleanly into Stage 3 (Great Palace)
+            write(0x1C, 2); write(0x1D, 6)
+            write(ZP_EATEN, read(ZP_GOAL) - 1)
+            local hx, hy = read(ZP_HEAD_X), read(ZP_HEAD_Y)
+            local dx = {[0]=0, [1]=1, [2]=0, [3]=-1}
+            local dy = {[0]=-1, [1]=0, [2]=1, [3]=0}
+            local d = read(ZP_CUR_DIR)
+            local fx, fy = hx + dx[d], hy + dy[d]
+            local oldFx, oldFy = read(ZP_FOOD_X), read(ZP_FOOD_Y)
+            write(0x6000 + oldFy * 14 + oldFx, 0)
+            write(0x6000 + fy * 14 + fx, 3)
+            write(ZP_FOOD_X, fx); write(ZP_FOOD_Y, fy)
+            phase = 'wait_stage3_gp'
+            phaseStart = frame
+        end
+
+    elseif phase == 'wait_stage3_gp' then
+        if read(ZP_MODE) == 2 and read(ZP_STAGE) == 3 then
+            phase = 'check_stage3_gp'
+            phaseStart = frame
+        elseif frame - phaseStart > 200 then
+            check(false, string.format('Entered Stage 3 Great Palace (mode=%d stg=%d)', read(ZP_MODE), read(ZP_STAGE)))
+            finish()
+        end
+
+    elseif phase == 'check_stage3_gp' then
+        if frame - phaseStart == 5 then
+            local p1a, p1b, p1c = ppuRead(0x3F05), ppuRead(0x3F06), ppuRead(0x3F07)
+            local p3a, p3b, p3c = ppuRead(0x3F0D), ppuRead(0x3F0E), ppuRead(0x3F0F)
+            check(p1a == 0x07 and p1b == 0x27 and p1c == 0x37,
+                string.format('Great Palace BG Pal 1 is gold/bronze ($%02X/$%02X/$%02X)', p1a, p1b, p1c))
+            check(p3a == 0x0C and p3b == 0x1C and p3c == 0x3C,
+                string.format('Great Palace BG Pal 3 is teal/cyan ($%02X/$%02X/$%02X)', p3a, p3b, p3c))
+            local tCorner = ppuRead(0x20C2)
+            local aCorner = (ppuRead(0x23C8) >> 6) & 3
+            check(tCorner == 0xD4 and aCorner == 3,
+                string.format('Great Palace corner (0,0) is Teal Orb Pedestal ($%02X pal=%d)', tCorner, aCorner))
+            local tPillar = ppuRead(0x21C8)
+            local aPillar = (ppuRead(0x23DA) >> 4) & 3
+            check(tPillar == 0xA0 and aPillar == 1,
+                string.format('Great Palace pillar (3,4) is Gold Beveled Brick ($%02X pal=%d)', tPillar, aPillar))
+            local tFloor = ppuRead(0x20C6)
+            local aFloor = (ppuRead(0x23C9) >> 6) & 3
+            check(tFloor == 0xC8 and aFloor == 1,
+                string.format('Great Palace floor (2,0) is Dark Brick ($%02X pal=%d)', tFloor, aFloor))
+            local tBridge = ppuRead(0x20C8)
+            local aBridge = (ppuRead(0x23CA) >> 4) & 3
+            check(tBridge == 0xCC and aBridge == 3,
+                string.format('Great Palace causeway (3,0) is Teal Brick ($%02X pal=%d)', tBridge, aBridge))
+            snap('snake_stage4_great_palace.png')
+            -- Feed final pickup directly ahead of head (6,5) to trigger Victory
+            write(0x1C, 2); write(0x1D, 6)
             write(ZP_EATEN, 15); write(ZP_GOAL, 16)
             local hx, hy = read(ZP_HEAD_X), read(ZP_HEAD_Y)
             local dx = {[0]=0, [1]=1, [2]=0, [3]=-1}
             local dy = {[0]=-1, [1]=0, [2]=1, [3]=0}
             local d = read(ZP_CUR_DIR)
             local fx, fy = hx + dx[d], hy + dy[d]
-            if fx >= 0 and fx < 14 and fy >= 0 and fy < 10 then
-                local oldFx, oldFy = read(ZP_FOOD_X), read(ZP_FOOD_Y)
-                write(0x6000 + oldFy * 14 + oldFx, 0)
-                write(0x6000 + fy * 14 + fx, 3)
-                write(ZP_FOOD_X, fx); write(ZP_FOOD_Y, fy)
-            end
+            local oldFx, oldFy = read(ZP_FOOD_X), read(ZP_FOOD_Y)
+            write(0x6000 + oldFy * 14 + oldFx, 0)
+            write(0x6000 + fy * 14 + fx, 3)
+            write(ZP_FOOD_X, fx); write(ZP_FOOD_Y, fy)
             phase = 'test_victory'
             phaseStart = frame
         end

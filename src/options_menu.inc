@@ -885,8 +885,9 @@ OptEmitHudTimer9:
     lda $056B
     bne @not_arcade
     lda $0561
-    and #$FE
     cmp #$1C
+    beq @done
+    cmp #$2A
     beq @done
 @not_arcade:
 .endif

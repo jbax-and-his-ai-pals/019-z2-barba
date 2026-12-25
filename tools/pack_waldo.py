@@ -415,9 +415,9 @@ def pack_combined(barba: bytes, restore_addr: int, waldo: bytes,
 
     extras = [
         sid for sid in (extra_ids or ())
-        if sid in ('feud', 'dk', 'smb', 'duck', 'mm2', 'wheel', 'zelda', 'mtpo', 'snake')
+        if sid in ('feud', 'dk', 'smb', 'duck', 'mm2', 'wheel', 'zelda', 'mtpo', 'snake', 'sml')
     ]
-    has_chr_ram = any(sid in extras for sid in ('feud', 'mm2', 'wheel', 'zelda'))
+    has_chr_ram = any(sid in extras for sid in ('feud', 'mm2', 'wheel', 'zelda', 'sml'))
 
     if extras:
         import rom_layout
@@ -476,6 +476,16 @@ def pack_combined(barba: bytes, restore_addr: int, waldo: bytes,
             )
             prg4096[snake_part.prg_offset : snake_part.prg_offset + len(snake_prg)] = snake_prg
             chr2048[snake_part.chr_offset : snake_part.chr_offset + len(snake_chr)] = snake_chr
+        if 'sml' in extras:
+            import pack_sml
+            sml_part = rom_layout.PARTITIONS_BY_ID['sml']
+            sml_prg = pack_sml.patch_sml_for_combined(
+                (roms_dir / 'sml.gb').read_bytes(),
+                restore_addr,
+                reward_addr=0x63BC,
+                game_id=12,
+            )
+            prg4096[sml_part.prg_offset : sml_part.prg_offset + len(sml_prg)] = sml_prg
         if 'mm2' in extras:
             import pack_mm2
             mm2_part = rom_layout.PARTITIONS_BY_ID['mm2']
